@@ -23,6 +23,16 @@ The engine reads the user's own saya config and keys through the inherited envir
 The app never reads, stores or asks for API keys; setup and missing-key messages come from
 the engine and are shown as text.
 
+## Tool servers and web search
+
+Saving or testing a tool server starts programs and can send keys away, so the page alone must
+not be able to do it. The check sits in the Rust relay (`engine/consent/`), which every message
+to the engine passes: it notes the engine's own statements from plans and server lists, and holds
+`_saya/setup/apply` and `_saya/mcp/test` until a native dialog, worded from that statement, is
+answered. It asks for every program, every web server not on this computer and every key that is
+not the server's own; a plan the shell did not see is refused. This covers the settings pages,
+not the app's terminal, where a command runs as typed.
+
 ## The chat
 
 The app mounts `ChatShell` from `@saya/ui` on the connected client
