@@ -25,7 +25,7 @@ the engine and are shown as text.
 
 ## The chat
 
-After a folder is picked the app mounts `ChatShell` from `@saya/ui` on the connected client
+The app mounts `ChatShell` from `@saya/ui` on the connected client
 (inside React StrictMode). The shell attaches its approval handler to the client and shows approvals inline; the app never
 advertises `insertText` because it has no editor. Launching records nothing: the session is
 created on the first send. Links leave the app only as https, through the opener plugin, after
@@ -40,7 +40,7 @@ off-screen, checks the three facts above and the engine handshake, prints a repo
   sidecar API, which resolves its path; the app then runs that command as a standard process,
   so that it can close stdin and still kill it. The webview holds no `shell:*` permission and
   cannot pass arguments.
-- Started on demand (after the user picks a folder). Restarted only when the user presses
+- Started when the app opens. Restarted only when the user presses
   Restart: there is no automatic restart, so a crash cannot loop. The exit code is reported.
 - On stop, restart, app quit, window close and when the state is dropped, its stdin is closed
   first so it can end the commands it runs; it is killed only if it has not exited after two

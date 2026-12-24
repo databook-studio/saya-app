@@ -95,11 +95,15 @@ again: it paints the page in a view with no access to the app. While a dialog, p
 open, or the panel is hidden, the pane asks the host to hide the page (a native view paints above
 the DOM). `native: false` (the playground's `fakePreview()`) shows a placeholder instead.
 
-Settings (⌘, or More > Settings) is a dialog with General (theme, text size, notifications, reopen
+Settings (⌘, or More > Settings) is a window over the chat with its pages in four groups:
+App (General, Chats, Shortcuts), AI (Providers, Models), Agent (Instructions, Memory, Permissions,
+MCP servers, Hooks) and About (Engine, About). A page is offered only when the engine offers what
+it shows. Providers adds one in steps (choose, connect, pick a model, confirm), which the first-run
+setup also uses. The pages: General (theme, text size, notifications, reopen
 the last chat, "Open from anywhere" and "Open at login" where the host has them, and "Check pull requests on GitHub", off at first: the header's pull request chip
 asks GitHub only when it is on), Chats (the mode and model new chats start with, from what the engine reports; a mode that
 would skip approvals is never listed and is dropped from saved settings), Shortcuts (read-only, from
-the tables the keys are handled from), Instructions (your standing instructions, the size left, Save; a file changed elsewhere is said and nothing is overwritten unasked; only when the engine offers it), Memory (the lines in `MEMORY.md`, Everywhere and This project, with add, forget after asking, its path, and the on/off switch when the engine reports one; a choice saved during a chat reads "Remembered: …" there with Forget) and Engine (version and protocol from `initialize`, the binary,
+the tables the keys are handled from), Instructions (your standing instructions, the size left, Save; a file changed elsewhere is said and nothing is overwritten unasked; only when the engine offers it), Memory (the lines in `MEMORY.md`, Everywhere and This project (only Everywhere for a chat without a folder), with add, forget after asking, its path, and the on/off switch when the engine reports one; a choice saved during a chat reads "Remembered: …" there with Forget) and Engine (version and protocol from `initialize`, the binary,
 the redacted output, Restart). Changes apply at once and go through `host.settings`.
 
 ⌘\ (or the header button) splits the chat area in two: a picker chooses a second chat, which has its

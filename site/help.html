@@ -11,7 +11,7 @@
         <title>SAYA help</title>
         <meta
             name="description"
-            content="Install SAYA, add a provider key, open a folder, understand the permission modes, and find your files."
+            content="Install SAYA, add a provider, chat with or without a folder, understand the permission modes, and find your files."
         />
         <link rel="icon" type="image/svg+xml" href="favicon.svg" />
         <link rel="icon" type="image/png" sizes="64x64" href="icon.png" />
@@ -48,8 +48,10 @@
                 <ul>
                     <li><a href="#install">Install</a></li>
                     <li><a href="#start">First start</a></li>
-                    <li><a href="#keys">Add a provider key</a></li>
-                    <li><a href="#folder">Open a folder</a></li>
+                    <li><a href="#keys">Add a provider</a></li>
+                    <li><a href="#folder">Chats and folders</a></li>
+                    <li><a href="#pictures">Pictures, tables and PDF</a></li>
+                    <li><a href="#opening">Opening SAYA</a></li>
                     <li><a href="#modes">Permission modes</a></li>
                     <li><a href="#approve">Approving a command</a></li>
                     <li><a href="#worktrees">Chats in their own copy of a project</a></li>
@@ -86,19 +88,30 @@
 
             <h2 id="start">First start</h2>
             <p>
-                SAYA first asks you to choose a model provider, and lets you test the connection.
-                You can skip this and come back to it in Settings. To open Settings, use the menu in
-                the sidebar.
+                SAYA first asks you to choose a model provider, then tests the connection. When the
+                test passes, <strong>Start a chat</strong> takes you to "What should we work on?",
+                where you can type straight away. You can skip the setup and come back to it in
+                Settings. To open Settings, use the menu at the bottom of the sidebar.
             </p>
 
-            <h2 id="keys">Add a provider key</h2>
-            <p>A key is what a provider gives you so that programs can use your account.</p>
+            <h2 id="keys">Add a provider</h2>
+            <p>
+                A provider is the service that runs the model. A key is what it gives you so that
+                programs can use your account.
+            </p>
             <ol>
-                <li>Open <strong>Settings</strong>, then <strong>Providers</strong>.</li>
                 <li>
-                    Choose your provider. SAYA can open the page where the provider hands out keys.
+                    Open <strong>Settings</strong>, then <strong>Providers</strong>, then
+                    <strong>Add a provider</strong>.
                 </li>
-                <li>Paste the key, and choose <strong>Use this provider</strong>.</li>
+                <li>Choose your provider.</li>
+                <li>
+                    Give what it asks for, such as a key or an address, and choose
+                    <strong>Continue</strong>. SAYA stores the key and tests the connection. For
+                    providers that hand out keys on a web page, SAYA can open that page.
+                </li>
+                <li>Pick a model.</li>
+                <li>Read what will change, choose <strong>Save</strong>, then start a chat.</li>
             </ol>
             <p>
                 The key is kept in your computer's key store: Keychain on a Mac, Credential Manager
@@ -106,13 +119,63 @@
                 and Google Vertex AI can use sign-in details already set up on your computer.
             </p>
 
-            <h2 id="folder">Open a folder</h2>
+            <h2 id="folder">Chats and folders</h2>
             <p>
-                SAYA works in one folder per chat. Choose <strong>Open folder…</strong> in the
-                sidebar's menu, or start a new chat in a folder you used before. A folder can hold
-                instructions for SAYA, such as a file named <code>AGENTS.md</code>. Open folders
-                from people you trust, and read what an approval asks before you allow it.
+                <strong>Without a folder:</strong> just write on the start screen, or choose
+                <strong>New chat</strong>, then <strong>Without a folder</strong>. SAYA gives the
+                chat a folder of its own for the files it makes. Open the folder menu under the
+                message box, where it says "No folder", to <strong>Show files</strong> or to
+                <strong>Save files to a folder…</strong>. Saving copies the files and never replaces
+                one that is already there. When you delete such a chat and it holds files, SAYA asks
+                whether to delete them or keep them.
             </p>
+            <p>
+                Such a chat has no project, so it remembers nothing for a project, has no worktree,
+                and is never in Bypass permissions mode.
+            </p>
+            <p>
+                <strong>With a folder:</strong> to work with files you already have, choose
+                <strong>Choose a folder</strong> on the start screen, or a folder you used before. A
+                chat works in one folder. A folder can hold instructions for SAYA, such as a file
+                named <code>AGENTS.md</code>. Open folders from people you trust, and read what an
+                approval asks before you allow it.
+            </p>
+
+            <h2 id="pictures">Pictures, tables and PDF</h2>
+            <ul>
+                <li>
+                    You can attach up to 4 pictures to a message (PNG, JPEG, WebP or GIF, up to 30
+                    MB each), if your model can read pictures. A large one is made smaller to send,
+                    and SAYA says so. Location data and notes are removed from the copy of a JPEG,
+                    PNG or WebP picture that is sent. Your file is not changed.
+                </li>
+                <li>
+                    <strong>Save as CSV</strong> under a table saves it as a file for a spreadsheet.
+                    Text that a spreadsheet could run as a formula is saved as plain text.
+                </li>
+                <li>
+                    <strong>Save as PDF…</strong> in a chat's menu opens your system's print panel,
+                    which can save a PDF. It holds the messages, code, tables and recent pictures
+                    you sent; each step takes one line.
+                </li>
+            </ul>
+
+            <h2 id="opening">Opening SAYA</h2>
+            <p>
+                Both are off until you turn them on, under Settings, General,
+                <strong>Opening SAYA</strong>.
+            </p>
+            <ul>
+                <li>
+                    <strong>Open from anywhere</strong>: a keyboard shortcut that brings SAYA up
+                    from another app, and hides it again. Press the keys you want, or take the one
+                    SAYA suggests. It works while SAYA is running.
+                </li>
+                <li>
+                    <strong>Open at login</strong>: starts SAYA when you log in, without a window if
+                    SAYA is shown in the menu bar or notification area.
+                </li>
+            </ul>
 
             <h2 id="modes">Permission modes</h2>
             <p>You pick the mode for each chat, next to the message box.</p>
@@ -199,17 +262,20 @@
             <h2 id="uninstall">Uninstalling</h2>
             <h3>Mac</h3>
             <p>
-                Quit SAYA and drag it from Applications to the Bin. Your settings, chats, copies of
-                projects and keys stay. To remove them too, first save any work in
-                <code>worktrees</code>, then delete the folders listed below, and the entries named
-                <code>saya</code> in Keychain Access.
+                If you turned on <strong>Open at login</strong>, turn it off first. Then quit SAYA
+                and drag it from Applications to the Bin. Your settings, chats and their files,
+                copies of projects and keys stay. To remove them too, first save any work in
+                <code>worktrees</code> and <code>chats</code>, then delete the folders listed below,
+                and the entries named <code>saya</code> in Keychain Access.
             </p>
             <h3>Windows</h3>
             <p>
-                Uninstall SAYA from the Windows list of installed apps. Nothing of yours is removed
-                unless you tick <strong>Delete settings, drafts and browser data</strong>. Even then
-                your chats, your keys and the copies of projects under <code>worktrees</code> stay,
-                and the uninstaller tells you where the copies are.
+                Uninstall SAYA from the Windows list of installed apps. That also ends "Open at
+                login". Nothing of yours is removed unless you tick
+                <strong>Delete settings, drafts and browser data</strong>. Even then your chats,
+                your keys, the copies of projects under <code>worktrees</code> and the files of
+                chats without a folder under <code>chats</code> stay, and the uninstaller tells you
+                where those folders are.
             </p>
 
             <h2 id="files">Where your files are</h2>
@@ -219,7 +285,10 @@
             </p>
             <h3>Mac</h3>
             <dl>
-                <dt>App settings, drafts and project copies (<code>worktrees</code>)</dt>
+                <dt>
+                    App settings, drafts, project copies (<code>worktrees</code>) and the files of
+                    chats without a folder (<code>chats</code>)
+                </dt>
                 <dd><code>~/Library/Application Support/com.databookstudio.saya</code></dd>
                 <dt>Provider and agent settings</dt>
                 <dd><code>~/.config/saya</code></dd>
@@ -230,7 +299,10 @@
             </dl>
             <h3>Windows</h3>
             <dl>
-                <dt>App settings, drafts and project copies (<code>worktrees</code>)</dt>
+                <dt>
+                    App settings, drafts, project copies (<code>worktrees</code>) and the files of
+                    chats without a folder (<code>chats</code>)
+                </dt>
                 <dd><code>%APPDATA%\com.databookstudio.saya</code></dd>
                 <dt>Provider and agent settings, chats and what SAYA remembers</dt>
                 <dd><code>%APPDATA%\saya</code></dd>
@@ -247,7 +319,8 @@
                 </li>
                 <li>
                     <strong>Delete</strong> on a chat removes it from the list. The record stays on
-                    your computer, with your other chats.
+                    your computer, with your other chats. The files of a chat without a folder are
+                    deleted if you say so.
                 </li>
                 <li>
                     Quitting from the Mac's Dock, logging out or shutting down ends programs in

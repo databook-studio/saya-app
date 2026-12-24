@@ -7,7 +7,12 @@
 
 SAYA is a desktop agent for everyday work: files, the shell, writing, web research, jobs,
 skills, MCP and plugins. It asks before it changes files or runs commands, unless you choose a
-mode that does not. It has no database features.
+mode that does not. A chat can work in a folder you choose, or without one: its files stay with
+the chat until you save them somewhere. It has no database features.
+
+You can also attach pictures (large ones are made smaller, and location data is removed from
+JPEG, PNG and WebP), save a table as CSV or a chat as PDF, and, if you turn them on, open SAYA
+with a shortcut from anywhere or at login.
 
 SAYA is in beta. Builds are on this repository's Releases page: one disk image for Macs with
 Apple silicon or Intel, and an installer for 64-bit Windows. The Windows beta is not
