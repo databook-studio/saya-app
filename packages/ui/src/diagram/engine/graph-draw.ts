@@ -1,13 +1,11 @@
 /** A graph laid out and drawn. The layout library sees made-up names, never the model's. */
 import { graphlib, layout } from '@dagrejs/dagre'
+import { ended, type Box, type Point } from './ends'
 import { marker } from './markers'
 import type { Edge, Graph } from './model'
 import { drawNode, sizeOf } from './nodes'
 import { LINE_HEIGHT, picture, shape, turned, words, type Drawing, type Palette } from './svg'
 import { widest, widthOf } from './text'
-
-type Point = { x: number; y: number }
-type Box = Point & { width: number; height: number }
 
 function laidOut(graph: Graph) {
     const g = new graphlib.Graph({ compound: true, multigraph: true })
@@ -108,17 +106,23 @@ export function drawGraph(graph: Graph, palette: Palette): Drawing {
         const left = { 'text-anchor': 'start', 'font-weight': 600 }
         body.push(words(title, x + 8, y + 2, palette.muted, left))
     }
+    const boxes = new Map([...graph.nodes.keys()].map(id => [id, g.node(keys.get(id)!) as Box]))
+    const end = (id: string) => ({ shape: graph.nodes.get(id)!.shape, box: boxes.get(id)! })
     const edges = graph.edges.map((edge, i) => {
         const found = g.edge({
             v: keys.get(edge.from)!,
             w: keys.get(edge.to)!,
             name: `e${i}`,
         }) as { points?: Point[]; x?: number; y?: number }
-        return drawEdge(edge, found.points ?? [], found, palette)
+        const [from, to] = [end(edge.from), end(edge.to)]
+        const others = [...boxes.values()].filter(box => box !== from.box && box !== to.box)
+        const points = found.points ?? []
+        const path = points.length < 2 ? points : ended(points, from, to, graph.direction, others)
+        return drawEdge(edge, path, found, palette)
     })
     body.push(...edges.map(e => e.line))
     for (const [id, node] of graph.nodes) {
-        const at = g.node(keys.get(id)!) as Point
+        const at = boxes.get(id)!
         body.push(drawNode(node, at.x, at.y, palette))
     }
     body.push(...edges.map(e => e.label))
