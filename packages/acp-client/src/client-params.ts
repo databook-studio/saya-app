@@ -13,6 +13,7 @@ export function initializeParams(options: AcpClientOptions): Record<string, unkn
     const saya: SayaClientCapabilities = {}
     if (options.handlers?.insertText) saya.insertText = true
     if (options.handlers?.askUser) saya.askUser = true
+    if (options.handlers?.reminder) saya.reminders = true
     if (options.generateTitles) saya.generateTitles = true
     if (Object.keys(saya).length > 0) clientCapabilities._meta = { saya }
     const params: Record<string, unknown> = {

@@ -10,6 +10,8 @@ export interface SayaAgentCapabilities {
     insertText?: { targets: string[]; maxBytes: number }
     sessionDetails?: { maxInstructionFiles: number; maxSkills: number; maxDescriptionChars: number }
     askUser?: { maxQuestionChars: number; maxOptions: number }
+    /** The engine has the reminder tool. */
+    reminders?: { version: number }
     /** `_saya/sessions/search` over saved chats, with its bounds. */
     sessionSearch?: { minQueryChars: number; maxQueryChars: number; maxHits: number }
     /** `_saya/memory/add` and `forget`, and the scopes a line can have. */
@@ -46,6 +48,7 @@ export interface SayaAgentCapabilities {
 export interface SayaClientCapabilities {
     insertText?: true
     askUser?: true
+    reminders?: true
     generateTitles?: true
 }
 
@@ -93,6 +96,9 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
             maxQuestionChars: r.num(a, 'maxQuestionChars', `${at}.askUser`),
             maxOptions: r.num(a, 'maxOptions', `${at}.askUser`),
         }
+    }
+    if (isObj(saya.reminders)) {
+        out.reminders = { version: r.num(saya.reminders, 'version', `${at}.reminders`) }
     }
     if (isObj(saya.sessionSearch)) {
         const q = saya.sessionSearch
