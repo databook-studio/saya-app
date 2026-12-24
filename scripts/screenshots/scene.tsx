@@ -3,46 +3,23 @@ import { createMemoryPair } from '@saya/acp-client'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChatShell, createChatClient, storeFor } from '../../packages/ui/src'
-import { ASK_PROMPT, FOLDER, SUMMARY } from './content'
+import { plan, test } from './code'
 import { scriptEngine } from './engine'
+import { ask, changes, chat } from './everyday'
+import type { Scene } from './scene-types'
+import { pr, team } from './team'
 
-const scene = new URLSearchParams(window.location.search).get('scene')
+const SCENES: Record<string, Scene> = { chat, ask, changes, test, plan, team, pr }
+
+const scene = SCENES[new URLSearchParams(window.location.search).get('scene') ?? '']!
 const pair = createMemoryPair()
-scriptEngine(pair.agent)
+scriptEngine(pair.agent, scene)
 // The client the app itself makes.
 const client = createChatClient({
     transport: pair.client,
     clientInfo: { name: 'screenshots', version: '0' },
 })
 const store = storeFor(client)
-
-// summary.md is new in the folder: the chat wrote it.
-const lines = SUMMARY.split('\n').slice(0, -1)
-const git = {
-    status: async () => ({
-        changes: [
-            {
-                path: 'summary.md',
-                status: 'A' as const,
-                added: lines.length,
-                removed: 0,
-                staged: true,
-                unstaged: false,
-            },
-        ],
-        truncated: false,
-    }),
-    diff: async () => ({
-        text: [
-            'diff --git a/summary.md b/summary.md',
-            'new file mode 100644',
-            `@@ -0,0 +1,${lines.length} @@`,
-            ...lines.map(line => `+${line}`),
-            '',
-        ].join('\n'),
-        truncated: false,
-    }),
-}
 
 const memory = () => {
     let kept: unknown
@@ -52,20 +29,20 @@ const memory = () => {
     }
 }
 
-void store.start(FOLDER).then(async () => {
-    await store.openSession('tidy')
-    if (scene !== 'ask') return
+void store.start(scene.folder).then(async () => {
+    await store.openSession('open')
+    if (scene.prompt === undefined) return
     // The shell must be up to take the approval: without it the app answers no.
     await new Promise(done => setTimeout(done, 500))
-    await store.send(ASK_PROMPT)
+    await store.send(scene.prompt)
 })
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <ChatShell
             client={client}
-            workspace={FOLDER}
-            initialPane={scene === 'changes' ? 'changes' : undefined}
+            workspace={scene.folder}
+            initialPane={scene.pane}
             host={{
                 openExternal: () => undefined,
                 pickWorkspace: async () => undefined,
@@ -73,10 +50,10 @@ createRoot(document.getElementById('root')!).render(
                 gitBranch: async () => 'main',
                 instructionFiles: async () => [],
                 searchFiles: async () => [],
-                git,
                 settings: memory(),
                 metadata: memory(),
                 memory: memory(),
+                ...scene.host,
             }}
         />
     </StrictMode>
