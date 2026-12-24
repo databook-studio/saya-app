@@ -23,7 +23,7 @@
 .saya-provider-row,
 .saya-provider-card {
     width: 100%;
-    border: 1px solid var(--saya-border);
+    border: 1px solid var(--saya-border-group);
     background: transparent;
     color: var(--saya-text-primary);
     font: var(--saya-type-help);
@@ -72,7 +72,7 @@
 }
 
 .saya-settings-rows > li + li {
-    border-top: 1px solid var(--saya-border-subtle);
+    border-top: 1px solid var(--saya-border-row);
 }
 
 .saya-provider-card > svg {

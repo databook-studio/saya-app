@@ -71,6 +71,9 @@
     --saya-on-primary: #ffffff;
     --saya-border: #e5e5e5;
     --saya-border-subtle: #efefef;
+    --saya-border-group: #e0e0e0;
+    --saya-border-row: #ebebeb;
+    --saya-border-control: #858585;
     --saya-success: #1d7a45;
     --saya-success-subtle: #e2f4e9;
     --saya-error: #b3261e;
@@ -113,6 +116,9 @@
     --saya-on-primary: #1b1b1c;
     --saya-border: #343437;
     --saya-border-subtle: #2b2b2e;
+    --saya-border-group: #4a4a50;
+    --saya-border-row: #3c3c41;
+    --saya-border-control: #7a7a82;
     --saya-success: #6fcf97;
     --saya-success-subtle: #17301f;
     --saya-error: #f2837a;
@@ -155,6 +161,9 @@
         --saya-on-primary: #1b1b1c;
         --saya-border: #343437;
         --saya-border-subtle: #2b2b2e;
+        --saya-border-group: #4a4a50;
+        --saya-border-row: #3c3c41;
+        --saya-border-control: #7a7a82;
         --saya-success: #6fcf97;
         --saya-success-subtle: #17301f;
         --saya-error: #f2837a;

@@ -34,7 +34,7 @@
 .saya-page-foot {
     flex: none;
     padding: var(--saya-space-md) var(--saya-space-2xl);
-    border-top: 1px solid var(--saya-border-subtle);
+    border-top: 1px solid var(--saya-border-row);
 }
 
 .saya-back {
@@ -45,7 +45,7 @@
     min-height: var(--saya-control-md);
     margin-bottom: var(--saya-space-sm);
     padding: 0 var(--saya-space-md) 0 var(--saya-space-sm);
-    border: 1px solid var(--saya-border);
+    border: 1px solid var(--saya-border-group);
     border-radius: var(--saya-radius-row);
     background: transparent;
     color: var(--saya-text-primary);
@@ -105,7 +105,7 @@
     justify-content: center;
     width: 1.25rem;
     height: 1.25rem;
-    border: 1px solid var(--saya-border);
+    border: 1px solid var(--saya-border-group);
     border-radius: var(--saya-radius-pill);
     font-size: 0.75rem;
 }

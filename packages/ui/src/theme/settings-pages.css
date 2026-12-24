@@ -8,7 +8,7 @@
 .saya-row-list > li + li,
 .saya-row-list + form,
 .saya-settings-rows > p + form {
-    border-top: 1px solid var(--saya-border-subtle);
+    border-top: 1px solid var(--saya-border-row);
 }
 
 .saya-settings-row.saya-help {
@@ -55,7 +55,7 @@
 
 .saya-keys kbd {
     padding: 2px var(--saya-space-sm);
-    border: 1px solid var(--saya-border);
+    border: 1px solid var(--saya-border-group);
     border-radius: var(--saya-radius-sm);
     background: var(--saya-bg-secondary);
     font-family: var(--saya-font-mono);

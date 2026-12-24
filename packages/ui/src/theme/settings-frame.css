@@ -21,7 +21,7 @@
     flex-direction: column;
     width: 14rem;
     min-height: 0;
-    border-right: 1px solid var(--saya-border);
+    border-right: 1px solid var(--saya-border-group);
     background: var(--saya-bg-secondary);
 }
 

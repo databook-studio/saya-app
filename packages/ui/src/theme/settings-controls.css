@@ -10,7 +10,7 @@
     flex-direction: column;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--saya-border);
+    border: 1px solid var(--saya-border-group);
     border-radius: var(--saya-radius-block);
     list-style: none;
 }
@@ -29,7 +29,7 @@
 }
 
 .saya-settings-row + .saya-settings-row {
-    border-top: 1px solid var(--saya-border-subtle);
+    border-top: 1px solid var(--saya-border-row);
 }
 
 .saya-row-text,
@@ -132,7 +132,7 @@
 .saya-page .saya-input {
     min-height: var(--saya-control-md);
     padding: var(--saya-space-xs) var(--saya-space-md);
-    border: 1px solid var(--saya-border);
+    border: 1px solid var(--saya-border-group);
     border-radius: var(--saya-radius-row);
     background: var(--saya-bg-primary);
     color: var(--saya-text-primary);
@@ -205,4 +205,15 @@
 /* A ghost button has no visible box: its words line up with the text above it. */
 .saya-page .saya-actions > .saya-btn[data-variant='ghost']:first-child {
     margin-left: calc(-1 * var(--saya-space-md));
+}
+
+/* The outline of a field or a plain button is how it is found: 3:1 against what it sits on. */
+.saya-settings .saya-input,
+.saya-settings textarea,
+.saya-setup .saya-input,
+.saya-setup textarea,
+.saya-settings .saya-btn:not([data-variant], :disabled),
+.saya-setup .saya-btn:not([data-variant], :disabled),
+.saya-back {
+    border-color: var(--saya-border-control);
 }

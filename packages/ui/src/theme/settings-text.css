@@ -60,7 +60,7 @@
     align-items: center;
     gap: var(--saya-space-xs);
     padding: var(--saya-space-2xl) var(--saya-space-lg);
-    border: 1px dashed var(--saya-border);
+    border: 1px dashed var(--saya-border-group);
     border-radius: var(--saya-radius-block);
     text-align: center;
 }

@@ -27,7 +27,7 @@
     flex-direction: column;
     width: min(44rem, 100%);
     height: min(44rem, calc(100vh - 2 * var(--saya-space-xl)));
-    border: 1px solid var(--saya-border);
+    border: 1px solid var(--saya-border-group);
     border-radius: var(--saya-radius-card);
     overflow: hidden;
 }
@@ -52,7 +52,7 @@
 .saya-change-table th,
 .saya-change-table td {
     padding: var(--saya-space-xs) var(--saya-space-sm);
-    border-bottom: 1px solid var(--saya-border);
+    border-bottom: 1px solid var(--saya-border-group);
     text-align: left;
     vertical-align: top;
     overflow-wrap: anywhere;
