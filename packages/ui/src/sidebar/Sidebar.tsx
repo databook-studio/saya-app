@@ -1,3 +1,4 @@
+import type { AboutHost } from '../settings/host-types'
 import { Bell, Bookmark, Archive, Ellipsis, Pin, Search, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KEYS } from '../frame'
@@ -45,6 +46,8 @@ type Props = {
     onAbout: (mode: AboutMode) => void
     /** Opens the Skills page. Absent: the engine does not list skills. */
     onSkills?: (() => void) | undefined
+    /** The app's own facts, for its version at the foot. */
+    about?: AboutHost | undefined
     /** Opens the Saved prompts page. Absent: the app keeps none. */
     onPrompts?: (() => void) | undefined
     /** Opens the Reminders page, with how many are waiting. Absent: the app keeps none. */
@@ -245,6 +248,7 @@ export function Sidebar(props: Props) {
             </div>
             <ProfileFooter
                 engine={props.engine}
+                about={props.about}
                 banner={props.banner}
                 onAbout={props.onAbout}
                 onSettings={props.onSettings}

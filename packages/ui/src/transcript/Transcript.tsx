@@ -36,6 +36,8 @@ type Props = {
     onReload?: () => void
     /** Rendered after the last row: the approval card. */
     children?: ReactNode
+    /** A question or an approval is waiting for the person: nothing is being worked on. */
+    waiting?: boolean
     /** Changes when the tail changes, so the view follows it while the user is at the end. */
     tailKey?: unknown
     /** Changes each time the user asks to find in this conversation. */
@@ -71,6 +73,7 @@ export function Transcript({
     onReload,
     onRetryFailed,
     findSignal,
+    waiting = false,
 }: Props) {
     const ref = useRef<HTMLDivElement>(null)
     const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
@@ -127,8 +130,14 @@ export function Transcript({
                     {children}
                     {running && (
                         <p className="saya-working" role="status">
-                            <Loader2 size={14} aria-hidden="true" className="saya-spin" />
-                            {session.turn.status === 'cancelling' ? 'Stopping' : 'Working'}
+                            {!waiting && (
+                                <Loader2 size={14} aria-hidden="true" className="saya-spin" />
+                            )}
+                            {waiting
+                                ? 'Waiting for you'
+                                : session.turn.status === 'cancelling'
+                                  ? 'Stopping'
+                                  : 'Working'}
                             {session.retry && <span className="saya-retry">{session.retry}</span>}
                         </p>
                     )}

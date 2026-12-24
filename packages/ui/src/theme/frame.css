@@ -52,11 +52,6 @@
     background: var(--saya-bg-primary);
 }
 
-.saya-sidebar[hidden],
-.saya-panel[hidden] {
-    display: none;
-}
-
 .saya-main {
     grid-row: 1;
     grid-column: 2;

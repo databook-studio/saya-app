@@ -194,6 +194,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     onSettings={() => openSettings()}
                     reminders={reminders.entry}
                     onPrompts={prompts.open}
+                    about={host.about}
                     onOpenFolder={host.pickWorkspace ? () => void chooseFolder() : undefined}
                     resizer={<PaneResizer {...resize} pane="sidebar" />}
                 />

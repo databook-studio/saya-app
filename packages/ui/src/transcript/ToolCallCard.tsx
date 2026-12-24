@@ -16,7 +16,7 @@ import { buildDiff } from '../utils/diff-lines'
 import { bound } from '../utils/format'
 import type { ToolCallView } from '../state/types'
 import { ForgetRemembered } from './ForgetRemembered'
-import { InlineDiff } from './InlineDiff'
+import { DiffView } from './DiffView'
 import { ReplayedCard } from './ReplayedCard'
 import { ToolOutput } from './ToolOutput'
 
@@ -99,18 +99,18 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
                 <Chevron size={12} aria-hidden="true" />
             </button>
             <ForgetRemembered tool={tool} />
-            {diffs.map((diff, i) => (
-                <InlineDiff
-                    key={`${diff.path}:${i}`}
-                    path={diff.path}
-                    oldText={diff.oldText}
-                    newText={diff.newText}
-                    onShowChange={onShowChange}
-                />
-            ))}
             <div id={detailId} className="saya-tool-detail" hidden={!open}>
                 {open && (
                     <>
+                        {diffs.map((diff, i) => (
+                            <DiffView
+                                key={`${diff.path}:${i}`}
+                                path={diff.path}
+                                oldText={diff.oldText}
+                                newText={diff.newText}
+                                onShowAll={onShowChange && (() => onShowChange(diff.path))}
+                            />
+                        ))}
                         {onShowInPanel && (
                             <IconButton
                                 label="Show in Activity"

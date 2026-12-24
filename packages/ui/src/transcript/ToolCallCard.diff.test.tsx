@@ -15,27 +15,21 @@ const edit = (over: Partial<ToolCallView> = {}): ToolCallView => ({
 })
 
 describe('ToolCallCard: the inline diff', () => {
-    it('shows the diff of an edit under its line without opening the card', () => {
-        render(<ToolCallCard tool={edit()} settled />)
-        const diff = screen.getByRole('figure', { name: 'Changes to /w/a.md' })
-        expect(diff).toHaveTextContent('b')
-        expect(screen.getByRole('button', { name: /Edit a\.md/ })).toHaveTextContent('+1')
-    })
+    const openRow = () => userEvent.click(screen.getByRole('button', { name: /(Edit|a\.md)/ }))
 
-    it('hides and shows the diff on request', async () => {
+    it('counts the change on the row and shows the diff once the row is opened', async () => {
         render(<ToolCallCard tool={edit()} settled />)
-        const toggle = screen.getByRole('button', { name: 'Hide changes to /w/a.md' })
-        expect(toggle).toHaveAttribute('aria-expanded', 'true')
-        await userEvent.click(toggle)
+        expect(screen.getByRole('button', { name: /Edit a\.md/ })).toHaveTextContent('+1')
         expect(screen.queryByRole('figure')).toBeNull()
-        await userEvent.click(screen.getByRole('button', { name: 'Show changes to /w/a.md' }))
-        expect(screen.getByRole('figure', { name: 'Changes to /w/a.md' })).toBeInTheDocument()
+        await openRow()
+        expect(screen.getByRole('figure', { name: 'Changes to /w/a.md' })).toHaveTextContent('b')
+        await openRow()
+        expect(screen.queryByRole('figure')).toBeNull()
     })
 
     it('shows nothing extra when the engine sent no diff', () => {
         render(<ToolCallCard tool={edit({ content: [] })} settled />)
         expect(screen.queryByRole('figure')).toBeNull()
-        expect(screen.queryByRole('button', { name: /changes to/i })).toBeNull()
     })
 
     it('opens the Changes pane on that file when a long diff is shown in full', async () => {
@@ -50,13 +44,8 @@ describe('ToolCallCard: the inline diff', () => {
                 onShowChange={onShowChange}
             />
         )
+        await openRow()
         await userEvent.click(screen.getByRole('button', { name: 'Show all 450 lines' }))
         expect(onShowChange).toHaveBeenCalledWith('/w/big.md')
-    })
-
-    it('does not repeat the diff inside the opened card', async () => {
-        render(<ToolCallCard tool={edit()} settled />)
-        await userEvent.click(screen.getByRole('button', { name: /Edit a\.md/ }))
-        expect(screen.getAllByRole('figure')).toHaveLength(1)
     })
 })

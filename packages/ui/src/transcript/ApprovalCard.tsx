@@ -16,6 +16,17 @@ type Props = {
     onDeny: (id: number) => void
 }
 
+const DOES: Partial<Record<string, string>> = {
+    read: 'Reads files',
+    edit: 'Changes a file',
+    delete: 'Deletes something',
+    move: 'Moves or renames something',
+    search: 'Searches',
+    execute: 'Runs a command',
+    fetch: 'Gets a web page',
+    switch_mode: 'Changes the mode',
+}
+
 const isAllow = (o: PermissionOption) => o.kind === 'allow_once' || o.kind === 'allow_always'
 const isReject = (o: PermissionOption) => o.kind === 'reject_once' || o.kind === 'reject_always'
 
@@ -67,8 +78,8 @@ export function ApprovalCard({ approval, waiting, folder, onChoose, onDeny }: Pr
                 </dd>
                 {toolCall.kind && (
                     <>
-                        <dt>Kind</dt>
-                        <dd>{toolCall.kind}</dd>
+                        <dt>Action</dt>
+                        <dd>{DOES[toolCall.kind] ?? 'Uses a tool'}</dd>
                     </>
                 )}
             </dl>
