@@ -18,7 +18,7 @@ const ROLE_LABELS: Record<string, string> = {
     fallback: 'Fallback models',
 }
 
-const labelOf = (path: string): string =>
+export const labelOf = (path: string): string =>
     LABELS[path] ?? (path.startsWith('ai.roles.') ? ROLE_LABELS[path.slice(9)] : undefined) ?? path
 
 /** The keys a setup will set in the config file, and the file. The key text is never in it. */

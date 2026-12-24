@@ -8,7 +8,7 @@ import { Disclosure, SettingsPage } from '../settings/kit'
 import { useReturnFocus } from '../settings/useReturnFocus'
 import { ReviewStep } from '../setup/ReviewStep'
 import { isPhased } from '../setup/types'
-import { defaultModelTarget } from './default-model'
+import { defaultModelTarget, ONLY_THE_MODEL } from './default-model'
 import { DefaultModel } from './DefaultModel'
 import { DefaultModelPage } from './DefaultModelPage'
 import { JobModels } from './JobModels'
@@ -24,7 +24,13 @@ type View =
     | { at: 'default' }
     | { at: 'form'; edit?: ModelProfile; prefill?: ModelsPrefill }
     | { at: 'confirm'; profile: ModelProfile }
-    | { at: 'review'; request: SetupPlanRequest; title: string; back: View }
+    | {
+          at: 'review'
+          request: SetupPlanRequest
+          title: string
+          back: View
+          only?: readonly string[] | undefined
+      }
 
 type Props = {
     page: ProvidersPage
@@ -57,8 +63,12 @@ export function ModelsSection({ page, prefill, chatModel, onOpenProvider }: Prop
     const list: View = { at: 'list' }
     const toList = () => setView(list)
     const back = { to: 'Models', onBack: toList }
-    const review = (request: SetupPlanRequest, title: string, from: View) =>
-        setView({ at: 'review', request, title, back: from })
+    const review = (
+        request: SetupPlanRequest,
+        title: string,
+        from: View,
+        only?: readonly string[]
+    ) => setView({ at: 'review', request, title, back: from, only })
 
     if (ready && view.at === 'review')
         return (
@@ -67,6 +77,7 @@ export function ModelsSection({ page, prefill, chatModel, onOpenProvider }: Prop
                     api={api}
                     request={view.request}
                     title={view.title}
+                    only={view.only}
                     onBack={() => setView(view.back)}
                     onSaved={restart}
                 />
@@ -93,7 +104,9 @@ export function ModelsSection({ page, prefill, chatModel, onOpenProvider }: Prop
                 target={target}
                 model={current?.model ?? ''}
                 onBack={toList}
-                onReview={request => review(request, 'What will change for new chats', view)}
+                onReview={request =>
+                    review(request, 'What will change for new chats', view, ONLY_THE_MODEL)
+                }
             />
         )
     return (

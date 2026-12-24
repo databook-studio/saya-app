@@ -54,8 +54,30 @@ describe('Settings > Models: the default model', () => {
         await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
     })
 
-    it('opens the provider page instead where a custom address could be lost', async () => {
-        const api = phaseApi({ status: status({ endpointHost: 'gateway.example' }) })
+    it('will not save a change that would also remove the custom address', async () => {
+        const api = phaseApi({
+            status: status(),
+            plan: vi.fn(async () => ({
+                planId: 'plan-1',
+                file: '/tmp/config.toml',
+                created: false,
+                changes: [
+                    { path: 'ai.model', before: 'gpt-x', after: 'gpt-y' },
+                    { path: 'ai.base_url', before: 'https://gateway.example', after: null },
+                ],
+            })),
+        })
+        mount(api)
+        await change()
+        await userEvent.click(await screen.findByRole('button', { name: /gpt-y/ }))
+        await userEvent.click(screen.getByRole('button', { name: 'Review the change' }))
+        expect(await screen.findByRole('alert')).toHaveTextContent('also change Endpoint')
+        expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+        expect(api.apply).not.toHaveBeenCalled()
+    })
+
+    it('opens the provider page instead where the key reference cannot be written back', async () => {
+        const api = phaseApi({ status: status({ keySource: 'file', keyName: undefined }) })
         const { onOpenProvider } = mount(api)
         await change()
         expect(onOpenProvider).toHaveBeenCalledWith('openai')

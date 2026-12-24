@@ -32,7 +32,6 @@ describe('changing the default model in place', () => {
     })
 
     it.each<[string, Partial<SetupStatus>]>([
-        ['a custom address', { endpointHost: 'gateway.example' }],
         ['a key from a file', { keySource: 'file', keyName: undefined }],
         ['a variable of its own name', { keySource: 'env', keyName: 'MY_KEY' }],
         ['a missing required key', { keySource: 'none', keyName: undefined }],
