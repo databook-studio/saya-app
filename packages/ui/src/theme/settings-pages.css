@@ -96,3 +96,13 @@
 .saya-page-foot .saya-actions {
     justify-content: flex-end;
 }
+
+.saya-fallback {
+    align-self: stretch;
+}
+
+.saya-disclosure-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-lg);
+}

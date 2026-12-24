@@ -30,16 +30,21 @@ function mount() {
     return api
 }
 
+async function edit(name: string) {
+    await userEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
+}
+
 describe('Settings > Models: editing a custom-endpoint profile', () => {
     it('shows the address it already has, so it is not retyped', async () => {
         mount()
-        await userEvent.click(await screen.findByRole('button', { name: 'Edit gateway' }))
+        await edit('gateway')
         expect(await screen.findByLabelText('Base URL')).toHaveValue(GATEWAY)
     })
 
     it('sends the same address back when only the model changes', async () => {
         const api = mount()
-        await userEvent.click(await screen.findByRole('button', { name: 'Edit gateway' }))
+        await edit('gateway')
         const model = await screen.findByLabelText('Model', { selector: 'input' })
         await userEvent.clear(model)
         await userEvent.type(model, 'mine-2')
@@ -61,7 +66,7 @@ describe('Settings > Models: editing a custom-endpoint profile', () => {
 
     it('leaves the address empty for a profile that has none', async () => {
         mount()
-        await userEvent.click(await screen.findByRole('button', { name: 'Edit planner' }))
+        await edit('planner')
         expect(screen.queryByLabelText('Base URL')).toBeNull()
     })
 })

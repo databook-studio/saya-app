@@ -48,6 +48,7 @@ type Props = ContentProps & {
     /** The choice a provider page sent to Models. */
     draft: ProfileDraft | undefined
     onSaveAsProfile(draft: ProfileDraft): void
+    onOpenProviders(): void
 }
 
 /** The page of the section in view. */
@@ -80,7 +81,12 @@ export function SettingsContent(props: Props) {
                 />
             )}
             {section === 'Models' && providers && (
-                <ModelsSection page={providers} prefill={draft} />
+                <ModelsSection
+                    page={providers}
+                    prefill={draft}
+                    chatModel={settings.defaultModel}
+                    onOpenProvider={props.onOpenProviders}
+                />
             )}
             {section === 'Chats' && (
                 <ChatsSection

@@ -79,6 +79,7 @@ export function SettingsDialog(props: Props) {
                                     {...props}
                                     section={section}
                                     draft={draft}
+                                    onOpenProviders={() => select('Providers', true)}
                                     onSaveAsProfile={next => {
                                         setDraft(next)
                                         setSection('Models')

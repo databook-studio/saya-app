@@ -12,8 +12,14 @@ function mount(api: SetupApi = phaseApi(), prefill?: ModelsPrefill) {
     return { api, restart }
 }
 
+/** Opens a saved model's menu and picks from it. */
+async function choose(name: string, item: 'Edit' | 'Remove') {
+    await userEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: item }))
+}
+
 const row = async (name: string) => {
-    const list = await screen.findByRole('list', { name: 'Profiles' })
+    const list = await screen.findByRole('list', { name: 'Saved models' })
     return within(list).getByText(name).closest('li') as HTMLElement
 }
 
@@ -23,17 +29,19 @@ describe('Settings > Models: the profiles', () => {
         const planner = await row('planner')
         expect(within(planner).getByText(/OpenAI · gpt-x/)).toBeInTheDocument()
         expect(within(planner).getByText('deep planning')).toBeInTheDocument()
-        expect(within(planner).getByText('user')).toBeInTheDocument()
+        expect(within(planner).queryByText('user')).toBeNull()
         const shared = await row('shared')
-        expect(within(shared).getByText('project')).toBeInTheDocument()
+        expect(within(shared).getByText('Shared by this project')).toBeInTheDocument()
         expect(within(shared).getByText('No key for mistral')).toBeInTheDocument()
-        expect(within(shared).queryByRole('button', { name: /Edit|Remove/ })).toBeNull()
-        expect(within(planner).getByRole('button', { name: 'Edit planner' })).toBeInTheDocument()
+        expect(within(shared).queryByRole('button', { name: /Actions/ })).toBeNull()
+        expect(
+            within(planner).getByRole('button', { name: 'Actions for planner' })
+        ).toBeInTheDocument()
     })
 
     it('makes a profile from a connected provider, shows the review, then saves and restarts', async () => {
         const { api, restart } = mount()
-        await userEvent.click(await screen.findByRole('button', { name: 'New profile' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Add a saved model' }))
         const provider = await screen.findByLabelText('Provider')
         const offered = within(provider)
             .getAllByRole('option')
@@ -48,7 +56,7 @@ describe('Settings > Models: the profiles', () => {
         ])
         await userEvent.selectOptions(provider, 'openai')
         await userEvent.click(await screen.findByRole('button', { name: /gpt-y/ }))
-        await userEvent.type(screen.getByLabelText('Profile name'), 'writer')
+        await userEvent.type(screen.getByLabelText('Name'), 'writer')
         await userEvent.type(screen.getByLabelText('Description'), 'drafting')
         await userEvent.click(screen.getByRole('button', { name: 'Review the change' }))
         expect(api.models).toHaveBeenCalledWith(expect.objectContaining({ provider: 'openai' }))
@@ -74,10 +82,10 @@ describe('Settings > Models: the profiles', () => {
 
     it('does not go on with a bad name, a taken name or a long description', async () => {
         mount()
-        await userEvent.click(await screen.findByRole('button', { name: 'New profile' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Add a saved model' }))
         await userEvent.selectOptions(await screen.findByLabelText('Provider'), 'openai')
         const review = screen.getByRole('button', { name: 'Review the change' })
-        const name = screen.getByLabelText('Profile name')
+        const name = screen.getByLabelText('Name')
         await userEvent.type(name, 'has space')
         expect(review).toBeDisabled()
         expect(screen.getByText(/letters, digits/i)).toBeInTheDocument()
@@ -96,8 +104,8 @@ describe('Settings > Models: the profiles', () => {
 
     it('edits a profile: the name stays, the model changes', async () => {
         const { api } = mount()
-        await userEvent.click(await screen.findByRole('button', { name: 'Edit planner' }))
-        expect(await screen.findByLabelText('Profile name')).toBeDisabled()
+        await choose('planner', 'Edit')
+        expect(await screen.findByLabelText('Name')).toBeDisabled()
         await userEvent.click(await screen.findByRole('button', { name: /gpt-y/ }))
         await userEvent.click(screen.getByRole('button', { name: 'Review the change' }))
         await waitFor(() =>
@@ -119,7 +127,7 @@ describe('Settings > Models: the profiles', () => {
 
     it('removes a profile after a confirmation', async () => {
         const { api } = mount()
-        await userEvent.click(await screen.findByRole('button', { name: 'Remove fast' }))
+        await choose('fast', 'Remove')
         expect(api.plan).not.toHaveBeenCalled()
         await userEvent.click(await screen.findByRole('button', { name: 'Remove' }))
         await waitFor(() =>
@@ -138,7 +146,7 @@ describe('Settings > Models: the profiles', () => {
             }),
         })
         mount(api)
-        await userEvent.click(await screen.findByRole('button', { name: 'Remove planner' }))
+        await choose('planner', 'Remove')
         await userEvent.click(await screen.findByRole('button', { name: 'Remove' }))
         expect(await screen.findByText(/used by role plan/)).toBeInTheDocument()
         expect(api.apply).not.toHaveBeenCalled()
@@ -146,7 +154,7 @@ describe('Settings > Models: the profiles', () => {
 
     it('opens the form with what the provider page prefilled', async () => {
         mount(phaseApi(), { provider: 'openai', model: 'gpt-y' })
-        expect(await screen.findByLabelText('Profile name')).toBeInTheDocument()
+        expect(await screen.findByLabelText('Name')).toBeInTheDocument()
         expect(screen.getByLabelText('Provider')).toHaveValue('openai')
         expect(screen.getByLabelText('Model')).toHaveValue('gpt-y')
     })

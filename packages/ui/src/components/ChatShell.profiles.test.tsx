@@ -63,9 +63,9 @@ describe('Settings: Models', () => {
     it('sets a role through the review, over the wire, and restarts the engine', async () => {
         const { dialog, engine, restart } = await mount()
         await userEvent.click(dialog.getByRole('tab', { name: 'Models' }))
-        const roles = await dialog.findByRole('table', { name: 'Roles' })
-        await userEvent.selectOptions(within(roles).getByLabelText('Build profile'), 'fast')
-        await userEvent.click(dialog.getByRole('button', { name: 'Save roles' }))
+        const roles = await dialog.findByRole('region', { name: 'Jobs' })
+        await userEvent.selectOptions(within(roles).getByLabelText('Doing the work'), 'fast')
+        await userEvent.click(dialog.getByRole('button', { name: 'Save jobs' }))
         await userEvent.click(await dialog.findByRole('button', { name: 'Save' }))
         await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
         expect(engine.received.find(f => f.method === '_saya/setup/plan')?.params).toEqual({
@@ -83,7 +83,7 @@ describe('Settings: Models', () => {
         await userEvent.click(await dialog.findByRole('button', { name: /^OpenAI(?!-)/ }))
         await userEvent.click(await dialog.findByRole('button', { name: /gpt-y/ }))
         await userEvent.click(dialog.getByRole('button', { name: 'Add to saved models…' }))
-        expect(await dialog.findByLabelText('Profile name')).toBeInTheDocument()
+        expect(await dialog.findByLabelText('Name')).toBeInTheDocument()
         expect(dialog.getByRole('tab', { name: 'Models' })).toHaveAttribute('aria-selected', 'true')
         expect(dialog.getByLabelText('Provider')).toHaveValue('openai')
         expect(dialog.getByLabelText('Model')).toHaveValue('gpt-y')
