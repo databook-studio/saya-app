@@ -39,6 +39,10 @@ export interface RemindersHost {
     list(): Promise<ReminderListing>
     add(wish: ReminderWish, chat?: string, byModel?: boolean): Promise<ReminderView>
     cancel(id: string): Promise<boolean>
+    /** For the model: only what was set in this chat. */
+    listFor(chat: string): Promise<ReminderListing>
+    /** For the model: false for one that was not set in this chat. */
+    cancelFor(chat: string, id: string): Promise<boolean>
     /** Its card was seen. */
     done(id: string): Promise<boolean>
     /** Again in 10 minutes. */

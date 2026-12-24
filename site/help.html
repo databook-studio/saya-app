@@ -162,7 +162,7 @@
 
             <h2 id="opening">Opening SAYA</h2>
             <p>
-                Both are off until you turn them on, under Settings, General,
+                All are off until you turn them on, under Settings, General,
                 <strong>Opening SAYA</strong>.
             </p>
             <ul>
@@ -170,6 +170,13 @@
                     <strong>Open from anywhere</strong>: a keyboard shortcut that brings SAYA up
                     from another app, and hides it again. Press the keys you want, or take the one
                     SAYA suggests. It works while SAYA is running.
+                </li>
+                <li>
+                    <strong>Keep SAYA running when its window is closed</strong>: closing the window
+                    hides it instead of quitting, so running chats, terminals and reminders go on.
+                    It needs SAYA in the menu bar or notification area, and turns that on. Bring the
+                    window back from that icon, the Dock or taskbar, the shortcut or by starting
+                    SAYA again. <strong>Quit</strong> in the icon's menu still quits.
                 </li>
                 <li>
                     <strong>Open at login</strong>: starts SAYA when you log in, without a window if
@@ -187,11 +194,12 @@
             </p>
             <ul>
                 <li>
-                    <strong>SAYA has to be running.</strong> Closing its window quits it, so
-                    minimise or hide it instead. <strong>Open at login</strong> starts it again with
-                    the computer. One that came due while SAYA was closed or the computer slept is
-                    shown as <em>Missed</em> when SAYA is next running; a repeating one shows only
-                    the latest.
+                    <strong>SAYA has to be running.</strong> Closing its window quits it, unless you
+                    turn on <strong>Keep SAYA running when its window is closed</strong> (see
+                    <a href="#opening">Opening SAYA</a>). <strong>Open at login</strong> starts it
+                    again with the computer. One that came due while SAYA was closed or the computer
+                    slept is shown as <em>Missed</em> when SAYA is next running; a repeating one
+                    shows only the latest.
                 </li>
                 <li>
                     If notifications for SAYA are off in your system settings, or Do Not Disturb is
@@ -201,7 +209,9 @@
                 <li>
                     With an engine that supports it, you can also ask for one in a chat. A card in
                     the chat shows what was set, with <strong>Undo</strong>. The model can also list
-                    your waiting reminders and remove one, which sends their text to your provider.
+                    and remove the reminders set in that same chat, never those you set on the page
+                    or in another chat; listing them sends their text to your provider. A forked or
+                    imported chat counts as another chat.
                     <strong>Let the model set reminders</strong>, on the Reminders page, turns all
                     of this off.
                 </li>

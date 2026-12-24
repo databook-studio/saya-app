@@ -36,13 +36,13 @@ export function reminderAnswers(
         const note = { sessionId, key: requestKey(request) }
         try {
             if (action === 'list') {
-                const { reminders, now } = await host.list()
+                const { reminders, now } = await host.listFor(sessionId)
                 return { reminders: waitingFirst(reminders).map(entry), now }
             }
             if (action === 'cancel') {
                 const id = request.id ?? ''
-                const found = (await host.list()).reminders.find(r => r.id === id)
-                const cancelled = await host.cancel(id)
+                const found = (await host.listFor(sessionId)).reminders.find(r => r.id === id)
+                const cancelled = await host.cancelFor(sessionId, id)
                 if (cancelled && found) {
                     log.add({ ...note, action: 'cancel', item: entry(found) })
                 }

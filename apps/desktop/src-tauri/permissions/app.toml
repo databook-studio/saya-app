@@ -383,6 +383,16 @@ identifier = "allow-reminders-snooze"
 description = "Ask to be reminded again in 10 minutes."
 commands.allow = ["reminders_snooze"]
 
+[[permission]]
+identifier = "allow-reminders-chat-list"
+description = "Read the timers and reminders set in one chat, for its model."
+commands.allow = ["reminders_chat_list"]
+
+[[permission]]
+identifier = "allow-reminders-chat-cancel"
+description = "Stop one set in one chat, for its model."
+commands.allow = ["reminders_chat_cancel"]
+
 [[set]]
 identifier = "allow-app-commands"
 description = "Every command the main window may call."
@@ -416,6 +426,8 @@ permissions = [
     "allow-update-install",
     "allow-notify-chat",
     "allow-reminders-list",
+    "allow-reminders-chat-list",
+    "allow-reminders-chat-cancel",
     "allow-reminders-add",
     "allow-reminders-cancel",
     "allow-reminders-done",

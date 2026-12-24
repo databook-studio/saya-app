@@ -5,8 +5,8 @@ use std::sync::Arc;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter as _, Runtime, State};
 
-use super::book::{Origin, Refused};
-use super::item::Wish;
+use super::book::{Book, Origin, Refused};
+use super::item::{Item, Wish};
 use super::service::{EVENT_CHANGED, Reminders};
 use super::view::View;
 use crate::error::AppError;
@@ -42,17 +42,39 @@ fn changed<R: Runtime, T>(app: &AppHandle<R>, out: Result<T, AppError>) -> Resul
     out
 }
 
+fn listing<'a>(book: &'a Book, items: impl Iterator<Item = &'a Item>) -> Listing {
+    Listing {
+        reminders: items.map(|item| book.view(item)).collect(),
+        now: book.local_now(),
+        readable: book.readable(),
+        damaged: book.damaged(),
+        elsewhere: book.elsewhere(),
+    }
+}
+
 #[tauri::command]
 pub async fn reminders_list(held: Held<'_>) -> Result<Listing, AppError> {
-    held.with(|book| {
-        Ok::<_, Refused>(Listing {
-            reminders: book.items().iter().map(|item| book.view(item)).collect(),
-            now: book.local_now(),
-            readable: book.readable(),
-            damaged: book.damaged(),
-            elsewhere: book.elsewhere(),
-        })
-    })
+    held.with(|book| Ok::<_, Refused>(listing(book, book.items().iter())))
+}
+
+/// For the model: only what was set in the chat it is in.
+#[tauri::command]
+pub async fn reminders_chat_list(held: Held<'_>, chat: String) -> Result<Listing, AppError> {
+    let chat = chat_of(Some(chat))?.unwrap_or_default();
+    held.with(|book| Ok::<_, Refused>(listing(book, book.of_chat(&chat))))
+}
+
+/// For the model: stops one only if it was set in the chat it is in.
+#[tauri::command]
+pub async fn reminders_chat_cancel<R: Runtime>(
+    app: AppHandle<R>,
+    held: Held<'_>,
+    chat: String,
+    id: String,
+) -> Result<bool, AppError> {
+    let chat = chat_of(Some(chat))?.unwrap_or_default();
+    let out = held.with(|book| book.cancel_in(&chat, &id));
+    changed(&app, out)
 }
 
 #[tauri::command]

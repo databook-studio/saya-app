@@ -212,3 +212,28 @@ fn a_second_copy_of_the_app_neither_fires_nor_writes() {
     assert!(!second.elsewhere());
     assert_eq!(second.items().len(), 1);
 }
+
+#[test]
+fn a_chats_model_sees_and_stops_only_that_chats() {
+    let mut r = rig("2027-03-01T09:00:00");
+    let of = |chat: Option<&str>| Origin {
+        chat: chat.map(String::from),
+        by_model: chat.is_some(),
+    };
+    let mine = r.book.add(timer(60), of(Some("a"))).unwrap().id;
+    let theirs = r.book.add(timer(60), of(Some("b"))).unwrap().id;
+    // Set by hand, outside any chat.
+    let by_hand = r.book.add(timer(60), of(None)).unwrap().id;
+    let seen = |book: &Book, chat: &str| -> Vec<String> {
+        book.of_chat(chat).map(|i| i.id.clone()).collect()
+    };
+    assert_eq!(seen(&r.book, "a"), std::slice::from_ref(&mine));
+    // A forked or imported chat has its own id, so it is another chat.
+    assert!(seen(&r.book, "a-forked").is_empty());
+    for other in [theirs.as_str(), by_hand.as_str(), "r999"] {
+        assert!(!r.book.cancel_in("a", other).unwrap());
+    }
+    assert_eq!(r.book.items().len(), 3);
+    assert!(r.book.cancel_in("a", &mine).unwrap());
+    assert_eq!(r.book.items().len(), 2);
+}

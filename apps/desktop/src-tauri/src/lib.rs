@@ -128,6 +128,8 @@ pub fn run() {
             appdata::export::print_window,
             notify::commands::notify_chat,
             reminders::commands::reminders_list,
+            reminders::commands::reminders_chat_list,
+            reminders::commands::reminders_chat_cancel,
             reminders::commands::reminders_add,
             reminders::commands::reminders_cancel,
             reminders::commands::reminders_done,

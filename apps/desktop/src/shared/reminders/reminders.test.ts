@@ -30,6 +30,8 @@ describe('the reminders host', () => {
         await reminderHost.cancel('r1')
         await reminderHost.done('r1')
         await reminderHost.snooze('r1')
+        await reminderHost.listFor('s1')
+        await reminderHost.cancelFor('s1', 'r1')
         expect(invoke.mock.calls).toEqual([
             ['reminders_list', undefined],
             ['reminders_add', { wish: { inSeconds: 60 }, chat: null, byModel: false }],
@@ -40,6 +42,8 @@ describe('the reminders host', () => {
             ['reminders_cancel', { id: 'r1' }],
             ['reminders_done', { id: 'r1' }],
             ['reminders_snooze', { id: 'r1' }],
+            ['reminders_chat_list', { chat: 's1' }],
+            ['reminders_chat_cancel', { chat: 's1', id: 'r1' }],
         ])
     })
 

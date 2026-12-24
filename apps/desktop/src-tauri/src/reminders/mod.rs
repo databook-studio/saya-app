@@ -3,6 +3,7 @@
 
 mod announce;
 pub mod book;
+mod chat;
 pub mod clock;
 pub mod commands;
 mod file;

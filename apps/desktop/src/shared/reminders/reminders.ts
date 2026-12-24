@@ -31,6 +31,8 @@ export const reminderHost: RemindersHost = {
     add: (wish, chat, byModel = false) =>
         invoke('reminders_add', { wish, chat: chat ?? null, byModel }),
     cancel: id => invoke('reminders_cancel', { id }),
+    listFor: chat => invoke('reminders_chat_list', { chat }),
+    cancelFor: (chat, id) => invoke('reminders_chat_cancel', { chat, id }),
     done: id => invoke('reminders_done', { id }),
     snooze: id => invoke('reminders_snooze', { id }),
     // Once more when listening starts: something may have changed before it did.

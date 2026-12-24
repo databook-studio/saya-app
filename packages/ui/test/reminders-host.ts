@@ -48,6 +48,15 @@ export function remindersHost(...start: ReminderView[]) {
             change([...state.reminders, added])
             return added
         }),
+        listFor: vi.fn(async (chat: string): Promise<ReminderListing> => ({
+            ...state,
+            reminders: state.reminders.filter(r => r.chat === chat),
+        })),
+        cancelFor: vi.fn(async (chat: string, id: string) => {
+            if (!state.reminders.some(r => r.id === id && r.chat === chat)) return false
+            without(id)
+            return true
+        }),
         cancel: vi.fn(async (id: string) => (without(id), true)),
         done: vi.fn(async (id: string) => (without(id), true)),
         snooze: vi.fn(async (id: string) => (without(id), true)),

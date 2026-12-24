@@ -26,20 +26,49 @@ describe('what the model asks for', () => {
         expect(log.of('other')).toEqual([])
     })
 
-    it('lists what is waiting, soonest first', async () => {
-        const gone = { ...timer, id: 'r9', nextAt: undefined, due: { at: 0, missed: false } }
-        const { ask } = make(true, daily, gone, timer)
-        const answer = await ask({ sessionId: 's1', action: 'list' })
+    it('lists what is waiting in its own chat only, soonest first', async () => {
+        const mine = { chat: 's1', byModel: true }
+        const gone = {
+            ...timer,
+            ...mine,
+            id: 'r9',
+            nextAt: undefined,
+            due: { at: 0, missed: false },
+        }
+        const others = { ...timer, id: 'r5', chat: 's2' }
+        const { ask, host } = make(
+            true,
+            { ...daily, ...mine },
+            gone,
+            { ...timer, ...mine },
+            others,
+            {
+                ...daily,
+                id: 'r6',
+            }
+        )
+        const answer = (await ask({ sessionId: 's1', action: 'list' })) as { reminders: unknown[] }
         expect(answer).toMatchObject({ reminders: [{ id: 'r1' }, { id: 'r2' }], now: NOW })
+        expect(answer.reminders).toHaveLength(2)
+        expect(host.list).not.toHaveBeenCalled()
     })
 
-    it('stops one and notes what it was', async () => {
-        const { ask, host, log } = make(true, daily)
+    it('stops one of its chat and notes what it was', async () => {
+        const { ask, host, log } = make(true, { ...daily, chat: 's1' })
         expect(await ask({ sessionId: 's1', action: 'cancel', id: 'r2' })).toEqual({
             cancelled: true,
         })
-        expect(host.cancel).toHaveBeenCalledWith('r2')
+        expect(host.cancelFor).toHaveBeenCalledWith('s1', 'r2')
+        expect(host.cancel).not.toHaveBeenCalled()
         expect(log.of('s1')[0]?.item?.text).toBe('stand up')
+    })
+
+    it('says only "not cancelled" for another chat’s', async () => {
+        const { ask, log } = make(true, { ...daily, chat: 's2' })
+        expect(await ask({ sessionId: 's1', action: 'cancel', id: 'r2' })).toEqual({
+            cancelled: false,
+        })
+        expect(log.of('s1')).toEqual([])
     })
 
     it('refuses everything while the setting is off', async () => {
