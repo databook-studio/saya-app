@@ -104,3 +104,51 @@ describe('the logo on the site', () => {
         expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width, height])
     })
 })
+
+describe('the screenshots', () => {
+    const names = ['chat', 'ask', 'changes']
+    const home = read('index.html').replace(/\s+/g, ' ')
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+
+    /** [width, height] of a WebP, and the names of its chunks. */
+    function webp(name) {
+        const data = readFileSync(new URL(`images/${name}`, site))
+        const chunks = []
+        for (
+            let at = 12;
+            at + 8 <= data.length;
+            at += 8 + Math.ceil(data.readUInt32LE(at + 4) / 2) * 2
+        )
+            chunks.push(data.toString('latin1', at, at + 4))
+        const frame = data.indexOf('VP8 ') + 8
+        const size = [data.readUInt16LE(frame + 6) & 0x3fff, data.readUInt16LE(frame + 8) & 0x3fff]
+        return { bytes: data.length, chunks, size }
+    }
+
+    it.each(names.flatMap(n => [`${n}-light.webp`, `${n}-dark.webp`]))(
+        '%s is small and carries no metadata',
+        name => {
+            const { bytes, chunks } = webp(name)
+            expect(bytes).toBeLessThan(250 * 1024)
+            expect(chunks).toEqual(['VP8 '])
+        }
+    )
+
+    it.each(names)('%s: the page and the README show both themes at twice the size', name => {
+        const [width, height] = webp(`${name}-light.webp`).size
+        expect(webp(`${name}-dark.webp`).size).toEqual([width, height])
+        const picture = new RegExp(
+            `<source media="\\(prefers-color-scheme: dark\\)" srcset="images/${name}-dark.webp" /> ` +
+                `<img src="images/${name}-light.webp" width="${width / 2}" height="${height / 2}"` +
+                `( loading="lazy")? alt="[^"]{30,}" />`
+        )
+        expect(home).toMatch(picture)
+        expect(picture.exec(home)[1] !== undefined).toBe(name !== 'chat')
+        expect(readme).toContain(`srcset="site/images/${name}-dark.webp"`)
+        expect(readme).toContain(`src="site/images/${name}-light.webp"`)
+    })
+
+    it('puts the first picture before the download', () => {
+        expect(home.indexOf('images/chat-light')).toBeLessThan(home.indexOf('id="download"'))
+    })
+})
