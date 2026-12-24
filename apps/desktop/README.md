@@ -85,9 +85,14 @@ before that. The page has three commands of its own; it holds no plugin permissi
 - The app's data lives in the OS app data folder under `com.databookstudio.saya`. A first start
   after the older `dev.saya.app` copies its files over once (`appdata::migrate`) and leaves the old
   folder alone. Worktrees made before stay in the old folder, so deleting it deletes them.
+- A chat without a folder works in `chats/<date>-<id>` below that folder (`src/chats`). The
+  shell makes it on the first message and records it in `chats.json`; the page can only hand back
+  a path it was given. Where a git repository lies above (a home folder can be one) the folder
+  gets a `.git` file pointing nowhere, so git stops there. A recorded folder that has gone is put
+  back empty, marked, so the chat can still be read. Deleting a chat with files asks first.
 - The Windows uninstaller's box (off by default) removes the app's settings, drafts and web data.
   `src-tauri/windows/uninstall.nsh` removes each file by name instead of the whole folder, so chat
-  worktrees under `worktrees` stay, and it says where. A new file in the data folder has to be
+  worktrees under `worktrees` and chat files under `chats` stay, and it says where. A new file in the data folder has to be
   added there; `scripts/uninstall.test.mjs` fails until it is. Chats are the engine's and live in
   `%APPDATA%\saya`, which the uninstaller never touches.
 - Keep-awake is macOS only, so elsewhere there is no switch. The tray glyphs are the rings of
