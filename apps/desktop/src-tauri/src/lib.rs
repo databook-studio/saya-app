@@ -15,6 +15,7 @@ mod notify;
 mod os;
 mod power;
 mod preview;
+mod program_pick;
 mod provider_keys;
 mod reach;
 mod saya_file;
@@ -114,6 +115,7 @@ pub fn run() {
             engine::commands::engine_stop,
             engine::commands::engine_diagnostics,
             engine::commands::engine_info,
+            program_pick::pick_program,
             provider_keys::commands::provider_key_store,
             provider_keys::commands::provider_key_delete,
             provider_keys::commands::provider_key_page,

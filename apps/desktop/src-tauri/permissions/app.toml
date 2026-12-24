@@ -69,6 +69,11 @@ description = "Show the native folder chooser from Rust and record the user's pi
 commands.allow = ["pick_workspace"]
 
 [[permission]]
+identifier = "allow-pick-program"
+description = "Show the native file chooser for an MCP server's program; returns the path, grants nothing."
+commands.allow = ["pick_program"]
+
+[[permission]]
 identifier = "allow-workspace-request"
 description = "Ask the user, with a native question, to open a folder the app does not know; true only if already a workspace or the user agrees."
 commands.allow = ["workspace_request"]
@@ -374,6 +379,7 @@ permissions = [
     "allow-app-store-save",
     "allow-app-set-badge",
     "allow-pick-workspace",
+    "allow-pick-program",
     "allow-workspace-request",
     "allow-files-list",
     "allow-files-read",
