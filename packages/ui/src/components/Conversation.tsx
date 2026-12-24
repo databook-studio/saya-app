@@ -3,10 +3,6 @@ import { useCallback, useState } from 'react'
 import type { ChatActions } from '../state/chat-actions'
 import type { SayaStore } from '../state/store'
 import type { SessionView, StoreState } from '../state/types'
-import { ApprovalCard } from '../transcript/ApprovalCard'
-import { EscalationCard, isEscalation } from '../transcript/EscalationCard'
-import { isPlanApproval, PlanApprovalCard } from '../transcript/PlanApprovalCard'
-import { QuestionCard } from '../transcript/QuestionCard'
 import { baseName } from '../utils/format'
 import { TeamSection } from '../team'
 import { Transcript } from '../transcript/Transcript'
@@ -25,6 +21,8 @@ import { hostFor } from './plain-folder'
 import { WorkspaceNotice } from './WorkspaceNotice'
 import { StartScreen } from './StartScreen'
 import { StartChoices } from './StartChoices'
+import { Asks } from './Asks'
+import { StartSuggestions } from '../start/StartSuggestions'
 import type { SessionAsks } from './useAttention'
 
 type Props = {
@@ -53,6 +51,8 @@ type Props = {
     place?: Place | undefined
     /** A request to find in this chat's transcript; 0 or absent when there is none. */
     findSignal?: FindSignal
+    /** Offers things to start with on an empty chat. */
+    suggest?: boolean | undefined
 }
 
 /** Under the title row: engine status, a failed-action notice, the transcript and the composer. */
@@ -73,6 +73,7 @@ export function Conversation({
     titleOf,
     place,
     findSignal,
+    suggest,
 }: Props) {
     const host = given && hostFor(given, folder)
     // "Edit and resend" hands text to the composer; each request has its own number.
@@ -116,6 +117,15 @@ export function Conversation({
         )
     }
     const gone = session && state.gone?.[session.cwd]
+    const suggestions = suggest && !readOnly && state.engine.state === 'ready' && (
+        <StartSuggestions
+            store={actions ?? store}
+            session={session}
+            host={given}
+            folder={session?.cwd ?? folder ?? ''}
+            fill={onEdit}
+        />
+    )
     return (
         <>
             <EngineStatus status={state.engine} onRetry={() => void store.retry()} />
@@ -171,13 +181,16 @@ export function Conversation({
                 <Transcript
                     session={session}
                     folder={folder}
+                    suggestions={suggestions}
                     intro={
                         starting ? (
                             <StartChoices
                                 recent={place?.recent ?? []}
                                 onFolder={path => place?.onFolder(path)}
                                 onChoose={onChooseFolder}
-                            />
+                            >
+                                {suggestions}
+                            </StartChoices>
                         ) : gone ? (
                             false
                         ) : undefined
@@ -196,9 +209,10 @@ export function Conversation({
                     }
                     onReload={session && (() => void store.reload(session.sessionId))}
                     history={ops}
+                    waiting={Boolean(asks.question ?? asks.approval)}
                     tailKey={asks.question ? `q${asks.question.id}` : asks.approval?.id}
                 >
-                    <Asks asks={asks} folder={folder} onOpenLink={onOpenLink} />
+                    <Asks asks={asks} folder={folder} onOpenLink={onOpenLink} session={session} />
                 </Transcript>
             </ForgetContext.Provider>
             {dialog}
@@ -224,61 +238,5 @@ export function Conversation({
                 </>
             )}
         </>
-    )
-}
-
-/** The first thing waiting on the person, as a card at the end of the transcript. */
-function Asks({
-    asks,
-    folder,
-    onOpenLink,
-}: {
-    asks: SessionAsks
-    folder: string
-    onOpenLink: (url: string) => void
-}) {
-    const { question, approval, waiting, broker, asker } = asks
-    if (question) {
-        return (
-            <QuestionCard
-                key={`q${question.id}`}
-                question={question}
-                waiting={waiting}
-                onAnswer={(id, text) => asker.answer(id, text)}
-                onSkip={id => asker.skip(id)}
-            />
-        )
-    }
-    if (!approval) return null
-    const onChoose = (id: number, optionId: string) => broker.choose(id, optionId)
-    const onDeny = (id: number) => broker.deny(id)
-    if (isEscalation(approval.request))
-        return (
-            <EscalationCard
-                key={approval.id}
-                approval={approval}
-                waiting={waiting}
-                onChoose={onChoose}
-                onDeny={onDeny}
-            />
-        )
-    return isPlanApproval(approval.request) ? (
-        <PlanApprovalCard
-            key={approval.id}
-            approval={approval}
-            waiting={waiting}
-            onChoose={onChoose}
-            onDeny={onDeny}
-            onOpenLink={onOpenLink}
-        />
-    ) : (
-        <ApprovalCard
-            key={approval.id}
-            approval={approval}
-            waiting={waiting}
-            folder={folder}
-            onChoose={onChoose}
-            onDeny={onDeny}
-        />
     )
 }

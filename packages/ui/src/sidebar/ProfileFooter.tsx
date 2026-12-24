@@ -1,6 +1,8 @@
 import { ChevronDown } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { KEYS } from '../frame'
 import { Menu } from '../primitives'
+import type { AboutHost } from '../settings/host-types'
 import type { EngineState } from '../state/types'
 import type { AboutMode } from './AboutDialog'
 
@@ -11,15 +13,27 @@ export interface SidebarBanner {
 
 type Props = {
     engine: EngineState
+    /** Says the app's own version; absent: none is shown. The engine's is in About. */
+    about?: AboutHost | undefined
     banner: SidebarBanner | undefined
     onAbout: (mode: AboutMode) => void
     onSettings: (() => void) | undefined
 }
 
 /** The sidebar's foot: an optional banner, then the engine row with its menu. */
-export function ProfileFooter({ engine, banner, onAbout, onSettings }: Props) {
+export function ProfileFooter({ engine, about, banner, onAbout, onSettings }: Props) {
     const name = engine.state === 'ready' ? engine.name : 'Saya'
-    const version = engine.state === 'ready' ? engine.version : undefined
+    const [version, setVersion] = useState<string>()
+    useEffect(() => {
+        let live = true
+        void about?.info().then(
+            info => live && setVersion(info.appVersion),
+            () => undefined
+        )
+        return () => {
+            live = false
+        }
+    }, [about])
     return (
         <div className="saya-sidebar-foot">
             {banner && (

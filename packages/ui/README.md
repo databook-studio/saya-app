@@ -50,6 +50,7 @@ that omits it simply gets no such row or button.
 | `git?`                             | `GitHost`: `status(cwd)`, `diff(cwd, path, untracked)`; `trust` when a folder's Git settings run programs. Absent: edits.           |
 | `terminal?`                        | `TerminalHost`: `open`, `write`, `resize`, `close`, `onData`, `onExit`. Absent: no Terminal pane.                                   |
 | `reminders?`                       | `RemindersHost`: the app's timers and reminders (`list`, `add`, `cancel`, `done`, `snooze`, `onChange`, `onOpen`). Absent: no page. |
+| `prompts?`                         | Keeps the person's saved prompts (`Persistence`). Absent: no page and no way to save one.                                           |
 | `preview?`                         | `PreviewHost`: a page of a local dev server over the Preview pane (below). Absent: no Preview pane.                                 |
 | `settings?`                        | `{ load(), save(all) }` for the user's settings (theme, notifications, defaults). Absent: kept in memory only.                      |
 | `chatFolders?`                     | `ChatFolderHost`: folders for chats without one (make, ready, save a copy, delete). Absent: a folder is chosen first.               |

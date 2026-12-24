@@ -167,6 +167,8 @@ export interface StoreState {
     opening: boolean
     /** The last new chat could not be created: it can be tried again. */
     openFailed?: boolean
+    /** What the last failure was, in the app's words, for a problem report. */
+    lastError?: string
     /** What the engine advertised; a missing one hides the feature. */
     features: EngineFeatures
     /** The workers the model started, by chat id, as the engine announced them. */

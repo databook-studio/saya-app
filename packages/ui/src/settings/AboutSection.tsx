@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ReportButton } from '../report/context'
 import type { EngineState } from '../state/types'
 import type { AboutHost, AppFacts } from './host-types'
 import { Group, More, SettingsPage, SwitchRow } from './kit'
@@ -64,6 +65,9 @@ export function AboutSection({ engine, host, updates }: Props) {
                     )}
                 </dl>
                 {failed && <p className="saya-help">The app details could not be read.</p>}
+                <div className="saya-actions">
+                    <ReportButton />
+                </div>
             </Group>
             {updates ? (
                 <Group title="Updates">

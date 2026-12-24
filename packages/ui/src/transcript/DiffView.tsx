@@ -56,7 +56,9 @@ export const DiffView = memo(function DiffView({
             {clipped.shown.length === 0 ? (
                 <p className="saya-empty">No changes.</p>
             ) : (
-                <div className="saya-diff-body">
+                // A scrolled box has to take focus to be read with the keyboard.
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                <div className="saya-diff-body" tabIndex={0}>
                     {clipped.shown.map((row, i) =>
                         row.kind === 'gap' ? (
                             <div key={i} className="saya-diff-gap">

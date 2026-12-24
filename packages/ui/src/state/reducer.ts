@@ -255,6 +255,16 @@ function syncModeFromOptions(view: SessionView): SessionView {
 
 type ToolUpdate = Extract<SessionUpdate, { sessionUpdate: 'tool_call' | 'tool_call_update' }>
 
+/** A finished edit reports in words only; what it changed is kept beside them. */
+function withDiffs(
+    before: ToolCallView,
+    after: ToolCallView,
+    content: ToolCallView['content']
+): ToolCallView['content'] {
+    if (after.status === 'failed' || content.some(c => c.type === 'diff')) return content
+    return [...before.content.filter(c => c.type === 'diff'), ...content]
+}
+
 function applyTool(view: SessionView, update: ToolUpdate): SessionView {
     const known = view.tools[update.toolCallId]
     const base: ToolCallView = known ?? newTool(update.toolCallId)
@@ -262,7 +272,7 @@ function applyTool(view: SessionView, update: ToolUpdate): SessionView {
     if (update.title !== undefined) merged.title = update.title
     if (update.kind !== undefined) merged.kind = update.kind
     if (update.status !== undefined) merged.status = update.status
-    if (update.content !== undefined) merged.content = update.content
+    if (update.content !== undefined) merged.content = withDiffs(base, merged, update.content)
     if (update.locations !== undefined) merged.locations = update.locations
     if ('rawInput' in update) merged.rawInput = update.rawInput
     if ('rawOutput' in update) merged.rawOutput = update.rawOutput

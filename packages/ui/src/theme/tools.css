@@ -165,11 +165,13 @@
     white-space: pre;
 }
 
-/* In an approval nothing of a change runs off the side. */
+/* In an approval, and in the side panel, nothing of a change runs off the side. */
+.saya-panel .saya-diff-row,
 .saya-approval .saya-diff-row {
     min-width: 0;
 }
 
+.saya-panel .saya-diff-text,
 .saya-approval .saya-diff-text {
     min-width: 0;
     white-space: pre-wrap;
@@ -189,28 +191,6 @@
     flex-direction: column;
     gap: var(--saya-space-xs);
     padding: var(--saya-space-xs) 0 var(--saya-space-xs) var(--saya-space-lg);
-}
-
-.saya-inline-diff {
-    margin: var(--saya-space-xs) 0 var(--saya-space-sm);
-    padding-left: var(--saya-space-sm);
-}
-
-.saya-inline-diff-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--saya-space-xs);
-    max-width: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--saya-text-secondary);
-    font-size: 0.75rem;
-    cursor: pointer;
-}
-
-.saya-inline-diff-toggle:hover {
-    color: var(--saya-text-primary);
 }
 
 .saya-diff-cut {

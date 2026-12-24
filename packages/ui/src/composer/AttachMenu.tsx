@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
-import { useRef } from 'react'
+import { useContext, useRef } from 'react'
 import { IconButton, Menu, type MenuItem } from '../primitives'
+import { PromptsContext } from '../prompts/context'
 
 type Props = {
     disabled: boolean
@@ -8,10 +9,13 @@ type Props = {
     canAttach: boolean
     onFiles: (files: File[]) => void
     onSlash: () => void
+    /** What the message box holds, to save as a prompt. */
+    text?: string
 }
 
 /** The "+" menu: attach files (images too, when the model takes them) or start a slash command. */
-export function AttachMenu({ disabled, canAttach, onFiles, onSlash }: Props) {
+export function AttachMenu({ disabled, canAttach, onFiles, onSlash, text = '' }: Props) {
+    const prompts = useContext(PromptsContext)
     const input = useRef<HTMLInputElement>(null)
     // The chat may change while the file dialog is open: the files go to the one that asked.
     const asked = useRef<Props['onFiles']>(undefined)
@@ -28,6 +32,16 @@ export function AttachMenu({ disabled, canAttach, onFiles, onSlash }: Props) {
               ]
             : []),
         { label: 'Slash commands', onSelect: onSlash },
+        ...(prompts
+            ? [
+                  {
+                      label: 'Save as a prompt…',
+                      disabled: !text.trim(),
+                      takesFocus: true,
+                      onSelect: () => prompts.save(text),
+                  },
+              ]
+            : []),
     ]
     return (
         <>

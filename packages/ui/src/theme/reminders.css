@@ -6,7 +6,8 @@
     font-variant-numeric: tabular-nums;
 }
 
-.saya-reminders-dialog {
+.saya-reminders-dialog,
+.saya-prompts-dialog {
     display: flex;
     flex-direction: column;
     width: min(40rem, calc(100vw - 2 * var(--saya-space-sm)));
@@ -14,12 +15,14 @@
     padding: 0;
 }
 
-.saya-reminders-dialog .saya-page {
+.saya-reminders-dialog .saya-page,
+.saya-prompts-dialog .saya-page {
     flex: 1;
     min-height: 0;
 }
 
-.saya-reminders-close {
+.saya-reminders-close,
+.saya-prompts-close {
     position: absolute;
     top: var(--saya-space-md);
     right: var(--saya-space-md);

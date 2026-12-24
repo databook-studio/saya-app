@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { ReminderCards, type ReminderCardsValue } from '../reminders/ReminderCard'
 import { ModelPrefsProvider } from '../composer/model-prefs'
 import { SavePicture } from '../diagram/files'
+import { PromptsContext, type PromptsValue } from '../prompts/context'
+import { ReportContext } from '../report/context'
 import { TextScaleContext } from '../primitives/text-scale'
 import { RootContext } from '../primitives'
 import type { SettingsStore } from '../settings'
@@ -14,10 +16,11 @@ export function ShellProviders({
     root,
     settings,
     onProviderSettings,
-    saveTable,
-    savePicture,
+    host,
     scale,
     reminders,
+    prompts,
+    report,
     children,
 }: {
     root: HTMLElement | null
@@ -25,21 +28,26 @@ export function ShellProviders({
     onProviderSettings: (() => void) | undefined
     /** The text size as a factor. */
     scale: number
-    /** Saves a table from an answer; absent: the host cannot. */
-    saveTable?: ChatHost['exportCsv']
-    savePicture?: ChatHost['exportPicture']
+    /** Saves a table or a diagram from an answer, when it can. */
+    host: ChatHost
     reminders: ReminderCardsValue
+    prompts: PromptsValue | undefined
+    report: () => void
     children: ReactNode
 }) {
     return (
         <RootContext.Provider value={root}>
             <ProviderSettingsContext.Provider value={onProviderSettings}>
                 <TextScaleContext.Provider value={scale}>
-                    <SaveTable.Provider value={saveTable}>
-                        <SavePicture.Provider value={savePicture}>
+                    <SaveTable.Provider value={host.exportCsv}>
+                        <SavePicture.Provider value={host.exportPicture}>
                             <ModelPrefsProvider settings={settings}>
                                 <ReminderCards.Provider value={reminders}>
-                                    {children}
+                                    <PromptsContext.Provider value={prompts}>
+                                        <ReportContext.Provider value={report}>
+                                            {children}
+                                        </ReportContext.Provider>
+                                    </PromptsContext.Provider>
                                 </ReminderCards.Provider>
                             </ModelPrefsProvider>
                         </SavePicture.Provider>
