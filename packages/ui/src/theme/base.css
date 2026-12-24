@@ -263,3 +263,13 @@
     width: 1rem;
     height: 1rem;
 }
+
+/* Back and forward: a bigger target, and unavailable is plainly so. */
+.saya-icon-btn.saya-nav-arrow {
+    width: 2rem;
+    height: 2rem;
+}
+
+.saya-icon-btn.saya-nav-arrow:disabled {
+    opacity: 0.4;
+}

@@ -83,11 +83,11 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
     const history = useSessionHistory(
         state.activeId,
         id => void store.openSession(id),
-        useCallback(id => known.has(id), [known])
+        useCallback(id => known.has(id), [known]),
+        titleOf
     )
     const jobs = useJobsApi(store, state, session)
     const split = useSplit(store, state, titleOf)
-    const { toggle: toggleSplit } = split
     const finding = useFindTarget(split.open)
     const { openChats, searchText, saved } = useChatSearch(store, state, finding.findIn)
     useShellShortcuts({
@@ -97,7 +97,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
         onSearch: dialogs.search,
         onNewChat: dialogs.newChat,
         onSettings: useCallback(() => openSettings(), [openSettings]),
-        onSplit: toggleSplit,
+        onSplit: split.toggle,
         onFind: finding.find,
         onTextSize: text.change,
     })
@@ -212,7 +212,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                         prChip={<ShipChip ship={host.ship} folder={folder} prefs={prefs} />}
                         onToggleSidebar={() => dispatch({ type: 'toggle_sidebar' })}
                         onTogglePanel={() => dispatch({ type: 'toggle_panel' })}
-                        onToggleSplit={toggleSplit}
+                        onToggleSplit={split.toggle}
                         split={split.open}
                     />
                     <div className="saya-chats" data-split={split.open ? 'true' : undefined}>
