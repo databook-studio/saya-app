@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ReviewStep } from '../setup/ReviewStep'
-import { SettingsPage, Steps } from '../settings/kit'
+import { Steps } from '../settings/kit'
 import { STEPS, type StepHeader } from './add-steps'
 import { ConnectStep } from './ConnectStep'
 import { ModelStep } from './ModelStep'
@@ -24,7 +24,12 @@ export function AddProvider(props: Props) {
     const [at, setAt] = useState<At>({ step: 'connect' })
     const header: StepHeader = {
         back,
-        above: <Steps names={STEPS} current={at.step === 'connect' ? 1 : 2} />,
+        above: (
+            <Steps
+                names={STEPS}
+                current={at.step === 'connect' ? 1 : at.step === 'model' ? 2 : 3}
+            />
+        ),
     }
     if (at.step === 'connect')
         return (
@@ -48,15 +53,16 @@ export function AddProvider(props: Props) {
                 }
             />
         )
+    const { choice } = at
+    const env = choice.provider.connection?.envKey ? choice.provider.keyEnvVar : undefined
     return (
-        <SettingsPage {...header} title="Review the change" takesFocus>
-            <ReviewStep
-                api={props.api}
-                request={requestOf(at.choice)}
-                title={`What will change for ${at.choice.label ?? at.choice.provider.name}`}
-                onBack={() => setAt({ step: 'model' })}
-                onSaved={() => onSaved(at.choice, true)}
-            />
-        </SettingsPage>
+        <ReviewStep
+            api={props.api}
+            request={requestOf(choice)}
+            who={{ name: choice.label ?? choice.provider.name, envVar: env }}
+            page={{ ...header, title: 'Confirm', takesFocus: true }}
+            onBack={() => setAt({ step: 'model' })}
+            onSaved={() => onSaved(choice, true)}
+        />
     )
 }

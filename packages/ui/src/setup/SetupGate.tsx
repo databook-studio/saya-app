@@ -1,5 +1,5 @@
-import type { AcpClient } from '@saya/acp-client'
-import type { ReactNode } from 'react'
+import type { AcpClient, SetupCheck } from '@saya/acp-client'
+import { useState, type ReactNode } from 'react'
 import { useLoad } from '../panel/useLoad'
 import { SetupFlow } from './SetupFlow'
 import type { GatePhase, ProviderKeys } from './types'
@@ -21,6 +21,7 @@ type Props = {
  * problems). Anything it cannot find out, or the user skipping, lets the chat through.
  */
 export function SetupGate({ client, keys, phase, onPhase, onRestart, children }: Props) {
+    const [failed, setFailed] = useState<SetupCheck>()
     const offered = keys !== undefined && client.capabilities?.saya.setup !== undefined
     const api = client.saya.setup
     const checking = offered && phase === 'auto'
@@ -42,7 +43,10 @@ export function SetupGate({ client, keys, phase, onPhase, onRestart, children }:
                 startAt="test"
                 onSaved={saved}
                 onDone={() => onPhase('dismissed')}
-                onChange={() => onPhase('editing')}
+                onChange={said => {
+                    setFailed(said)
+                    onPhase('editing')
+                }}
             />
         )
     if (phase === 'auto') {
@@ -56,6 +60,7 @@ export function SetupGate({ client, keys, phase, onPhase, onRestart, children }:
             api={api}
             keys={keys}
             problems={problems}
+            failed={failed}
             onSaved={saved}
             onDone={() => onPhase('dismissed')}
             onSkip={() => onPhase('dismissed')}

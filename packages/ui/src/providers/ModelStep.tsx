@@ -34,7 +34,7 @@ export function ModelStep({ candidate: c, header, onBack, firstRun, onFinish }: 
                         disabled={!c.ready}
                         onClick={() => void finish()}
                     >
-                        Finish
+                        {use || !optional ? 'Continue' : 'Finish'}
                     </button>
                 </StepFooter>
             }

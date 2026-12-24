@@ -106,3 +106,57 @@
     flex-direction: column;
     gap: var(--saya-space-lg);
 }
+
+.saya-lead {
+    margin: 0;
+    font: var(--saya-type-heading);
+}
+
+.saya-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+}
+
+.saya-changes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    margin: 0;
+    padding-left: var(--saya-space-lg);
+    font: var(--saya-type-label);
+}
+
+.saya-label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+}
+
+.saya-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--saya-accent);
+    font: var(--saya-type-help);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.saya-problem p {
+    margin: 0;
+}
+
+.saya-problem-title {
+    font: var(--saya-type-label);
+}
+
+.saya-problem-code {
+    font: var(--saya-type-help);
+    opacity: 0.8;
+}

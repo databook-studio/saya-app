@@ -27,7 +27,7 @@ describe('Detail: a key that the check rejects', () => {
         mountDetail({ id: 'mistral', api: failing('auth') })
         await userEvent.type(screen.getByLabelText('API key'), FAKE_KEY)
         await userEvent.click(screen.getByRole('button', { name: 'Save key' }))
-        await screen.findByText(/key is stored/i)
+        await screen.findByText(/Key kept in Keychain/)
         await userEvent.click(screen.getByRole('button', { name: 'Test' }))
         expect(await screen.findByRole('button', OFFER)).toBeInTheDocument()
     })
@@ -35,7 +35,7 @@ describe('Detail: a key that the check rejects', () => {
     it('does not offer it for a key that was stored before this page opened', async () => {
         mountDetail({ id: 'groq', api: failing('auth') })
         await userEvent.click(screen.getByRole('button', { name: 'Test' }))
-        await screen.findByText('refused')
+        await screen.findByRole('alert')
         expect(screen.queryByRole('button', OFFER)).toBeNull()
     })
 
@@ -43,7 +43,7 @@ describe('Detail: a key that the check rejects', () => {
         const { unmount } = mountDetail({ id: 'mistral', api: failing('network') })
         await userEvent.type(screen.getByLabelText('API key'), FAKE_KEY)
         await userEvent.click(screen.getByRole('button', { name: 'Test' }))
-        await screen.findByText('refused')
+        await screen.findByRole('alert')
         expect(screen.queryByRole('button', OFFER)).toBeNull()
         unmount()
         mountDetail({ id: 'mistral' })

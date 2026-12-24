@@ -1,13 +1,15 @@
 import { SettingsPage, StepFooter } from '../settings/kit'
-import { CheckNotice } from './CheckNotice'
+import { CheckNotice, keyProblem } from './CheckNotice'
 import { cloudNeedsKey } from './cloud'
 import { ConnectionFields } from './ConnectionFields'
 import { KeyPanel } from './KeyPanel'
+import { useKeyFocus } from './useKeyFocus'
 import type { AddStepProps } from './add-steps'
 
 /** Step two: only what this provider needs. Continue stores the key and tests the connection. */
 export function ConnectStep({ candidate: c, header, onBack, onNext }: AddStepProps) {
     const needsKey = !c.cloud || cloudNeedsKey(c.provider, c.route)
+    useKeyFocus(c)
     const failed = c.result && ('error' in c.result || !c.result.ok)
     const next = async () => {
         // Without a model, or an engine that can check, there is nothing to ask the provider yet.
@@ -33,7 +35,12 @@ export function ConnectStep({ candidate: c, header, onBack, onNext }: AddStepPro
                     }}
                 >
                     {failed && (
-                        <button type="button" className="saya-btn" onClick={onNext}>
+                        <button
+                            type="button"
+                            className="saya-btn"
+                            data-variant="ghost"
+                            onClick={onNext}
+                        >
                             Continue anyway
                         </button>
                     )}
@@ -44,7 +51,7 @@ export function ConnectStep({ candidate: c, header, onBack, onNext }: AddStepPro
                         disabled={!c.reachable}
                         onClick={() => void next()}
                     >
-                        Continue
+                        {failed ? 'Try again' : 'Continue'}
                     </button>
                 </StepFooter>
             }
@@ -56,10 +63,11 @@ export function ConnectStep({ candidate: c, header, onBack, onNext }: AddStepPro
                     keyName={c.keyName}
                     state={c.key}
                     busy={c.busy}
+                    problem={keyProblem(c) ? <CheckNotice candidate={c} /> : undefined}
                 />
             )}
             {c.busy && c.canCheck && <p role="status">Testing the connection…</p>}
-            <CheckNotice candidate={c} />
+            {!(needsKey && keyProblem(c)) && <CheckNotice candidate={c} />}
             <ConnectionFields candidate={c} />
         </SettingsPage>
     )

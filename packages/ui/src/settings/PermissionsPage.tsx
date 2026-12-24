@@ -2,6 +2,7 @@ import { ShieldCheck } from 'lucide-react'
 import type { SetupApiV2 } from '../setup/types'
 import { BypassSetting } from './BypassSetting'
 import type { ChatPages } from './chat-pages'
+import { CommandsNote } from './CommandsNote'
 import { EmptyState, SettingsPage } from './kit'
 import { PermissionsSection } from './PermissionsSection'
 
@@ -23,9 +24,10 @@ export function PermissionsPage({ pages, setup }: Props) {
                 <PermissionsSection pages={{ ...pages, grants: pages.grants }} />
             ) : (
                 <EmptyState icon={ShieldCheck} title="No saved permissions to show.">
-                    This engine does not list them. SAYA still asks before changing anything.
+                    SAYA cannot list them here. It still asks before changing anything.
                 </EmptyState>
             )}
+            <CommandsNote />
         </SettingsPage>
     )
 }

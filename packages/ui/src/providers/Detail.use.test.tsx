@@ -17,19 +17,21 @@ describe('Detail: check before saving', () => {
     })
 
     it.each([
-        ['auth', 'The key was rejected — replace it.'],
-        ['model', 'That model was not found — pick another model.'],
-        ['network', 'Could not reach the provider — check the address and your connection.'],
-        ['rate_limit', 'The provider is limiting requests — wait a moment, then check again.'],
-        ['endpoint', 'The address did not answer like this provider — check the address.'],
-    ] as const)('classifies %s and says what to do next', async (code, next) => {
+        ['auth', 'The key was not accepted.'],
+        ['model', 'Groq has no model by that name.'],
+        ['network', 'SAYA could not reach Groq.'],
+        ['rate_limit', 'Too many requests.'],
+        ['endpoint', 'That address does not answer like Groq.'],
+        ['other', 'Groq could not answer.'],
+    ] as const)('classifies %s and says what to do next', async (code, title) => {
         mountDetail({
             id: 'groq',
             api: v2Api({ check: vi.fn(async () => ({ ok: false, code, message: 'detail line' })) }),
         })
         await userEvent.click(check())
-        expect(await screen.findByText(next)).toBeInTheDocument()
-        expect(screen.getByText('detail line')).toBeInTheDocument()
+        expect(await screen.findByText(title)).toBeInTheDocument()
+        // The provider's own words only where the failure has no name of its own.
+        expect(screen.queryByText('detail line') !== null).toBe(code === 'other')
     })
 
     it('stores a typed key first, then checks with its name', async () => {

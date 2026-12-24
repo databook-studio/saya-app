@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import type { LocalRuntime, ProviderPreset } from '@saya/acp-client'
+import type { LocalRuntime, ProviderPreset, SetupCheck } from '@saya/acp-client'
 import { useLoad } from '../panel/useLoad'
-import { SettingsPage, Steps } from '../settings/kit'
+import { SettingsPage, StepFooter, Steps } from '../settings/kit'
 import { isV2, type ProviderKeys, type SetupApi } from '../setup/types'
 import { AddProvider } from './AddProvider'
 import { STEPS } from './add-steps'
@@ -24,14 +24,18 @@ export type ProvidersFlowProps = {
     /** The settings are written (`used`), or only the key was kept. */
     onSaved(choice: Choice, used: boolean): void
     onSkip?: (() => void) | undefined
+    /** Open on the provider in use, with what a check just said about it. */
+    failed?: SetupCheck | undefined
 }
 
 type View = { provider: ProviderPreset; prefill?: Prefill } | undefined
 
 /** Choose a provider, connect it, pick a model. The same flow at first run and in Settings. */
 export function ProvidersFlow(props: ProvidersFlowProps) {
-    const { api, keys, hosts, problems = [], welcome, back, onSaved, onSkip } = props
+    const { api, keys, hosts, problems = [], welcome, back, onSaved, onSkip, failed } = props
     const [view, setView] = useState<View>()
+    /** The person has gone back to the list once. */
+    const [left, setLeft] = useState(false)
     const [detected, setDetected] = useState<readonly string[]>([])
     const providers = useLoad(() => api.providers().then(named), 'providers')
     const status = useLoad(() => api.status(), 'status')
@@ -40,20 +44,28 @@ export function ProvidersFlow(props: ProvidersFlowProps) {
     const list = providers.state === 'ready' ? providers.data : []
     const info = status.state === 'ready' ? status.data : undefined
     const activeId = list.find(p => p.connection?.active)?.id ?? info?.provider
-    if (view)
+    const resumed = failed && !left ? list.find(p => p.id === info?.provider) : undefined
+    const shown: View = view ?? (resumed ? { provider: resumed } : undefined)
+    if (failed && !left && !view && (status.state === 'loading' || providers.state === 'loading'))
+        return <p role="status">Loading…</p>
+    if (shown)
         return (
             <AddProvider
-                key={view.provider.id}
+                key={shown.provider.id}
                 api={api}
                 keys={keys}
-                provider={view.provider}
-                prefill={view.prefill}
-                activeModel={view.provider.id === activeId ? info?.model : undefined}
+                provider={shown.provider}
+                prefill={shown.prefill}
+                activeModel={shown.provider.id === activeId ? info?.model : undefined}
                 back={back}
                 firstRun={welcome !== undefined}
                 onKeysChanged={providers.reload}
-                onBack={() => setView(undefined)}
+                onBack={() => {
+                    setView(undefined)
+                    setLeft(true)
+                }}
                 onSaved={onSaved}
+                failed={shown === view ? undefined : failed}
             />
         )
     const pickRuntime = (r: LocalRuntime) => {
@@ -74,20 +86,24 @@ export function ProvidersFlow(props: ProvidersFlowProps) {
             }
             back={back}
             above={<Steps names={STEPS} current={0} />}
+            footer={
+                onSkip && (
+                    <StepFooter
+                        start={
+                            <button
+                                type="button"
+                                className="saya-btn"
+                                data-variant="ghost"
+                                onClick={onSkip}
+                            >
+                                Skip for now
+                            </button>
+                        }
+                    />
+                )
+            }
         >
             {welcome}
-            {onSkip && (
-                <div className="saya-actions">
-                    <button
-                        type="button"
-                        className="saya-btn"
-                        data-variant="ghost"
-                        onClick={onSkip}
-                    >
-                        Skip for now
-                    </button>
-                </div>
-            )}
             {wrong.length > 0 && (
                 <ul className="saya-setup-problems" aria-label="What needs fixing">
                     {wrong.map(p => (

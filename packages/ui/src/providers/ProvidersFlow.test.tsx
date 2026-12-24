@@ -24,7 +24,8 @@ const row = (name: string) => screen.findByText(name, { selector: '.saya-provide
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 const finish = async () => {
     await press('Continue')
-    await userEvent.click(await screen.findByRole('button', { name: 'Finish' }))
+    await screen.findByRole('heading', { name: 'Pick a model' })
+    await press('Continue')
 }
 const KEY = 'fake-test-key-0000-not-real'
 
@@ -40,7 +41,7 @@ describe('ProvidersFlow (v2 engine)', () => {
         expect(await screen.findByRole('heading', { name: 'Pick a model' })).toHaveFocus()
         expect(api.check).toHaveBeenCalledWith({ provider: 'groq', model: 'g-1', keyName: 'groq' })
         expect(api.apply).not.toHaveBeenCalled()
-        await press('Finish')
+        await press('Continue')
         await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
         await waitFor(() => expect(onSaved).toHaveBeenCalled())
         expect(onSaved.mock.calls[0]![1]).toBe(true)
@@ -69,7 +70,7 @@ describe('ProvidersFlow (v2 engine)', () => {
         await userEvent.click(await row('Mistral'))
         await userEvent.type(screen.getByLabelText('API key'), KEY)
         await press('Continue')
-        expect(await screen.findByRole('alert')).toHaveTextContent(/key was rejected/)
+        expect(await screen.findByRole('alert')).toHaveTextContent('The key was not accepted.')
         expect(screen.getByRole('heading', { name: 'Connect Mistral' })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Continue anyway' })).toBeInTheDocument()
         await press('Remove the key you just saved')
@@ -154,7 +155,7 @@ describe('ProvidersFlow (v2 engine)', () => {
         await press('Continue')
         await userEvent.clear(await screen.findByLabelText('Model'))
         await userEvent.type(screen.getByLabelText('Model'), 'dep-2')
-        await press('Finish')
+        await press('Continue')
         await userEvent.click(await screen.findByRole('button', { name: 'Back' }))
         expect(screen.getByLabelText('Model')).toHaveValue('dep-2')
         await press('Back')
@@ -177,7 +178,7 @@ describe('ProvidersFlow (v1 engine)', () => {
         expect(await screen.findByRole('heading', { name: 'Pick a model' })).toBeInTheDocument()
         expect(screen.queryByRole('list', { name: 'Models' })).toBeNull()
         expect(screen.queryByRole('switch')).toBeNull()
-        await press('Finish')
+        await press('Continue')
         await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
         await waitFor(() => expect(api.apply).toHaveBeenCalled())
     })

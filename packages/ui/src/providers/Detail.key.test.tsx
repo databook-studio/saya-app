@@ -17,7 +17,7 @@ describe('Detail: key', () => {
         expect(field.value).toBe('')
         expect(document.body.textContent).not.toContain(FAKE_KEY)
         expect(onKeysChanged).toHaveBeenCalled()
-        expect(await screen.findByText(/key is stored/i)).toBeInTheDocument()
+        expect(await screen.findByText(/Key kept in Keychain/)).toBeInTheDocument()
     })
 
     it('pastes from the clipboard into the field without keeping a copy in the page', async () => {
@@ -41,18 +41,16 @@ describe('Detail: key', () => {
 
     it('shows a stored key as stored, with Replace and Remove, and no field until Replace', async () => {
         mountDetail({ id: 'openai' })
-        expect(screen.getByText(/A key is stored in your Keychain/)).toBeInTheDocument()
+        expect(screen.getByText('Key kept in Keychain')).toBeInTheDocument()
         expect(screen.queryByLabelText('API key')).toBeNull()
-        await userEvent.click(screen.getByRole('button', { name: 'Replace key' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Replace' }))
         expect(screen.getByLabelText('API key')).toHaveValue('')
         expect(screen.getByRole('button', { name: 'Save key' })).toBeInTheDocument()
     })
 
     it('names the environment variable in use and says how to remove it', () => {
         mountDetail({ id: 'anthropic' })
-        expect(
-            screen.getByText(/Using ANTHROPIC_API_KEY from your environment/)
-        ).toBeInTheDocument()
+        expect(screen.getByText('Using the key from ANTHROPIC_API_KEY')).toBeInTheDocument()
         expect(screen.getByText(/unset the variable/)).toBeInTheDocument()
         expect(screen.queryByLabelText('API key')).toBeNull()
         expect(screen.queryByRole('button', { name: 'Remove key' })).toBeNull()
@@ -103,19 +101,19 @@ describe('Detail: key', () => {
 
     it('opens the key page of a provider that has one, by id only', async () => {
         const { keys } = mountDetail({ id: 'mistral' })
-        await userEvent.click(screen.getByRole('button', { name: 'Get a key' }))
+        await userEvent.click(screen.getByRole('link', { name: 'Get a key from Mistral' }))
         expect(keys.openKeyPage).toHaveBeenCalledWith('mistral')
     })
 
     it('shows no key page link for a local runtime, a custom endpoint or a host without one', () => {
         mountDetail({ id: 'ollama' })
-        expect(screen.queryByRole('button', { name: 'Get a key' })).toBeNull()
+        expect(screen.queryByRole('link', { name: /Get a key/ })).toBeNull()
     })
 
     it('shows no link where the host cannot open pages', () => {
         const keys = { store: vi.fn(), remove: vi.fn() } as never
         mountDetail({ id: 'mistral', keys })
-        expect(screen.queryByRole('button', { name: 'Get a key' })).toBeNull()
+        expect(screen.queryByRole('link', { name: /Get a key/ })).toBeNull()
     })
 
     it('keeps the key field behind a checkbox for a provider that needs none', async () => {

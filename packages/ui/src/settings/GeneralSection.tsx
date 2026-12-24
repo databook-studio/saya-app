@@ -1,5 +1,4 @@
 import { machineWords } from '../utils/platform'
-import { CommandsNote } from './CommandsNote'
 import { Group, SelectRow, SettingsPage, SwitchRow } from './kit'
 import { TEXT_SIZES, type AppSettings, type ThemeChoice } from './settings-store'
 
@@ -95,7 +94,6 @@ export function GeneralSection(props: Props) {
                     />
                 )}
             </Group>
-            <CommandsNote />
         </SettingsPage>
     )
 }

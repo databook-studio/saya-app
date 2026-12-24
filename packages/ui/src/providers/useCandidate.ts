@@ -5,6 +5,7 @@ import { keyNameFor } from '../setup/key-name'
 import { isV2, type ProviderKeys, type SetupApi } from '../setup/types'
 import { addressOk } from './AddressField'
 import { cloudAddressOk, cloudAnswer, cloudNeedsKey, missingCloud, type CloudValues } from './cloud'
+import { explain } from './explain'
 import { kindOf } from './model'
 import type { Choice, Prefill, ProfileDraft } from './types'
 import { useModels } from './useModels'
@@ -19,6 +20,10 @@ export type CandidateProps = {
     activeModel?: string | undefined
     /** A key was stored or removed: the connection facts changed. */
     onKeysChanged(): void
+    /** Where the engine reads the key from, for the provider in use. */
+    engineKey?: { source?: string | undefined; name?: string | undefined } | undefined
+    /** A check that already failed, shown as soon as the page opens. */
+    failed?: SetupCheck | undefined
 }
 
 export type Checked = SetupCheck | { error: string }
@@ -36,6 +41,7 @@ export function useCandidate(props: CandidateProps) {
         keyName,
         onKeysChanged,
         optional: cloud ? !cloudNeedsKey(provider, route) : undefined,
+        engine: props.engineKey,
     })
     const [model, setModel] = useState(
         prefill?.model ??
@@ -47,7 +53,7 @@ export function useCandidate(props: CandidateProps) {
     const [address, setAddress] = useState(prefill?.baseUrl ?? '')
     const [label, setLabel] = useState('')
     const [busy, setBusy] = useState(false)
-    const [result, setResult] = useState<Checked>()
+    const [result, setResult] = useState<Checked | undefined>(props.failed)
     /** A check the person has walked away from says nothing when it answers. */
     const round = useRef(0)
     useEffect(() => () => void round.current++, [])
@@ -95,6 +101,13 @@ export function useCandidate(props: CandidateProps) {
         }
         if (mine !== round.current) return
         setResult(answered)
+        // A refused key is asked for again, beside what was said about it.
+        if (
+            !('error' in answered) &&
+            !answered.ok &&
+            explain(answered, provider.name).kind === 'key'
+        )
+            key.setReplacing(true)
         return answered
     }
 

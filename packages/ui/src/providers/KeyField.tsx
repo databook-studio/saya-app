@@ -1,4 +1,5 @@
-import type { RefObject } from 'react'
+import { ExternalLink } from 'lucide-react'
+import type { ReactNode, RefObject } from 'react'
 import { keyStoreName } from './key-store'
 import type { KeyInput } from './useKeyInput'
 
@@ -9,13 +10,25 @@ type Props = {
     /** "Save key" stores it now; otherwise the key is stored when the page's action runs. */
     onSave?: (() => void) | undefined
     busy: boolean
+    /** Where a key is got, named; absent: the app cannot open the page. */
+    getKey?: { name: string; open(): void } | undefined
+    /** What a check said about the key, shown under the field. */
+    problem?: ReactNode
 }
 
 /** The field a key is typed or pasted into. It is a password field and is emptied after storing. */
-export function KeyField({ inputRef, input, keyName, onSave, busy }: Props) {
+export function KeyField({ inputRef, input, keyName, onSave, busy, getKey, problem }: Props) {
     return (
         <div className="saya-setup-field">
-            <label htmlFor="saya-setup-key">API key</label>
+            <div className="saya-label-row">
+                <label htmlFor="saya-setup-key">API key</label>
+                {getKey && (
+                    <button type="button" role="link" className="saya-link" onClick={getKey.open}>
+                        {`Get a key from ${getKey.name}`}
+                        <ExternalLink size={14} aria-hidden="true" />
+                    </button>
+                )}
+            </div>
             <div className="saya-setup-key">
                 <input
                     id="saya-setup-key"
@@ -24,6 +37,8 @@ export function KeyField({ inputRef, input, keyName, onSave, busy }: Props) {
                     type="password"
                     autoComplete="off"
                     spellCheck={false}
+                    aria-invalid={problem ? true : undefined}
+                    aria-describedby={problem ? 'saya-key-problem' : undefined}
                     onChange={input.onInput}
                 />
                 <button type="button" className="saya-btn" onClick={() => void input.paste()}>
@@ -40,6 +55,7 @@ export function KeyField({ inputRef, input, keyName, onSave, busy }: Props) {
                     </button>
                 )}
             </div>
+            {problem && <div id="saya-key-problem">{problem}</div>}
             <p className="saya-help">
                 {input.note ??
                     `Kept in your ${keyStoreName()} as “${keyName}”. SAYA never shows it again.`}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ProviderPreset } from '@saya/acp-client'
 import { ConfirmDialog } from '../primitives'
 import type { ProviderKeys } from '../setup/types'
@@ -16,6 +17,8 @@ type Props = {
     onSave?: (() => void) | undefined
     /** Whether a stored key is removed here; a provider's own removal may sit elsewhere. */
     removeHere?: boolean
+    /** What a check said about the key. */
+    problem?: ReactNode
 }
 
 /** Where the key stands (stored, in the environment, optional) and the ways to change it. */
@@ -27,40 +30,43 @@ export function KeyPanel({
     busy,
     onSave,
     removeHere = true,
+    problem,
 }: Props) {
+    const held = k.stored
+        ? `Key kept in ${keyStoreName()}`
+        : k.env
+          ? `Using the key from ${provider.keyEnvVar ?? 'your environment'}`
+          : k.elsewhere === 'file'
+            ? 'Using a key kept in a file'
+            : k.elsewhere
+              ? `Using a key kept in ${keyStoreName()}`
+              : undefined
     return (
         <>
-            {k.stored && (
-                <div className="saya-setup-field">
-                    <p className="saya-help">A key is stored in your {keyStoreName()}.</p>
-                    <div className="saya-actions">
+            {held && !k.replacing && (
+                <div className="saya-actions">
+                    <p className="saya-label">{held}</p>
+                    <button type="button" className="saya-btn" onClick={() => k.setReplacing(true)}>
+                        Replace
+                    </button>
+                    {k.stored && removeHere && (
                         <button
                             type="button"
                             className="saya-btn"
-                            onClick={() => k.setReplacing(true)}
+                            data-variant="danger-text"
+                            onClick={() => k.setAsking(true)}
                         >
-                            Replace key
+                            Remove key
                         </button>
-                        {removeHere && (
-                            <button
-                                type="button"
-                                className="saya-btn"
-                                data-variant="danger-text"
-                                onClick={() => k.setAsking(true)}
-                            >
-                                Remove key
-                            </button>
-                        )}
-                    </div>
+                    )}
                 </div>
             )}
-            {!k.stored && k.env && (
-                <p className="saya-help">
-                    Using {provider.keyEnvVar} from your environment. To remove it, unset the
-                    variable.
-                </p>
+            {!held && problem && !k.showField && problem}
+            {held && !k.replacing && problem}
+            {k.env && !k.replacing && !k.stored && (
+                <p className="saya-help">To remove it, unset the variable.</p>
             )}
-            {!k.stored && !k.env && k.optional && (
+            {!held && k.optional && (
                 <label className="saya-setup-check">
                     <input
                         type="checkbox"
@@ -79,19 +85,13 @@ export function KeyPanel({
                     keyName={keyName}
                     busy={busy}
                     onSave={onSave}
+                    getKey={
+                        kindOf(provider) === 'key' && keys.openKeyPage
+                            ? { name: provider.name, open: () => void k.openPage() }
+                            : undefined
+                    }
+                    problem={problem}
                 />
-            )}
-            {kindOf(provider) === 'key' && keys.openKeyPage && (
-                <div className="saya-actions">
-                    <button
-                        type="button"
-                        className="saya-btn"
-                        data-variant="ghost"
-                        onClick={() => void k.openPage()}
-                    >
-                        Get a key
-                    </button>
-                </div>
             )}
             {k.failure && (
                 <p className="saya-banner" role="alert" data-level="error">

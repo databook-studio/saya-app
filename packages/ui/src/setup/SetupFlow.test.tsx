@@ -50,15 +50,15 @@ const row = (name: string) => screen.getByText(name, { selector: '.saya-provider
 const next = (user: ReturnType<typeof userEvent.setup>, name = 'Continue') =>
     user.click(screen.getByRole('button', { name }))
 
-/** Choose Alpha AI → key typed → Continue → the model step → Finish → the review. */
+/** Choose Alpha AI → key typed → Continue → the model step → Continue → the review. */
 async function toReview(typeKey = true, user = userEvent.setup()) {
     await screen.findByLabelText('Search providers')
     await user.click(row('Alpha AI'))
     if (typeKey) await user.type(await screen.findByLabelText('API key'), FAKE_KEY)
     await next(user)
-    await screen.findByRole('button', { name: 'Finish' })
-    await next(user, 'Finish')
-    await screen.findByText(/What will change/)
+    await screen.findByLabelText('Model')
+    await next(user)
+    await screen.findByRole('button', { name: 'Show the exact change' })
     return user
 }
 
@@ -93,8 +93,11 @@ describe('SetupFlow: gallery and provider page', () => {
 describe('SetupFlow: key and review', () => {
     it('plans the change for the chosen provider and shows it as a diff', async () => {
         const { api: a } = mount()
-        await toReview()
+        const user = await toReview()
         expect(a.plan).toHaveBeenCalledWith({ provider: 'alpha', model: 'a-1', keyName: 'alpha' })
+        expect(screen.getByText('New chats will use a-1 from Alpha AI.')).toBeInTheDocument()
+        expect(screen.queryByRole('table')).toBeNull()
+        await user.click(screen.getByRole('button', { name: 'Show the exact change' }))
         expect(await screen.findByLabelText(/Changes to .*config\.toml/)).toBeInTheDocument()
     })
 
@@ -116,7 +119,6 @@ describe('SetupFlow: key and review', () => {
             return { written: ['x'] }
         })
         const user = await toReview()
-        await screen.findByLabelText(/Changes to/)
         await user.click(screen.getByRole('button', { name: 'Save' }))
         await waitFor(() => expect(props.onSaved).toHaveBeenCalled())
         expect(keys.store).toHaveBeenCalledWith('alpha', FAKE_KEY)
@@ -133,7 +135,8 @@ describe('SetupFlow: key and review', () => {
         await user.type(keyField(), FAKE_KEY)
         await next(user)
         expect(await screen.findByRole('alert')).toHaveTextContent(/could not be stored/i)
-        expect(screen.queryByRole('button', { name: 'Finish' })).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Show the exact change' })).toBeNull()
+        expect(screen.queryByLabelText('Model')).toBeNull()
         expect(document.body.textContent).not.toContain(FAKE_KEY)
         expect(a.plan).not.toHaveBeenCalled()
         expect(a.apply).not.toHaveBeenCalled()
@@ -143,7 +146,6 @@ describe('SetupFlow: key and review', () => {
         const { keys, api: a, props } = mount()
         vi.mocked(a.apply).mockRejectedValueOnce(new Error('the file changed'))
         const user = await toReview()
-        await screen.findByLabelText(/Changes to/)
         await user.click(screen.getByRole('button', { name: 'Save' }))
         expect(await screen.findByRole('alert')).toHaveTextContent('the file changed')
         await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -192,7 +194,7 @@ describe('SetupFlow: test connection', () => {
         const probe = vi.fn().mockResolvedValue({ ok: false, message: 'no' })
         const { props } = mount({ startAt: 'test' }, api({ probe }))
         await screen.findByText('no')
-        await userEvent.click(screen.getByRole('button', { name: 'Change settings' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Back' }))
         expect(props.onChange).toHaveBeenCalled()
     })
 })

@@ -102,26 +102,28 @@ export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }:
         returnTo(p.id)
         setView({ at: 'provider', id: p.id })
     }
-    if (view.at === 'review')
+    if (view.at === 'review') {
+        const { choice } = view
+        const env = choice.provider.connection?.envKey ? choice.provider.keyEnvVar : undefined
         return (
-            <SettingsPage
-                title="Review the change"
-                back={{ to: 'Providers', onBack: toList }}
-                takesFocus
-            >
-                <ReviewStep
-                    api={api}
-                    request={requestOf(view.choice)}
-                    title={`What will change for ${view.choice.label ?? view.choice.provider.name}`}
-                    onBack={() => setView({ at: 'provider', id: view.choice.provider.id })}
-                    onSaved={() => {
-                        toList()
-                        reload()
-                        restart()
-                    }}
-                />
-            </SettingsPage>
+            <ReviewStep
+                api={api}
+                request={requestOf(choice)}
+                who={{ name: choice.label ?? choice.provider.name, envVar: env }}
+                page={{
+                    title: 'Confirm',
+                    back: { to: 'Providers', onBack: toList },
+                    takesFocus: true,
+                }}
+                onBack={() => setView({ at: 'provider', id: choice.provider.id })}
+                onSaved={() => {
+                    toList()
+                    reload()
+                    restart()
+                }}
+            />
         )
+    }
     if (provider)
         return (
             <Detail
@@ -134,6 +136,8 @@ export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }:
                     active: inUse(provider, info),
                     endpointHost: inUse(provider, info) ? info?.endpointHost : undefined,
                     hasKey: info !== undefined && info.keySource !== 'none',
+                    keySource: inUse(provider, info) ? info?.keySource : undefined,
+                    keyName: inUse(provider, info) ? info?.keyName : undefined,
                 }}
                 onTested={outcome => setTested(was => new Map(was).set(provider.id, outcome))}
                 onBack={toList}

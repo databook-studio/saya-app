@@ -72,16 +72,15 @@ export function ModelsSection({ page, prefill, chatModel, onOpenProvider }: Prop
 
     if (ready && view.at === 'review')
         return (
-            <SettingsPage title="Review the change" back={back} takesFocus>
-                <ReviewStep
-                    api={api}
-                    request={view.request}
-                    title={view.title}
-                    only={view.only}
-                    onBack={() => setView(view.back)}
-                    onSaved={restart}
-                />
-            </SettingsPage>
+            <ReviewStep
+                api={api}
+                request={view.request}
+                title={view.title}
+                only={view.only}
+                page={{ title: 'Confirm', back, takesFocus: true }}
+                onBack={() => setView(view.back)}
+                onSaved={restart}
+            />
         )
     if (ready && view.at === 'form')
         return (
@@ -104,9 +103,7 @@ export function ModelsSection({ page, prefill, chatModel, onOpenProvider }: Prop
                 target={target}
                 model={current?.model ?? ''}
                 onBack={toList}
-                onReview={request =>
-                    review(request, 'What will change for new chats', view, ONLY_THE_MODEL)
-                }
+                onReview={request => review(request, '', view, ONLY_THE_MODEL)}
             />
         )
     return (

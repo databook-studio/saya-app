@@ -71,7 +71,7 @@ describe('Settings > Models: the default model', () => {
         await change()
         await userEvent.click(await screen.findByRole('button', { name: /gpt-y/ }))
         await userEvent.click(screen.getByRole('button', { name: 'Review the change' }))
-        expect(await screen.findByRole('alert')).toHaveTextContent('also change Endpoint')
+        expect(await screen.findByRole('alert')).toHaveTextContent('also change Address')
         expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
         expect(api.apply).not.toHaveBeenCalled()
     })
