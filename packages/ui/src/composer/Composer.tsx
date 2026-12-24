@@ -9,6 +9,7 @@ import {
     type ReactNode,
 } from 'react'
 import { TextScaleContext } from '../primitives/text-scale'
+import { PromptsContext } from '../prompts/context'
 import { MAX_PROMPT_BYTES } from '../state/limits'
 import { dropMention } from './mentions'
 import { isLargePaste } from './pastes'
@@ -59,6 +60,7 @@ type Props = {
     error?: string
 }
 
+const NO_PROMPTS: never[] = []
 const byteLength = (text: string) => new TextEncoder().encode(text).length
 /**
  * Multiline input: Enter sends (or queues), Shift+Enter adds a line, Escape stops a running turn,
@@ -94,7 +96,8 @@ export function Composer({
     const [caret, setCaret] = useState(0)
     const [active, setActive] = useState(0)
     const [dismissed, setDismissed] = useState(false)
-    const popup = usePopup({ value, caret, commands, searchFiles })
+    const prompts = useContext(PromptsContext)?.prompts ?? NO_PROMPTS
+    const popup = usePopup({ value, caret, commands, searchFiles, prompts })
     const shown = dismissed ? undefined : popup
     const stepHistory = useRecall(history, value, onChange)
     const scale = useContext(TextScaleContext)
@@ -146,7 +149,9 @@ export function Composer({
         if (!shown) return
         if (shown.kind === 'slash') {
             const command = shown.commands[index]
+            const saved = shown.prompts[index - shown.commands.length]
             if (command) edit(commandInsert(command), commandInsert(command).length)
+            else if (saved) edit(saved.text, saved.text.length)
         } else {
             const path = shown.options[index]?.id
             if (path === undefined) return

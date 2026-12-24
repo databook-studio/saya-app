@@ -1,3 +1,4 @@
+import type { SavedPrompts } from '../prompts/store'
 import type { UpdatesHost } from '../updates/types'
 import type { SavedDrafts } from '../state/draft-book'
 import type { ShellMemory } from '../state/memory-store'
@@ -63,6 +64,8 @@ export interface ChatHost {
     drafts?: Persistence<SavedDrafts>
     /** Keeps the user's settings between launches. Absent: they last until the window closes. */
     settings?: Persistence<AppSettings>
+    /** Keeps the person's saved prompts. Absent: there are none. */
+    prompts?: Persistence<SavedPrompts>
     /** The engine's binary, output and restart, for the Settings page. Absent: no such rows. */
     engine?: EngineHost
     /** The app's own version and build, for Settings > About. Absent: only the engine's version. */

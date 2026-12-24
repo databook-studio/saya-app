@@ -61,6 +61,7 @@ export const TranscriptRow = memo(function TranscriptRow({
                         <p className="saya-user-images">{`Attached: ${item.images.join(', ')}`}</p>
                     )}
                     <MessageActions
+                        own
                         text={item.text}
                         onEdit={onEdit}
                         onRewind={

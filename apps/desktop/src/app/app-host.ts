@@ -16,6 +16,7 @@ export function createAppHost(restart: () => void): ChatHost {
         metadata: appStore('chat-meta'),
         memory: appStore('app-state'),
         settings: appStore('settings'),
+        prompts: appStore('prompts'),
         drafts: appStore('drafts'),
         engine: { ...engineFacts, restart },
         about: appAbout,

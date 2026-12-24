@@ -1,11 +1,20 @@
 import type { AvailableCommand } from '@saya/acp-client'
+import type { SavedPrompt } from '../prompts/model'
+import { matchPrompts } from './prompt-matches'
 import { activeMention, type ActiveMention } from './mentions'
 import { bareName, suggestCommands } from './slash'
 import type { SuggestOption } from './SuggestList'
 import { useFileSearch, type SearchFiles } from './useFileSearch'
 
 export type Popup =
-    | { kind: 'slash'; label: string; options: SuggestOption[]; commands: AvailableCommand[] }
+    | {
+          kind: 'slash'
+          label: string
+          options: SuggestOption[]
+          commands: AvailableCommand[]
+          /** Listed after the commands: the engine's names come first. */
+          prompts: SavedPrompt[]
+      }
     | { kind: 'file'; label: string; options: SuggestOption[]; mention: ActiveMention }
 
 type Input = {
@@ -13,10 +22,17 @@ type Input = {
     caret: number
     commands: readonly AvailableCommand[]
     searchFiles: SearchFiles | undefined
+    prompts: readonly SavedPrompt[]
 }
 
 /** What the composer suggests now: files for an @word (when the host can search), else commands. */
-export function usePopup({ value, caret, commands, searchFiles }: Input): Popup | undefined {
+export function usePopup({
+    value,
+    caret,
+    commands,
+    searchFiles,
+    prompts,
+}: Input): Popup | undefined {
     const mention = searchFiles ? activeMention(value, caret) : undefined
     const paths = useFileSearch(searchFiles, mention?.query)
     if (mention) {
@@ -25,12 +41,15 @@ export function usePopup({ value, caret, commands, searchFiles }: Input): Popup 
         return { kind: 'file', label: 'Files', options, mention }
     }
     const matches = suggestCommands(value, commands)
-    if (matches.length === 0) return undefined
+    const saved = matchPrompts(value, prompts)
+    if (matches.length === 0 && saved.length === 0) return undefined
     const options = matches.map(c => ({
         id: c.name,
         primary: `/${bareName(c)}`,
         secondary: c.description,
         ...(c.kind === 'skill' ? { group: 'Skills' } : {}),
     }))
-    return { kind: 'slash', label: 'Commands', options, commands: matches }
+    const own = saved.map(p => ({ id: `prompt:${p.id}`, primary: p.name, group: 'Saved prompts' }))
+    const all = [...options, ...own]
+    return { kind: 'slash', label: 'Commands', options: all, commands: matches, prompts: saved }
 }

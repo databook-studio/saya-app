@@ -40,6 +40,8 @@ Var SayaDeleteData
     Delete "$APPDATA\${BUNDLEID}\chat-meta.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\drafts.json"
     Delete "$APPDATA\${BUNDLEID}\drafts.json.tmp"
+    Delete "$APPDATA\${BUNDLEID}\prompts.json"
+    Delete "$APPDATA\${BUNDLEID}\prompts.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\git-trust.json"
     Delete "$APPDATA\${BUNDLEID}\git-trust.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\reach.json"

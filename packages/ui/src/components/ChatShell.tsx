@@ -31,6 +31,7 @@ import { useWorktrees } from './useWorktrees'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useSidebarModel } from './useSidebarModel'
 import { useShellReminders } from '../reminders/useShellReminders'
+import { usePrompts } from '../prompts/usePrompts'
 import { useSplit } from './useSplit'
 import { useUpdates } from '../updates/useUpdates'
 import type { ChatShellProps } from './chat-shell-props'
@@ -126,6 +127,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
     const resize = { layout, dispatch, scale: text.scale }
 
     const reminders = useShellReminders(host, store, known, local.settings, prefs)
+    const prompts = usePrompts(host.prompts, store, root)
     const update = useUpdates({ host, store, state, needsYou, local, openLink, container: root })
     return (
         <ShellProviders
@@ -133,6 +135,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
             scale={text.scale}
             saveTable={host.exportCsv}
             reminders={reminders.cards}
+            prompts={prompts.value}
             settings={local.settings}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
@@ -190,6 +193,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     onSkills={state.features.skills ? dialogs.openSkills : undefined}
                     onSettings={() => openSettings()}
                     reminders={reminders.entry}
+                    onPrompts={prompts.open}
                     onOpenFolder={host.pickWorkspace ? () => void chooseFolder() : undefined}
                     resizer={<PaneResizer {...resize} pane="sidebar" />}
                 />
@@ -288,6 +292,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     onNewChat={dialogs.newChat}
                 />
                 {reminders.view}
+                {prompts.view}
                 {shell.printView}
             </div>
         </ShellProviders>

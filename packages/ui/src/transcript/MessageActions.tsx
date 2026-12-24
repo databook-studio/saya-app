@@ -1,5 +1,7 @@
-import { Check, Copy, GitFork, Pencil, RotateCcw, Undo2 } from 'lucide-react'
+import { BookmarkPlus, Check, Copy, GitFork, Pencil, RotateCcw, Undo2 } from 'lucide-react'
+import { useContext } from 'react'
 import { IconButton } from '../primitives'
+import { PromptsContext } from '../prompts/context'
 import { useCopy } from './useCopy'
 
 type Props = {
@@ -14,6 +16,8 @@ type Props = {
     /** Any named message: a new chat from here. */
     onFork?: () => void
     align?: 'start' | 'end'
+    /** Your message: offers to keep its text as a prompt. */
+    own?: boolean
 }
 
 /** The small buttons that appear under a message while the pointer or focus is on it. */
@@ -24,7 +28,9 @@ export function MessageActions({
     onRewind,
     onFork,
     align = 'start',
+    own = false,
 }: Props) {
+    const prompts = useContext(PromptsContext)
     const { copied, copy } = useCopy(() => text)
     return (
         <div
@@ -39,6 +45,14 @@ export function MessageActions({
                 size={14}
                 onClick={copy}
             />
+            {own && prompts && (
+                <IconButton
+                    label="Save as a prompt"
+                    icon={BookmarkPlus}
+                    size={14}
+                    onClick={() => prompts.save(text)}
+                />
+            )}
             {onEdit && (
                 <IconButton
                     label="Edit and resend"

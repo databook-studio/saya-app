@@ -180,6 +180,7 @@ export function ComposerArea({
                         canAttach={canAttach}
                         onFiles={files => void attachments.add(files)}
                         onSlash={() => setDraft('/')}
+                        text={draft}
                     />
                 }
             />
