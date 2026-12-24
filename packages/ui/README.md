@@ -209,13 +209,19 @@ pastes and `Ctrl+C` copies when text is selected.
   engine. A change shows "Waiting for the engine" until the engine confirms.
 - Composer: Enter sends, Shift+Enter adds a line, Escape or the Stop button cancels a running turn,
   a leading `/` suggests the engine's commands, skills under their own heading (arrows, Enter/Tab, Escape). "Attach files" in the
-  `+` menu, paste and drop take images (up to 4, 3 MiB each, PNG/JPEG/WebP/GIF, only when the engine
+  `+` menu, paste and drop take images (up to 4, 30 MiB each, PNG/JPEG/WebP/GIF, only when the engine
   says the model accepts them) and text or code files. A file's text goes with the prompt as
   attached context, only when the engine advertises `contextAttach`, within its limits (8 files,
   16 KB each, 64 KB together); a longer file is cut and its chip says so. Binary files, PDFs and
   files over 5 MB are refused with the reason. Attached files wait with their chat, in memory only.
   A file dropped from inside the chat's folder becomes a mention instead (the `+` menu and paste
   cannot tell where a file lives, so they attach the text).
+  One request line may be 1 MiB, or what the engine advertises as `saya.maxRequestBytes`. The whole
+  message is measured as it is written. Images are made to fit beside the rest of it, from the
+  original each time: at most 2048 pixels on the long side, PNG while it fits, then JPEG, then
+  smaller, never larger; the preview stays the original and "Made smaller to send" says so.
+  Location data and notes are taken off images sent unchanged. An animated picture that does not
+  fit is refused. A message that still does not fit stays in the box with the reason.
   Rewind reaches back to before the first message where the engine can, and warns that files
   changed by commands are not put back.
   Search in the sidebar also asks the engine, where it can, for every saved chat holding the

@@ -39,6 +39,8 @@ export type SessionAction =
     | { type: 'phases'; phases: PhaseModels }
     | {
           type: 'prompt_failed'
+          /** Refused for its length: the whole message goes back to its box. */
+          tooLarge?: boolean
           text: string
           message: string
           reason?: TurnReason | undefined
@@ -149,7 +151,11 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 text: message.charAt(0).toUpperCase() + message.slice(1),
                 ...(reason ? { reason } : {}),
             })
-            const failedPrompt = { text: action.text, seq: (view.failedPrompt?.seq ?? 0) + 1 }
+            const failedPrompt = {
+                text: action.text,
+                seq: (view.failedPrompt?.seq ?? 0) + 1,
+                ...(action.tooLarge ? { tooLarge: true } : {}),
+            }
             return { ...next, turn: { status: 'idle' }, retry: undefined, failedPrompt }
         }
         case 'review_started':

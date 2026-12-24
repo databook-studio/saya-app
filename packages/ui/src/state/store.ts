@@ -15,6 +15,11 @@ export class SayaStore extends StoreTurns {
     /** The message boxes and queues of this client's chats. */
     readonly outbox: Outbox
 
+    /** The longest request the engine reads, in bytes. */
+    get requestLimit(): number {
+        return this.client.requestLimit
+    }
+
     constructor(client: AcpClient, book?: DraftBook) {
         super(client)
         this.outbox = new Outbox(this, book)

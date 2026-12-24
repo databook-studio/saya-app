@@ -1,5 +1,5 @@
 export * from './errors'
-export { MAX_LINE_BYTES } from './framing'
+export { MAX_LINE_BYTES, MAX_REQUEST_BYTES } from './framing'
 export { RpcCode } from './jsonrpc'
 export type { JsonRpcId } from './jsonrpc'
 export { SUPPORTED_ACP_RANGE, isSupportedVersion } from './version'

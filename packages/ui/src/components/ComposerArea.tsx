@@ -79,6 +79,7 @@ export function ComposerArea({
     const attachments = useAttachments(store.outbox.book, flow.id, {
         images: state.features.image,
         files: state.features.attach,
+        room: () => store.outbox.imageRoom(flow.id),
     })
     const cwd = session?.cwd || state.workspace
     const noFolder = cwd ? isChatFolder(cwd) : Boolean(state.chatsRoot)
@@ -134,7 +135,7 @@ export function ComposerArea({
                 onLargePaste={flow.addPaste}
                 onFiles={files => void attachments.add(files)}
                 disabledReason={disabledReason}
-                holdSend={state.opening || session?.load !== undefined}
+                holdSend={state.opening || session?.load !== undefined || attachments.preparing}
                 hasAttachments={
                     attachments.items.length > 0 ||
                     attachments.files.length > 0 ||
@@ -154,6 +155,11 @@ export function ComposerArea({
                         <MentionChips paths={flow.mentions} onRemove={flow.removeMention} />
                         <PasteChips texts={flow.pastes} onRemove={flow.removePaste} />
                         <AttachmentTray items={attachments.items} onRemove={attachments.remove} />
+                        {attachments.preparing && (
+                            <p role="status" className="saya-composer-hint">
+                                Preparing the image…
+                            </p>
+                        )}
                         <FileChips files={attachments.files} onRemove={attachments.remove} />
                     </>
                 }
