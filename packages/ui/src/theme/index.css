@@ -14,6 +14,11 @@
 @import './overlays.css';
 @import './asks.css';
 @import './git.css';
+@import './settings-text.css';
+@import './settings-controls.css';
+@import './settings-page.css';
+@import './settings-frame.css';
+@import './settings-pages.css';
 @import './setup.css';
 @import './providers.css';
 @import './phases.css';

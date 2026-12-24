@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { EngineState } from '../state/types'
 import type { EngineDiagnostics, EngineHost } from './host-types'
+import { Group, SettingsPage, StatusText } from './kit'
 
 type Props = {
     engine: EngineState
@@ -46,83 +47,86 @@ export function EngineSection({ engine, host, onRestarted }: Props) {
     const { info, diagnostics } = facts
     const exit = diagnostics?.lastExit
     return (
-        <>
-            <dl className="saya-approval-facts">
-                <dt>Engine</dt>
-                <dd>{ready ? engine.name : 'Saya'}</dd>
-                {ready && engine.version && (
-                    <>
-                        <dt>Version</dt>
-                        <dd>{engine.version}</dd>
-                    </>
-                )}
-                {ready && engine.protocol !== undefined && (
-                    <>
-                        <dt>Protocol</dt>
-                        <dd>{engine.protocol}</dd>
-                    </>
-                )}
-                <dt>State</dt>
-                <dd>{STATE_TEXT[engine.state]}</dd>
-                {info && (
-                    <>
-                        <dt>Binary</dt>
-                        <dd className="saya-mono">{info.path}</dd>
-                        <dt>Started with</dt>
-                        <dd className="saya-mono">{info.args.join(' ')}</dd>
-                    </>
-                )}
-                {exit && (
-                    <>
-                        <dt>Last exit</dt>
-                        <dd>
-                            {[
-                                exit.code !== null && `code ${exit.code}`,
-                                exit.signal !== null && `signal ${exit.signal}`,
-                                exit.reason,
-                            ]
-                                .filter(Boolean)
-                                .join(', ') || 'no details'}
-                        </dd>
-                    </>
-                )}
-            </dl>
+        <SettingsPage title="Engine" description="The program that runs your chats.">
+            <Group card={false}>
+                <StatusText tone={ready ? 'ok' : engine.state === 'starting' ? 'neutral' : 'error'}>
+                    {STATE_TEXT[engine.state]}
+                </StatusText>
+                <dl className="saya-facts">
+                    <dt>Engine</dt>
+                    <dd>{ready ? engine.name : 'Saya'}</dd>
+                    {ready && engine.version && (
+                        <>
+                            <dt>Version</dt>
+                            <dd>{engine.version}</dd>
+                        </>
+                    )}
+                    {ready && engine.protocol !== undefined && (
+                        <>
+                            <dt>Protocol</dt>
+                            <dd>{engine.protocol}</dd>
+                        </>
+                    )}
+                    {info && (
+                        <>
+                            <dt>Program</dt>
+                            <dd className="saya-mono">{info.path}</dd>
+                            <dt>Started with</dt>
+                            <dd className="saya-mono">{info.args.join(' ')}</dd>
+                        </>
+                    )}
+                    {exit && (
+                        <>
+                            <dt>Last exit</dt>
+                            <dd>
+                                {[
+                                    exit.code !== null && `code ${exit.code}`,
+                                    exit.signal !== null && `signal ${exit.signal}`,
+                                    exit.reason,
+                                ]
+                                    .filter(Boolean)
+                                    .join(', ') || 'no details'}
+                            </dd>
+                        </>
+                    )}
+                </dl>
+            </Group>
             {host && (
-                <div className="saya-field-actions">
-                    <button
-                        type="button"
-                        className="saya-btn"
-                        onClick={() => {
-                            host.restart()
-                            onRestarted()
-                        }}
-                    >
-                        Restart engine
-                    </button>
-                    <button
-                        type="button"
-                        className="saya-btn"
-                        data-variant="ghost"
-                        onClick={() => setRound(n => n + 1)}
-                    >
-                        Refresh output
-                    </button>
-                    <p className="saya-field-hint">Restarting ends any reply in progress.</p>
-                </div>
+                <Group card={false}>
+                    <div className="saya-actions">
+                        <button
+                            type="button"
+                            className="saya-btn"
+                            onClick={() => {
+                                host.restart()
+                                onRestarted()
+                            }}
+                        >
+                            Restart engine
+                        </button>
+                        <button
+                            type="button"
+                            className="saya-btn"
+                            data-variant="ghost"
+                            onClick={() => setRound(n => n + 1)}
+                        >
+                            Refresh output
+                        </button>
+                    </div>
+                    <p className="saya-help">Restarting ends any reply in progress.</p>
+                </Group>
             )}
-            {facts.failed && (
-                <p className="saya-field-hint">The engine output could not be read.</p>
-            )}
+            {facts.failed && <p className="saya-help">The engine output could not be read.</p>}
             {diagnostics && (
-                <>
-                    <h3 className="saya-shortcuts-heading">Engine output</h3>
+                <Group card={false}>
+                    <h3 className="saya-heading">Engine output</h3>
                     <pre className="saya-diagnostics saya-mono" aria-label="Engine output">
                         {diagnostics.stderr.length > 0
                             ? diagnostics.stderr.join('\n')
                             : 'Nothing to show.'}
                     </pre>
-                </>
+                </Group>
             )}
-        </>
+        </SettingsPage>
     )
 }

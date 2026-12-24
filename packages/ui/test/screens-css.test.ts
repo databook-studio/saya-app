@@ -45,8 +45,8 @@ describe('screens taller than the window', () => {
     })
 
     it('scrolls the settings section list in a short window', () => {
-        const overlays = read('../src/theme/overlays.css')
-        expect(declarations(overlays, '.saya-settings-tabs')).toMatch(/overflow-y: auto;/)
+        const frame = read('../src/theme/settings-frame.css')
+        expect(declarations(frame, '.saya-settings-tabs')).toMatch(/overflow-y: auto;/)
     })
 
     it('never squashes the thing a confirm dialog asks about; the dialog scrolls instead', () => {

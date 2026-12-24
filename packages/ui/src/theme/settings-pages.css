@@ -1,0 +1,76 @@
+/* Details of single pages. */
+.saya-row-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-row-list > li + li,
+.saya-row-list + form,
+.saya-settings-rows > p + form {
+    border-top: 1px solid var(--saya-border-subtle);
+}
+
+.saya-settings-row.saya-help {
+    margin: 0;
+}
+
+.saya-grow {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+/* Name and value, aligned. */
+.saya-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--saya-space-xs) var(--saya-space-xl);
+    margin: 0;
+    font: var(--saya-type-help);
+}
+
+.saya-facts dt {
+    color: var(--saya-text-secondary);
+}
+
+.saya-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-keys {
+    margin: 0;
+}
+
+.saya-keys > .saya-settings-row {
+    flex-wrap: nowrap;
+    padding-block: var(--saya-space-sm);
+}
+
+.saya-keys dd {
+    margin: 0;
+    font: var(--saya-type-label);
+    font-weight: 400;
+}
+
+.saya-keys kbd {
+    padding: 2px var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-sm);
+    background: var(--saya-bg-secondary);
+    font-family: var(--saya-font-mono);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.saya-page .saya-pages-editor {
+    min-height: 14rem;
+}
+
+.saya-page .saya-logo {
+    align-self: flex-start;
+}
+
+.saya-page .saya-mono {
+    font-family: var(--saya-font-mono);
+}

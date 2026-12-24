@@ -1,0 +1,130 @@
+/* Settings: one large window, the list of pages beside the page, the same size on every page. */
+.saya-settings {
+    gap: 0;
+    width: min(62rem, calc(100vw - 2 * var(--saya-space-xl)));
+    height: min(44rem, calc(100vh - 2 * var(--saya-space-xl)));
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+}
+
+.saya-settings-body {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.saya-settings-nav {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 14rem;
+    min-height: 0;
+    border-right: 1px solid var(--saya-border);
+    background: var(--saya-bg-secondary);
+}
+
+.saya-settings-title {
+    margin: 0;
+    padding: var(--saya-space-xl) var(--saya-space-lg) var(--saya-space-sm) var(--saya-space-xl);
+    font: var(--saya-type-heading);
+}
+
+.saya-settings-tabs {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    padding: 0 var(--saya-space-md) var(--saya-space-lg);
+    overflow-y: auto;
+}
+
+.saya-settings-group {
+    padding: var(--saya-space-md) var(--saya-space-md) var(--saya-space-xs);
+    color: var(--saya-text-secondary);
+    font: var(--saya-type-help);
+}
+
+.saya-settings-tabs [role='tab'] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    min-height: var(--saya-control-md);
+    padding: 0 var(--saya-space-md);
+    border: 0;
+    border-radius: var(--saya-radius-row);
+    background: transparent;
+    color: var(--saya-text-primary);
+    font: var(--saya-type-label);
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+}
+
+.saya-settings-tabs [role='tab'] svg {
+    flex: none;
+    color: var(--saya-text-secondary);
+}
+
+.saya-settings-tabs [role='tab']:hover {
+    background: var(--saya-bg-hover);
+}
+
+.saya-settings-tabs [role='tab'][aria-selected='true'] {
+    background: var(--saya-bg-active);
+    font-weight: 600;
+}
+
+.saya-settings-tabs [role='tab'][aria-selected='true'] svg {
+    color: var(--saya-text-primary);
+}
+
+/* Inside the edge, so the scrolling list does not clip it. */
+.saya-settings-tabs [role='tab']:focus-visible {
+    outline-offset: -2px;
+}
+
+.saya-settings-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.saya-settings-close {
+    position: absolute;
+    top: var(--saya-space-lg);
+    right: var(--saya-space-lg);
+    z-index: var(--saya-z-toolbar);
+}
+
+/* Narrow: the list is the first screen and a page opens over it. */
+@media (max-width: 48rem) {
+    .saya-settings-nav {
+        flex: 1;
+        border-right: 0;
+        background: transparent;
+    }
+
+    .saya-settings-body[data-view='nav'] .saya-settings-panel,
+    .saya-settings-body[data-view='page'] .saya-settings-nav {
+        display: none;
+    }
+
+    .saya-back-narrow {
+        display: inline-flex;
+    }
+
+    .saya-page-head {
+        padding-inline: var(--saya-space-lg) 3.5rem;
+    }
+
+    .saya-page-body,
+    .saya-page-foot {
+        padding-inline: var(--saya-space-lg);
+    }
+}

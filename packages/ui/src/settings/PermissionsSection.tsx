@@ -1,8 +1,10 @@
+import { ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import type { GrantEntry } from '@saya/acp-client'
 import { ConfirmDialog } from '../primitives'
 import { describe, useLoad } from '../panel/useLoad'
 import type { ChatPages } from './chat-pages'
+import { EmptyState, Group } from './kit'
 
 type Props = { pages: ChatPages & Required<Pick<ChatPages, 'grants'>> }
 
@@ -42,15 +44,14 @@ export function PermissionsSection({ pages }: Props) {
     const folder = data?.grants.filter(g => g.scope === 'folder') ?? []
     const group = (label: string, entries: GrantEntry[]) =>
         entries.length > 0 && (
-            <>
-                <h3 className="saya-section-title">{label}</h3>
+            <Group title={label} card={false}>
                 <ul className="saya-settings-rows" aria-label={label}>
                     {entries.map(entry => (
                         <li key={entry.id} className="saya-settings-row">
                             <div className="saya-settings-row-main">
-                                <span className="saya-mono">{entry.rule}</span>
+                                <span className="saya-label saya-mono">{entry.rule}</span>
                                 {entry.calls !== undefined && (
-                                    <span className="saya-field-hint">
+                                    <span className="saya-help">
                                         Used {entry.calls} {entry.calls === 1 ? 'time' : 'times'}
                                     </span>
                                 )}
@@ -58,6 +59,7 @@ export function PermissionsSection({ pages }: Props) {
                             <button
                                 type="button"
                                 className="saya-btn"
+                                data-variant="danger-text"
                                 aria-label={`Remove ${entry.rule}`}
                                 onClick={() => setAsking(entry)}
                             >
@@ -66,15 +68,15 @@ export function PermissionsSection({ pages }: Props) {
                         </li>
                     ))}
                 </ul>
-            </>
+            </Group>
         )
     return (
         <>
-            <p className="saya-field-hint">
-                What SAYA may already do without asking. Removing one makes it ask again. You cannot
-                add or widen a permission here: it is given when you answer an approval.
-            </p>
-            {!sessionId && <p className="saya-empty">Open a chat to see its permissions.</p>}
+            {!sessionId && (
+                <EmptyState icon={ShieldCheck} title="Open a chat to see its permissions.">
+                    What you allow when answering an approval is listed here.
+                </EmptyState>
+            )}
             {loaded.state === 'error' && (
                 <p className="saya-banner" role="alert" data-level="error">
                     {loaded.message}
@@ -85,14 +87,20 @@ export function PermissionsSection({ pages }: Props) {
                     {failure}
                 </p>
             )}
-            {result && <p role="status">{result}</p>}
+            {result && (
+                <p className="saya-help" role="status">
+                    {result}
+                </p>
+            )}
             {data?.diagnostics?.map(line => (
-                <p key={line} className="saya-field-hint">
+                <p key={line} className="saya-help">
                     {line}
                 </p>
             ))}
             {data && data.grants.length === 0 && (
-                <p className="saya-empty">Nothing is allowed without asking yet.</p>
+                <EmptyState icon={ShieldCheck} title="Nothing is allowed without asking yet.">
+                    When you answer an approval with “always”, it is listed here.
+                </EmptyState>
             )}
             {group('Allowed in this chat', mine)}
             {group(`Always allowed in ${pages.folder}`, folder)}

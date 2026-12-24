@@ -42,12 +42,12 @@ describe('Settings: opening', () => {
         expect(first.getAllByRole('tab').map(t => t.textContent)).toEqual([
             'General',
             'Chats',
-            'Instructions',
             'Shortcuts',
+            'Instructions',
             'Engine',
             'About',
         ])
-        await userEvent.click(first.getByRole('button', { name: 'Close' }))
+        await userEvent.click(first.getByRole('button', { name: 'Close settings' }))
         expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
         await userEvent.click(screen.getByRole('button', { name: 'More' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: /^Settings/ }))

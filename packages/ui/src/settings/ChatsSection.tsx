@@ -1,6 +1,6 @@
 import type { SessionMode } from '@saya/acp-client'
 import type { SelectOption } from '../state/modes'
-import { Field } from './fields'
+import { Group, SelectRow, SettingsPage, SwitchRow } from './kit'
 import type { AppSettings } from './settings-store'
 
 export interface ChatChoices {
@@ -26,17 +26,19 @@ const NOT_YET = 'Open a chat once and the engine will tell this page what it off
 export function ChatsSection({ settings, choices, onChange, titles }: Props) {
     const { modes, model, effort } = choices
     const none = modes.length === 0 && !model
+    const changed = titles !== undefined && settings.shortTitles !== titles.inUse
     return (
-        <>
-            <p className="saya-field-hint">
-                New chats start in the mode and model chosen here. Every action that changes a file
-                or runs a command still asks you first.
-            </p>
-            <Field label="Permission mode" hint={modes.length === 0 ? NOT_YET : undefined}>
-                <select
+        <SettingsPage title="Chats" description="What a new chat starts with.">
+            <Group
+                title="New chats"
+                description="Every action that changes a file or runs a command still asks you first."
+            >
+                <SelectRow
+                    label="Permission mode"
+                    help={modes.length === 0 ? NOT_YET : undefined}
                     value={settings.defaultMode ?? ''}
                     disabled={modes.length === 0}
-                    onChange={event => onChange({ defaultMode: event.target.value || undefined })}
+                    onChange={value => onChange({ defaultMode: value || undefined })}
                 >
                     <option value="">The engine's choice</option>
                     {modes.map(mode => (
@@ -44,16 +46,13 @@ export function ChatsSection({ settings, choices, onChange, titles }: Props) {
                             {mode.name}
                         </option>
                     ))}
-                </select>
-            </Field>
-            <Field
-                label="Model"
-                hint={!model && !none ? 'The engine has no model choice.' : undefined}
-            >
-                <select
+                </SelectRow>
+                <SelectRow
+                    label="Model"
+                    help={!model && !none ? 'The engine has no model choice.' : undefined}
                     value={settings.defaultModel ?? ''}
                     disabled={!model}
-                    onChange={event => onChange({ defaultModel: event.target.value || undefined })}
+                    onChange={value => onChange({ defaultModel: value || undefined })}
                 >
                     <option value="">The engine's choice</option>
                     {model?.options
@@ -65,20 +64,17 @@ export function ChatsSection({ settings, choices, onChange, titles }: Props) {
                                     : choice.name}
                             </option>
                         ))}
-                </select>
-            </Field>
-            <Field
-                label="Reasoning effort"
-                hint={
-                    effort
-                        ? undefined
-                        : 'Shown when the chosen model has the control. Open a chat with such a model first.'
-                }
-            >
-                <select
+                </SelectRow>
+                <SelectRow
+                    label="Reasoning effort"
+                    help={
+                        effort
+                            ? undefined
+                            : 'Only some models have this. Open a chat with such a model first.'
+                    }
                     value={settings.defaultEffort ?? ''}
                     disabled={!effort}
-                    onChange={event => onChange({ defaultEffort: event.target.value || undefined })}
+                    onChange={value => onChange({ defaultEffort: value || undefined })}
                 >
                     <option value="">The engine's choice</option>
                     {effort?.options.map(choice => (
@@ -86,36 +82,38 @@ export function ChatsSection({ settings, choices, onChange, titles }: Props) {
                             {choice.name}
                         </option>
                     ))}
-                </select>
-            </Field>
+                </SelectRow>
+            </Group>
             {titles && (
-                <div className="saya-field">
-                    <label className="saya-field-main">
-                        <span className="saya-field-label">Short chat titles</span>
-                        <input
-                            type="checkbox"
-                            role="switch"
-                            checked={settings.shortTitles}
-                            onChange={event => onChange({ shortTitles: event.target.checked })}
-                        />
-                    </label>
-                    <p className="saya-field-hint">
-                        One small extra model request for each new chat. A name you give always
-                        wins.
-                    </p>
-                    {settings.shortTitles !== titles.inUse && (
-                        <p className="saya-field-hint" role="status">
-                            Applies when the engine next starts.
-                            {titles.restart && ' Restarting stops a reply that is running.'}
-                        </p>
-                    )}
-                    {settings.shortTitles !== titles.inUse && titles.restart && (
-                        <button type="button" className="saya-btn" onClick={titles.restart}>
-                            Restart the engine now
-                        </button>
-                    )}
-                </div>
+                <Group title="Chat list">
+                    <SwitchRow
+                        label="Short chat titles"
+                        help="One small extra model request for each new chat. A name you give always wins."
+                        checked={settings.shortTitles}
+                        onChange={shortTitles => onChange({ shortTitles })}
+                        extra={
+                            changed && (
+                                <>
+                                    <p className="saya-help" role="status">
+                                        Applies when the engine next starts.
+                                        {titles.restart &&
+                                            ' Restarting stops a reply that is running.'}
+                                    </p>
+                                    {titles.restart && (
+                                        <button
+                                            type="button"
+                                            className="saya-btn"
+                                            onClick={titles.restart}
+                                        >
+                                            Restart the engine now
+                                        </button>
+                                    )}
+                                </>
+                            )
+                        }
+                    />
+                </Group>
             )}
-        </>
+        </SettingsPage>
     )
 }

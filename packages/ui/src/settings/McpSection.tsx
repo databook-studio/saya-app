@@ -1,12 +1,14 @@
+import { Server } from 'lucide-react'
 import { useState } from 'react'
 import type { McpServer } from '@saya/acp-client'
 import { describe } from '../panel/useLoad'
 import type { ChatPages } from './chat-pages'
+import { EmptyState, SettingsPage, StatusText, Switch, type Tone } from './kit'
 
-const STATUS: Record<string, string> = {
-    connected: 'Connected',
-    failed: 'Failed',
-    disabled: 'Disabled',
+const STATUS: Record<string, { words: string; tone: Tone }> = {
+    connected: { words: 'Connected', tone: 'ok' },
+    failed: { words: 'Failed', tone: 'error' },
+    disabled: { words: 'Disabled', tone: 'neutral' },
 }
 
 type Props = { pages: ChatPages & Required<Pick<ChatPages, 'mcp'>> }
@@ -30,52 +32,62 @@ export function McpSection({ pages }: Props) {
         }
     }
     return (
-        <>
-            <p className="saya-field-hint">
-                A switch here applies to this chat only. It does not change your configuration, and
-                other chats keep their own. Turning a server on does not retry one that failed to
-                start.
-            </p>
+        <SettingsPage
+            title="MCP servers"
+            description="Extra tools from servers you set up. A switch here applies to this chat only."
+        >
             {failure && (
                 <p className="saya-banner" role="alert" data-level="error">
                     {failure}
                 </p>
             )}
-            {!pages.sessionId && <p className="saya-empty">Open a chat to see its MCP servers.</p>}
-            {pages.sessionId && !details && <p className="saya-empty">Loading…</p>}
+            {!pages.sessionId && (
+                <EmptyState icon={Server} title="Open a chat to see its MCP servers.">
+                    Each chat loads its own set.
+                </EmptyState>
+            )}
+            {pages.sessionId && !details && <p className="saya-help">Loading…</p>}
             {pages.sessionId && details?.mcpServers.length === 0 && (
-                <p className="saya-empty">No MCP servers are configured.</p>
+                <EmptyState icon={Server} title="No MCP servers are configured.">
+                    Servers you add in your configuration appear here.
+                </EmptyState>
             )}
             {pages.sessionId && details && details.mcpServers.length > 0 && (
-                <ul className="saya-settings-rows" aria-label="MCP servers">
-                    {details.mcpServers.map(server => (
-                        <li
-                            key={server.name}
-                            className="saya-settings-row"
-                            aria-label={server.name}
-                        >
-                            <div className="saya-settings-row-main">
-                                <strong>{server.name}</strong>
-                                <span className="saya-field-hint">
-                                    {STATUS[server.status] ?? server.status}
-                                </span>
-                                <span className="saya-field-hint">{tools(server.tools)}</span>
-                            </div>
-                            {server.error && (
-                                <p className="saya-settings-row-error">{server.error}</p>
-                            )}
-                            <input
-                                type="checkbox"
-                                role="switch"
-                                aria-label={`Use ${server.name} in this chat`}
-                                checked={server.status !== 'disabled'}
-                                disabled={pending === server.name}
-                                onChange={event => void toggle(server, event.target.checked)}
-                            />
-                        </li>
-                    ))}
-                </ul>
+                <>
+                    <ul className="saya-settings-rows" aria-label="MCP servers">
+                        {details.mcpServers.map(server => (
+                            <li
+                                key={server.name}
+                                className="saya-settings-row"
+                                aria-label={server.name}
+                            >
+                                <div className="saya-settings-row-main">
+                                    <strong className="saya-label">{server.name}</strong>
+                                    <span className="saya-actions">
+                                        <StatusText tone={STATUS[server.status]?.tone}>
+                                            {STATUS[server.status]?.words ?? server.status}
+                                        </StatusText>
+                                        <span className="saya-help">{tools(server.tools)}</span>
+                                    </span>
+                                </div>
+                                <Switch
+                                    aria-label={`Use ${server.name} in this chat`}
+                                    checked={server.status !== 'disabled'}
+                                    disabled={pending === server.name}
+                                    onChange={on => void toggle(server, on)}
+                                />
+                                {server.error && (
+                                    <p className="saya-settings-row-error">{server.error}</p>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="saya-help">
+                        Your configuration stays as it is, and turning a server on does not retry
+                        one that failed to start.
+                    </p>
+                </>
             )}
-        </>
+        </SettingsPage>
     )
 }

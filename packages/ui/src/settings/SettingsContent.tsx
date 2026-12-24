@@ -1,0 +1,138 @@
+import type { ShortcutGroup } from '../composer/shortcuts'
+import type { EngineState } from '../state/types'
+import { ModelsSection } from '../models/ModelsSection'
+import type { ProfileDraft } from '../providers/types'
+import { isV2 } from '../setup/types'
+import { AboutSection } from './AboutSection'
+import { ChatsSection, type ChatChoices } from './ChatsSection'
+import type { ChatPages } from './chat-pages'
+import { EngineSection } from './EngineSection'
+import { GeneralSection } from './GeneralSection'
+import { HooksSection } from './HooksSection'
+import type { AboutHost, EngineHost, ProvidersPage } from './host-types'
+import { InstructionsSection } from './InstructionsSection'
+import { McpSection } from './McpSection'
+import { MemorySection } from './MemorySection'
+import { PermissionsPage } from './PermissionsPage'
+import { ProvidersSection } from './ProvidersSection'
+import type { Section } from './sections'
+import type { AppSettings } from './settings-store'
+import { ShortcutsSection } from './ShortcutsSection'
+
+export type ContentProps = {
+    settings: AppSettings
+    onChange: (patch: Partial<AppSettings>) => void
+    choices: ChatChoices
+    shortcuts: readonly ShortcutGroup[]
+    engine: EngineState
+    engineHost: EngineHost | undefined
+    aboutHost?: AboutHost | undefined
+    canNotify: boolean
+    canKeepAwake: boolean
+    /** The host has a menu-bar icon the user may hide. */
+    canTray?: boolean
+    /** The host can update the app. */
+    canUpdate?: boolean
+    /** The host can read the branch's pull request. */
+    canCheckPrs?: boolean
+    pages: ChatPages
+    /** Present only when the engine offers setup and the host stores keys. */
+    providers?: ProvidersPage
+    onClose: () => void
+}
+
+type Props = ContentProps & {
+    section: Section
+    /** The choice a provider page sent to Models. */
+    draft: ProfileDraft | undefined
+    onSaveAsProfile(draft: ProfileDraft): void
+}
+
+/** The page of the section in view. */
+export function SettingsContent(props: Props) {
+    const { section, draft, onSaveAsProfile } = props
+    const { settings, onChange, choices, shortcuts, engine, engineHost, aboutHost } = props
+    const { canNotify, canKeepAwake, canTray = false, canCheckPrs = false } = props
+    const { pages, providers, onClose } = props
+    const bypassApi = providers && isV2(providers.api) ? providers.api : undefined
+    return (
+        <>
+            {section === 'General' && (
+                <GeneralSection
+                    settings={settings}
+                    onChange={onChange}
+                    canNotify={canNotify}
+                    canKeepAwake={canKeepAwake}
+                    canTray={canTray}
+                    canCheckPrs={canCheckPrs}
+                />
+            )}
+            {section === 'Providers' && providers && (
+                <ProvidersSection page={providers} onSaveAsProfile={onSaveAsProfile} />
+            )}
+            {section === 'Models' && providers && (
+                <ModelsSection page={providers} prefill={draft} />
+            )}
+            {section === 'Chats' && (
+                <ChatsSection
+                    settings={settings}
+                    choices={choices}
+                    onChange={onChange}
+                    titles={
+                        pages.requestsTitles === undefined
+                            ? undefined
+                            : {
+                                  inUse: pages.requestsTitles,
+                                  restart: engineHost?.restart,
+                              }
+                    }
+                />
+            )}
+            {section === 'Instructions' && pages.instructions && (
+                <InstructionsSection pages={{ ...pages, instructions: pages.instructions }} />
+            )}
+            {section === 'MCP servers' && pages.mcp && (
+                <McpSection pages={{ ...pages, mcp: pages.mcp }} />
+            )}
+            {section === 'Permissions' && (
+                <PermissionsPage
+                    pages={pages}
+                    setup={
+                        bypassApi && providers
+                            ? { api: bypassApi, restart: providers.restart }
+                            : undefined
+                    }
+                />
+            )}
+            {section === 'Memory' && pages.memory && (
+                <MemorySection
+                    pages={{ ...pages, memory: pages.memory }}
+                    setup={
+                        bypassApi && providers
+                            ? { api: bypassApi, restart: providers.restart }
+                            : undefined
+                    }
+                />
+            )}
+            {section === 'Hooks' && <HooksSection pages={pages} />}
+            {section === 'Shortcuts' && <ShortcutsSection groups={shortcuts} />}
+            {section === 'Engine' && (
+                <EngineSection engine={engine} host={engineHost} onRestarted={onClose} />
+            )}
+            {section === 'About' && (
+                <AboutSection
+                    engine={engine}
+                    host={aboutHost}
+                    updates={
+                        props.canUpdate
+                            ? {
+                                  check: settings.checkUpdates,
+                                  onChange: checkUpdates => onChange({ checkUpdates }),
+                              }
+                            : undefined
+                    }
+                />
+            )}
+        </>
+    )
+}
