@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { LocalRuntime, ProviderPreset, SetupCheck } from '@saya/acp-client'
 import { useLoad } from '../panel/useLoad'
+import { useReturnFocus } from '../settings/useReturnFocus'
 import { SettingsPage, StepFooter, Steps } from '../settings/kit'
 import { isV2, type ProviderKeys, type SetupApi } from '../setup/types'
 import { AddProvider } from './AddProvider'
@@ -46,6 +47,7 @@ export function ProvidersFlow(props: ProvidersFlowProps) {
     const activeId = list.find(p => p.connection?.active)?.id ?? info?.provider
     const resumed = failed && !left ? list.find(p => p.id === info?.provider) : undefined
     const shown: View = view ?? (resumed ? { provider: resumed } : undefined)
+    const { root, returnTo } = useReturnFocus(!shown, providers.state === 'ready')
     if (failed && !left && !view && (status.state === 'loading' || providers.state === 'loading'))
         return <p role="status">Loading…</p>
     if (shown)
@@ -61,6 +63,7 @@ export function ProvidersFlow(props: ProvidersFlowProps) {
                 firstRun={welcome !== undefined}
                 onKeysChanged={providers.reload}
                 onBack={() => {
+                    returnTo(shown.provider.id)
                     setView(undefined)
                     setLeft(true)
                 }}
@@ -85,6 +88,8 @@ export function ProvidersFlow(props: ProvidersFlowProps) {
                     : undefined
             }
             back={back}
+            // Coming back, the title takes the focus when the chosen row is not there.
+            takesFocus={left}
             above={<Steps names={STEPS} current={0} />}
             footer={
                 onSkip && (
@@ -118,24 +123,26 @@ export function ProvidersFlow(props: ProvidersFlowProps) {
                 </p>
             )}
             {providers.state === 'ready' && (
-                <Gallery
-                    providers={list}
-                    activeId={activeId}
-                    found={detected}
-                    onSelect={provider => setView({ provider })}
-                    renderLocal={
-                        v2 &&
-                        (query => (
-                            <LocalRuntimes
-                                api={v2}
-                                hosts={hosts}
-                                query={query}
-                                onSelect={pickRuntime}
-                                onFound={setDetected}
-                            />
-                        ))
-                    }
-                />
+                <div ref={root}>
+                    <Gallery
+                        providers={list}
+                        activeId={activeId}
+                        found={detected}
+                        onSelect={provider => setView({ provider })}
+                        renderLocal={
+                            v2 &&
+                            (query => (
+                                <LocalRuntimes
+                                    api={v2}
+                                    hosts={hosts}
+                                    query={query}
+                                    onSelect={pickRuntime}
+                                    onFound={setDetected}
+                                />
+                            ))
+                        }
+                    />
+                </div>
             )}
         </SettingsPage>
     )

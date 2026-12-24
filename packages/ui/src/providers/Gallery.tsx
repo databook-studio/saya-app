@@ -24,7 +24,12 @@ function Tile({
     const badge = badgeOf(provider, activeId)
     return (
         <li>
-            <button type="button" className="saya-provider-tile" onClick={() => onSelect(provider)}>
+            <button
+                type="button"
+                className="saya-provider-tile"
+                data-return={provider.id}
+                onClick={() => onSelect(provider)}
+            >
                 <span className="saya-provider-name">{provider.name}</span>
                 <span className="saya-help">{needOf(provider)}</span>
                 {badge && badge.tone !== 'neutral' && (

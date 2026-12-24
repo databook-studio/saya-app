@@ -46,7 +46,11 @@ export function AddProvider(props: Props) {
                 candidate={candidate}
                 header={header}
                 firstRun={firstRun}
-                onBack={() => setAt({ step: 'connect' })}
+                onBack={() => {
+                    // What the check said was answered by the step being left.
+                    candidate.abandon()
+                    setAt({ step: 'connect' })
+                }}
                 onNext={() => undefined}
                 onFinish={(choice, used) =>
                     used ? setAt({ step: 'review', choice }) : onSaved(choice, false)

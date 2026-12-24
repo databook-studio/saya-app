@@ -50,3 +50,13 @@ describe.each([0, 1, 2])('settings colours, theme block %i', at => {
             ).toBeGreaterThanOrEqual(Math.min(floor, 1.25))
     })
 })
+
+it('keeps a focus ring on the fields of Settings and first run', () => {
+    const controls = readFileSync(
+        fileURLToPath(new URL('../src/theme/settings-controls.css', import.meta.url)),
+        'utf8'
+    )
+    expect(controls).toMatch(
+        /\.saya-settings \.saya-input:focus-visible,\s*\.saya-setup \.saya-input:focus-visible \{\s*outline: 2px solid/
+    )
+})

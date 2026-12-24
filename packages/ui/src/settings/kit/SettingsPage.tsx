@@ -27,7 +27,10 @@ export function SettingsPage(props: SettingsPageProps) {
     const body = useRef<HTMLDivElement>(null)
     const sub = back !== undefined || takesFocus
     useEffect(() => {
-        if (sub) heading.current?.focus({ preventScroll: true })
+        // Never from something on this page that already has it, such as the row come back to.
+        const page = heading.current?.closest('.saya-page')
+        if (sub && !page?.contains(document.activeElement))
+            heading.current?.focus({ preventScroll: true })
     }, [sub, title])
     // A new page starts at its top, whatever was scrolled to reach it: its own body, and the
     // window at first run.
