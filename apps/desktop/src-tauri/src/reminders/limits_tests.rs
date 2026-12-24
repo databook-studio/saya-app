@@ -203,4 +203,12 @@ fn a_second_copy_of_the_app_neither_fires_nor_writes() {
     assert!(second.tick().is_empty());
     assert_eq!(r.fired().len(), 1);
     assert!(!r.book.elsewhere());
+    // The first one quits: the second takes the list over at its next look.
+    drop(std::mem::replace(
+        &mut r.book,
+        Book::open(r.dir.path().join("unused.json"), r.clock.clone()),
+    ));
+    second.tick();
+    assert!(!second.elsewhere());
+    assert_eq!(second.items().len(), 1);
 }

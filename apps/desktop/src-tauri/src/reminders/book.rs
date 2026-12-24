@@ -1,7 +1,6 @@
 //! The list, and what the user or the model does to it.
 
 use std::collections::HashMap;
-use std::fs::File;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -47,7 +46,7 @@ pub struct Book {
     source: Source,
     damaged: bool,
     /// Held while this list is open: one running app keeps the reminders.
-    _lock: Option<File>,
+    _lock: Option<file::Lock>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

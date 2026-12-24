@@ -43,9 +43,19 @@ struct Raw {
     items: Vec<Value>,
 }
 
+/// Released by name when it is dropped: a child process that is just starting can hold the open
+/// file for a moment after it is closed here.
+pub struct Lock(fs::File);
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 /// Takes the lock that says the reminders are being kept. The second answer is whether another
 /// running app has it. A disk that cannot be locked does not stop the reminders.
-pub fn lock(path: &Path) -> (Option<fs::File>, bool) {
+pub fn lock(path: &Path) -> (Option<Lock>, bool) {
     if let Some(parent) = path.parent() {
         let _ = fs::create_dir_all(parent);
     }
@@ -58,7 +68,7 @@ pub fn lock(path: &Path) -> (Option<fs::File>, bool) {
     };
     match file.try_lock() {
         Err(fs::TryLockError::WouldBlock) => (None, true),
-        _ => (Some(file), false),
+        _ => (Some(Lock(file)), false),
     }
 }
 

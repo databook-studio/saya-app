@@ -26,6 +26,7 @@ impl Book {
     /// Marks what is due and writes that down before saying so, so that it goes off once. When
     /// it cannot be written it is shown anyway: shown twice after a restart is better than never.
     pub fn tick(&mut self) -> Vec<Fired> {
+        self.take_over();
         let now = self.clock.now_ms();
         let awake = self.clock.awake_ms();
         let zone = self.clock.zone();
@@ -63,6 +64,14 @@ impl Book {
             self.unsaved = self.readable() && file::save(&self.path, &self.saved).is_err();
         }
         fired
+    }
+
+    /// Takes the list over once the SAYA that had it has ended: an app that relaunches itself
+    /// can start before the old one is gone.
+    fn take_over(&mut self) {
+        if self.elsewhere() {
+            *self = Self::open(self.path.clone(), self.clock.clone());
+        }
     }
 
     /// How long to sleep before looking again.
