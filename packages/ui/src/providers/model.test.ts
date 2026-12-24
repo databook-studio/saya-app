@@ -55,7 +55,7 @@ describe('factBadges and sourceLine', () => {
                 reasoning: true,
                 price: { input: 0.25, output: 2 },
             })
-        ).toEqual(['1M context', 'Vision', 'Reasoning', '$0.25 in · $2 out per Mtok'])
+        ).toEqual(['1M context', 'Vision', 'Reasoning', '$0.25 in / $2 out per million tokens'])
         expect(factBadges({ id: 'm', source: 'catalogue' })).toEqual([])
     })
 

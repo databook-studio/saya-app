@@ -214,6 +214,8 @@
 .saya-setup textarea,
 .saya-settings .saya-btn:not([data-variant], :disabled),
 .saya-setup .saya-btn:not([data-variant], :disabled),
+.saya-start .saya-btn:not([data-variant], :disabled),
+.saya-start-choices .saya-btn:not([data-variant], :disabled),
 .saya-back {
     border-color: var(--saya-border-control);
 }

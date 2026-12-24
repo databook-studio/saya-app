@@ -117,7 +117,8 @@ export function factBadges(m: ModelFacts): string[] {
     if (m.images) out.push('Vision')
     if (m.tools) out.push('Tools')
     if (m.reasoning) out.push('Reasoning')
-    if (m.price) out.push(`${dollars(m.price.input)} in · ${dollars(m.price.output)} out per Mtok`)
+    if (m.price)
+        out.push(`${dollars(m.price.input)} in / ${dollars(m.price.output)} out per million tokens`)
     return out
 }
 

@@ -174,7 +174,7 @@ describe('buildGroups: profiles and engine facts', () => {
         expect(first!.rows[1]!.badges).toEqual([
             '1M context',
             'Reasoning',
-            '$1 in · $2 out per Mtok',
+            '$1 in / $2 out per million tokens',
         ])
         // The setup listing's facts still win where it has them.
         expect(first!.rows[0]!.badges).toEqual(['128k context', 'Tools'])
