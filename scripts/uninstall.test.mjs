@@ -20,7 +20,8 @@ function ownFiles() {
     const migrate = read(`${tauri}/src/appdata/migrate.rs`)
     const list = migrate.match(/const FILES: \[&str; \d+\] = \[([^\]]*)\]/)[1]
     const attached = [...read(`${tauri}/src/lib.rs`).matchAll(/dir\.join\("([^"]+\.json)"\)/g)]
-    return [...new Set([...quoted(list), ...attached.map(found => found[1])])].sort()
+    const reach = read(`${tauri}/src/reach/store.rs`).match(/const FILE: &str = "([^"]+)"/)[1]
+    return [...new Set([...quoted(list), ...attached.map(found => found[1]), reach])].sort()
 }
 
 /**
@@ -57,6 +58,23 @@ describe('the Windows uninstaller', () => {
         expect(files).toContain('git-trust.json')
         const expected = files.flatMap(name => [name, `${name}.tmp`])
         expect(removed).toEqual([...expected, 'moved-from-dev.saya.app'].sort())
+    })
+
+    it('removes its own login entry, whether or not the data goes, but not in an update', () => {
+        const name = read(`${tauri}/src/reach/login/windows.rs`).match(
+            /const NAME: &str = "([^"]+)"/
+        )[1]
+        const lines = code()
+        const start = lines.indexOf('!macro NSIS_HOOK_POSTUNINSTALL')
+        const after = lines.slice(start, lines.indexOf('${If} $SayaDeleteData = 1', start))
+        const run = 'Software\\Microsoft\\Windows\\CurrentVersion'
+        expect(after).toEqual([
+            '!macro NSIS_HOOK_POSTUNINSTALL',
+            '${If} $UpdateMode <> 1',
+            `DeleteRegValue HKCU "${run}\\Run" "${name}"`,
+            `DeleteRegValue HKCU "${run}\\Explorer\\StartupApproved\\Run" "${name}"`,
+            '${EndIf}',
+        ])
     })
 
     it('keeps the record of the worktrees while any is left, and says where they are', () => {

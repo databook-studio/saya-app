@@ -19,6 +19,12 @@ Var SayaDeleteData
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  ; "Open at login": the entry would point at a program that is gone. An update keeps it.
+  ${If} $UpdateMode <> 1
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "SAYA"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "SAYA"
+  ${EndIf}
+
   ${If} $SayaDeleteData = 1
     ; What the template would have cleared in the registry.
     DeleteRegKey SHCTX "${MANUPRODUCTKEY}"
@@ -36,6 +42,8 @@ Var SayaDeleteData
     Delete "$APPDATA\${BUNDLEID}\drafts.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\git-trust.json"
     Delete "$APPDATA\${BUNDLEID}\git-trust.json.tmp"
+    Delete "$APPDATA\${BUNDLEID}\reach.json"
+    Delete "$APPDATA\${BUNDLEID}\reach.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\settings.json"
     Delete "$APPDATA\${BUNDLEID}\settings.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\workspaces.json"
