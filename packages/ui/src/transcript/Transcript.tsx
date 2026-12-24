@@ -2,7 +2,7 @@ import type { FindSignal } from './FindBar'
 import { ArrowDown, Loader2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { SessionView } from '../state/types'
-import { baseName } from '../utils/format'
+import { baseName, isChatFolder } from '../utils/format'
 import { Find } from './FindBar'
 import type { MessageOps } from './message-ops'
 import { OpeningNote, OpenFailed } from './OpeningNote'
@@ -13,6 +13,8 @@ import { useStickToBottom } from './useStickToBottom'
 type Props = {
     session: SessionView | undefined
     folder?: string
+    /** Shown instead of the usual opening words while there is nothing in the chat. */
+    intro?: ReactNode
     onOpenLink: (url: string) => void
     onShowActivity?: () => void
     /** Opens a file in the Changes pane. Absent: nothing links to it. */
@@ -52,6 +54,7 @@ function lastSent(session: SessionView | undefined): string | undefined {
 export function Transcript({
     session,
     folder,
+    intro,
     onOpenLink,
     onShowActivity,
     onShowChange,
@@ -91,16 +94,10 @@ export function Transcript({
                 onScroll={onScroll}
             >
                 <div className="saya-transcript-inner">
-                    {(!items || items.length === 0) && !loading && failed === undefined && (
-                        <div className="saya-hero">
-                            <h2>What should we work on?</h2>
-                            <p>
-                                {folder
-                                    ? `Ask a question or give Saya a task in ${baseName(folder)}.`
-                                    : 'Ask a question or give Saya a task to begin.'}
-                            </p>
-                        </div>
-                    )}
+                    {(!items || items.length === 0) &&
+                        !loading &&
+                        failed === undefined &&
+                        (intro ?? <Hero folder={folder} />)}
                     {session && (
                         <RowList
                             session={session}
@@ -138,6 +135,22 @@ export function Transcript({
                     Jump to latest
                 </button>
             )}
+        </div>
+    )
+}
+
+/** The opening words of an empty chat. */
+function Hero({ folder }: { folder: string | undefined }) {
+    return (
+        <div className="saya-hero">
+            <h2>What should we work on?</h2>
+            <p>
+                {folder && isChatFolder(folder)
+                    ? 'Ask a question or give Saya a task. Files stay in this chat until you save them to a folder.'
+                    : folder
+                      ? `Ask a question or give Saya a task in ${baseName(folder)}.`
+                      : 'Ask a question or give Saya a task to begin.'}
+            </p>
         </div>
     )
 }

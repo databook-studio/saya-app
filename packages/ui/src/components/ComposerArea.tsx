@@ -25,6 +25,7 @@ import { contextFigures } from '../state/selectors'
 import type { ChatActions } from '../state/chat-actions'
 import type { SessionView, StoreState } from '../state/types'
 import type { ChatHost } from './types'
+import { isChatFolder } from '../utils/format'
 import { usePhaseControls } from './usePhaseControls'
 import { useFileDrop } from './useFileDrop'
 import type { Insertion } from './useReview'
@@ -80,17 +81,19 @@ export function ComposerArea({
         files: state.features.attach,
     })
     const cwd = session?.cwd || state.workspace
+    const noFolder = cwd ? isChatFolder(cwd) : Boolean(state.chatsRoot)
     const wrap = useRef<HTMLDivElement>(null)
     useFileDrop({
         host,
         area: wrap,
-        cwd,
+        // Before its first message a chat without a folder has none to drop into yet.
+        cwd: cwd || state.chatsRoot || '',
         onMention: flow.addMention,
         onFiles: attachments.addRead,
         onNotice: attachments.refuse,
     })
     const history = useMemo(() => promptsOf(session?.items), [session?.items])
-    const search = host?.searchFiles
+    const search = cwd ? host?.searchFiles : undefined
     const searchFiles = useMemo(
         () => (search ? (query: string, limit: number) => search(cwd, query, limit) : undefined),
         [search, cwd]
@@ -108,7 +111,7 @@ export function ComposerArea({
 
     const phase = usePhaseControls(store, session, state.features)
     const controls = useControls(store, session, state, cwd)
-    const bypass = state.features.bypass === true
+    const bypass = state.features.bypass === true && !noFolder
     const choice = useModeChoice(controls.view, bypass, controls.onMode)
 
     return (
@@ -181,6 +184,7 @@ export function ComposerArea({
                         place={place}
                         host={host}
                         folder={cwd}
+                        noFolder={noFolder}
                         started={session !== undefined}
                         running={session !== undefined && session.turn.status !== 'idle'}
                     />
@@ -188,7 +192,7 @@ export function ComposerArea({
                 mode={
                     <ModelModePicker session={controls.view} onMode={choice.pick} bypass={bypass} />
                 }
-                phaseChips={phase.review}
+                phaseChips={noFolder ? undefined : phase.review}
                 context={context}
                 onCompact={() => void store.send('/compact')}
             />

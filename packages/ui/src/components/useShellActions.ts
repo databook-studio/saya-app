@@ -6,6 +6,8 @@ import type { StoreState } from '../state/types'
 import type { RowActions } from '../sidebar/types'
 import type { Place } from '../composer/PlaceControls'
 import { hostError, type WorktreeMap } from '../state/worktrees'
+import { isChatFolder } from '../utils/format'
+import { useChatFolders } from './useChatFolders'
 import type { ChatHost } from './types'
 import type { LocalStores } from './useLocalStores'
 
@@ -18,9 +20,12 @@ export function useShellActions(
     worktrees: { map: WorktreeMap; refresh: () => Promise<void> }
 ) {
     const { meta, memory } = local
+    const folders = useChatFolders(store, state, local, host)
+    const { releaseFiles } = folders
     const startIn = useCallback(
         (cwd: string) => {
-            memory.visit(cwd)
+            // The shell's own folders are not ones to come back to.
+            if (!isChatFolder(cwd)) memory.visit(cwd)
             store.newChatIn(cwd)
         },
         [memory, store]
@@ -45,7 +50,7 @@ export function useShellActions(
     // A worktree is part of its repository's folder, not a folder of its own to come back to.
     const remembered = local.remembered.recent
     const recent = useMemo(
-        () => remembered.filter(cwd => !worktrees.map.has(cwd)),
+        () => remembered.filter(cwd => !worktrees.map.has(cwd) && !isChatFolder(cwd)),
         [remembered, worktrees.map]
     )
     const place = useMemo<Place>(
@@ -55,8 +60,9 @@ export function useShellActions(
             onChoose: host.pickWorkspace ? () => void chooseFolder() : undefined,
             onWorktree: host.worktrees ? cwd => void startInWorktree(cwd) : undefined,
             onNotice: text => store.showNotice(text),
+            ...folders.parts,
         }),
-        [recent, startIn, host, chooseFolder, startInWorktree, store]
+        [recent, startIn, host, chooseFolder, startInWorktree, store, folders.parts]
     )
     const worktreeSource = host.worktrees
     const refreshWorktrees = worktrees.refresh
@@ -133,8 +139,8 @@ export function useShellActions(
             // Delete ends a live chat in the engine, then hides it here. The engine keeps no
             // delete of its own, so this app's list is what makes it gone.
             onDelete: id =>
-                void store.closeSession(id).then(closed => {
-                    if (!closed) return
+                void releaseFiles(id).then(async go => {
+                    if (!go || !(await store.closeSession(id))) return
                     meta.setArchived(id, true)
                     store.outbox.book.drop(id)
                 }),
@@ -143,7 +149,7 @@ export function useShellActions(
                 ? { onRemoveWorktree: (id: string) => void removeWorktree(id) }
                 : {}),
         }),
-        [store, meta, host.worktrees, host.exportText, removeWorktree, exportChat]
+        [store, meta, host.worktrees, host.exportText, removeWorktree, exportChat, releaseFiles]
     )
     return { startIn, startInWorktree, chooseFolder, titleOf, actions, recent, place }
 }

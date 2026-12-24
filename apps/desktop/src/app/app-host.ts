@@ -1,4 +1,5 @@
 import { appStore } from '@/shared/app-data'
+import { chatFolders } from '@/shared/chats'
 import { createHost, requestWorkspace, type ChatHost } from '@/shared/host'
 import { engineFacts } from '@/shared/host/engine'
 import { providerKeys } from '@/shared/host/provider-keys'
@@ -21,6 +22,7 @@ export function createAppHost(restart: () => void): ChatHost {
         tray: createTray(),
         reach: reachHost,
         providerKeys,
+        chatFolders,
         ...createNotifier(),
         requestWorkspace,
     }

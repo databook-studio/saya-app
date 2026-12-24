@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { SayaStore } from '../state/store'
 import type { ShellMemory, ShellMemoryStore } from '../state/memory-store'
 import type { StoreState } from '../state/types'
+import { isChatFolder } from '../utils/format'
 
 /**
  * Remembers what is in view and, once on launch, brings the last chat back: the chat itself
@@ -16,8 +17,10 @@ export function useRestore(args: {
     loaded: boolean
     /** The user's setting: false leaves the launch on an empty start. */
     enabled?: boolean
+    /** The shell keeps folders for chats without one: they must be known from the person's. */
+    folders?: boolean
 }): void {
-    const { store, state, memory, remembered, loaded, enabled = true } = args
+    const { store, state, memory, remembered, loaded, enabled = true, folders } = args
     const restored = useRef(false)
     const ready = state.engine.state === 'ready' && state.list.status !== 'loading'
     const { activeId, workspace } = state
@@ -25,6 +28,7 @@ export function useRestore(args: {
 
     useEffect(() => {
         if (restored.current || !loaded || !ready || state.list.status === 'idle') return
+        if (folders && state.chatsRoot === undefined) return
         restored.current = true
         if (!enabled || activeId || workspace) return
         const last = remembered.lastSessionId
@@ -36,6 +40,6 @@ export function useRestore(args: {
     useEffect(() => {
         if (!activeId) return
         memory.setLast(activeId)
-        if (cwd) memory.visit(cwd)
+        if (cwd && !isChatFolder(cwd)) memory.visit(cwd)
     }, [memory, activeId, cwd])
 }

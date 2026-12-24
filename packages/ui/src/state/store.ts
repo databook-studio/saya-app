@@ -1,3 +1,4 @@
+import { isChatFolder } from '../utils/format'
 import { classifyEngineError, errorMessage } from './engine-status'
 import { StoreTurns } from './store-turns'
 import type { AcpClient } from '@saya/acp-client'
@@ -74,15 +75,23 @@ export class SayaStore extends StoreTurns {
             activeId: undefined,
             worktreeFor: undefined,
             notice: undefined,
+            note: undefined,
             draft: {},
             openFailed: false,
         })
     }
 
-    /** Starts an empty chat that will open in `cwd` on its first send. */
+    /**
+     * Starts an empty chat that will open in `cwd` on its first send; with no folder (or one of
+     * the shell's own) it gets a new folder then.
+     */
     newChatIn(cwd: string): void {
+        const workspace = isChatFolder(cwd) ? '' : cwd
+        // A mode chosen for a folder does not follow the person to a chat without one.
+        if (!workspace) this.patch({ draft: { ...this.snapshot.draft, mode: undefined } })
         this.patch({
-            workspace: cwd,
+            workspace,
+            note: undefined,
             worktreeFor: undefined,
             activeId: undefined,
             notice: undefined,
@@ -94,7 +103,8 @@ export class SayaStore extends StoreTurns {
     select(sessionId: string): void {
         if (!this.snapshot.sessions[sessionId]) return
         this.slots.touch(sessionId)
-        this.patch({ activeId: sessionId, worktreeFor: undefined })
+        this.patch({ activeId: sessionId, worktreeFor: undefined, note: undefined })
+        void this.readyFolder(this.snapshot.sessions[sessionId]!.cwd)
         this.dispatch(sessionId, { type: 'seen' })
     }
 
@@ -114,17 +124,20 @@ export class SayaStore extends StoreTurns {
     }
 
     /** Opens a session in the folder and makes it the active one. False when the engine refused. */
-    async newSession(opened?: (sessionId: string) => void): Promise<boolean> {
-        const cwd = this.snapshot.workspace
-        this.patch({ opening: true, openFailed: false })
+    async newSession(
+        opened?: (sessionId: string) => void,
+        cwd = this.snapshot.workspace
+    ): Promise<boolean> {
+        this.patch({ opening: true, openFailed: false, note: undefined })
         try {
             const made = await this.withSlot(() => this.client.newSession({ cwd }))
             this.slots.opened(made.sessionId)
+            this.folderTaken(cwd)
             // What is typed while the chat opens stays with it.
             this.outbox.book.markUnrecorded(made.sessionId)
             this.outbox.book.move('', made.sessionId)
             opened?.(made.sessionId)
-            this.dispatch(made.sessionId, { type: 'opened', cwd, ...made })
+            this.dispatch(made.sessionId, { type: 'opened', cwd, ...made }, cwd)
             this.patch({
                 activeId: made.sessionId,
                 notice: undefined,

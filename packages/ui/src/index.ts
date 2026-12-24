@@ -20,6 +20,7 @@ export type {
 } from './panel/host-types'
 
 export type { PrChecks, PrStatus, ShipHost } from './ship'
+export type { ChatFolderHost, SavedFiles } from './state/chat-folders'
 export type { WorktreeHost, WorktreeInfo } from './state/worktrees'
 export { EngineStatus } from './components/EngineStatus'
 export { Composer, ModelModePicker } from './composer'

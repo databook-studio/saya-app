@@ -155,6 +155,12 @@ export interface StoreState {
     list: SessionListState
     /** The repository an empty chat will make its worktree from on the first send. */
     worktreeFor: string | undefined
+    /** Where chats without a folder are kept; empty where the shell has none, unset until known. */
+    chatsRoot?: string
+    /** Folders of chats without one whose files are gone: those chats can only be read. */
+    gone?: Readonly<Record<string, true>>
+    /** A word on something that was done, such as a copy of files. */
+    note?: string | undefined
     /** A session is being opened for the first send. */
     opening: boolean
     /** The last new chat could not be created: it can be tried again. */

@@ -9,6 +9,7 @@ import type { ShipHost } from '../ship'
 import type { ReachHost } from '../settings/ReachSettings'
 import type { ProviderKeys } from '../setup/types'
 import type { WorktreeHost } from '../state/worktrees'
+import type { ChatFolderHost } from '../state/chat-folders'
 
 /** The menu-bar icon's state: something needs the user, a chat runs, or nothing happens. */
 export type TrayState = 'idle' | 'running' | 'needs_you'
@@ -35,6 +36,11 @@ export interface ChatHost {
     pickWorkspace?(): Promise<string | null>
     /** Shows a folder in the system file manager. Absent: the popover has no such row. */
     revealPath?(path: string): void
+    /**
+     * Chats without a folder: the shell makes, readies, copies and deletes their folders.
+     * Absent: a folder is chosen before the first message.
+     */
+    chatFolders?: ChatFolderHost
     /** The current git branch of a folder (read-only), or null. Absent: no branch row. */
     gitBranch?(cwd: string): Promise<string | null>
     /** Instruction files that exist in a folder (for example AGENTS.md). Absent: no rows. */

@@ -190,3 +190,16 @@
 .saya-xterm[hidden] {
     display: none;
 }
+
+/* The start screen's folders, beside each other and wrapping in a narrow window. */
+.saya-start-folders {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--saya-space-sm);
+}
+
+/* A chat without a folder has no project, so there is nothing to remember for one. */
+.saya-root[data-no-folder] section[aria-label='This project'] {
+    display: none;
+}

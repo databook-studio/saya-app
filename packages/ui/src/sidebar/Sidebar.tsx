@@ -38,6 +38,8 @@ type Props = {
     /** Starts an empty chat in a folder. */
     onNewIn: (cwd: string) => void
     actions: RowActions
+    /** Present when a chat can be started without a folder. */
+    onNoFolder?: (() => void) | undefined
     worktree?: WorktreeActions
     onRetry: () => void
     onAbout: (mode: AboutMode) => void
@@ -117,6 +119,7 @@ export function Sidebar(props: Props) {
                     disabled={disabled}
                     onChooseFolder={props.onOpenFolder}
                     onNewIn={props.onNewIn}
+                    onNoFolder={props.onNoFolder}
                     worktree={props.worktree}
                     openSignal={props.newChatSignal}
                     shortcut={props.shortcuts.newChat}

@@ -10,6 +10,8 @@ type Props = {
     /** Present when the host can choose a folder. */
     onChooseFolder: (() => void) | undefined
     onNewIn: (cwd: string) => void
+    /** Present when a chat can be started without a folder. */
+    onNoFolder?: (() => void) | undefined
     worktree: WorktreeActions | undefined
     /** Counts up each time the new-chat shortcut is used. */
     openSignal: number
@@ -22,6 +24,7 @@ export function NewChatMenu({
     disabled,
     onChooseFolder,
     onNewIn,
+    onNoFolder,
     worktree,
     openSignal,
     shortcut,
@@ -33,6 +36,7 @@ export function NewChatMenu({
         if (!disabled) setOpen(true)
     }
     const items: MenuItem[] = [
+        ...(onNoFolder ? [{ label: 'Without a folder', onSelect: onNoFolder }] : []),
         ...recent.map(cwd => ({ label: baseName(cwd), hint: cwd, onSelect: () => onNewIn(cwd) })),
         ...(worktree
             ? recent

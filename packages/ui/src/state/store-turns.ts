@@ -1,5 +1,6 @@
 import { RpcError, type PromptBlock } from '@saya/acp-client'
 import { fileContext, type TextAttachment } from '../composer/file-attach'
+import { isChatFolder } from '../utils/format'
 import { errorMessage } from './engine-status'
 import { MAX_IMAGES, MAX_PROMPT_BYTES } from './limits'
 import { StoreHistory } from './store-history'
@@ -12,7 +13,7 @@ const ENGINE_BUSY = -32001
 /** A chat's turns: sending a prompt, stopping it, and what the chat loaded. */
 export abstract class StoreTurns extends StoreHistory {
     /** Opens a session in the folder and makes it the active one. False when the engine refused. */
-    abstract newSession(opened?: (sessionId: string) => void): Promise<boolean>
+    abstract newSession(opened?: (sessionId: string) => void, folder?: string): Promise<boolean>
 
     /**
      * Sends a prompt, opening the session first when the chat has none yet, so launching the app
@@ -50,10 +51,12 @@ export abstract class StoreTurns extends StoreHistory {
             if (this.snapshot.opening) return false
             this.patch({ opening: true })
             const ready = await this.prepareWorktree(trimmed)
+            const cwd = ready ? await this.newChatFolder() : null
             this.patch({ opening: false })
-            if (!ready || !(await this.newSession(opened))) return false
+            if (cwd === null || !(await this.newSession(opened, cwd))) return false
             view = this.active()
         }
+        if (view && isChatFolder(view.cwd) && !(await this.readyFolder(view.cwd))) return false
         // A chat still loading, or that did not load, takes nothing yet.
         if (view?.load) return false
         // A turn the app did not start (the engine said busy) is retried from the queue.
