@@ -25,13 +25,16 @@ the engine and are shown as text.
 
 ## Tool servers and web search
 
-Saving or testing a tool server starts programs and can send keys away, so the page alone must
-not be able to do it. The check sits in the Rust relay (`engine/consent/`), which every message
-to the engine passes: it notes the engine's own statements from plans and server lists, and holds
-`_saya/setup/apply` and `_saya/mcp/test` until a native dialog, worded from that statement, is
-answered. It asks for every program, every web server not on this computer and every key that is
-not the server's own; a plan the shell did not see is refused. This covers the settings pages,
-not the app's terminal, where a command runs as typed.
+What is allowed is the engine's to judge: the app holds no list of names, commands, addresses or
+key shapes. It sends a plan and shows the engine's statement, warnings and refusals. The app's own
+parts are reading a pasted description into the form, keeping keys, and the native yes.
+
+The yes sits in the Rust relay (`engine/consent/`), which every message to the engine passes, so
+the page alone cannot give it. The relay notes the engine's own plan answers and server lists, and
+holds `_saya/setup/apply`, `_saya/mcp/test` and `_saya/websearch/test` until a native dialog,
+worded from what the engine said, is answered. It asks for every server and every search service a
+plan would set; a plan the shell did not see is refused. This covers the settings pages, not the
+app's terminal, where a command runs as typed.
 
 ## The chat
 

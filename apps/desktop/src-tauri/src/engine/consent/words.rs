@@ -1,4 +1,4 @@
-//! The question a native dialog asks about MCP servers, written from the engine's own statement.
+//! The question a native dialog asks, written from the engine's own plan answer.
 
 use serde_json::Value;
 
@@ -31,7 +31,23 @@ fn keys(out: &mut String, server: &Value, list: &str, label: &str) {
     }
 }
 
+fn search(out: &mut String, change: &Value) {
+    for row in change["changes"].as_array().into_iter().flatten() {
+        let label = match row["path"].as_str() {
+            Some("web_search.provider") => "Service",
+            Some("web_search.endpoint") => "Address",
+            Some("web_search.api_key") => "Key",
+            _ => "Setting",
+        };
+        out.push_str(&format!("{label}: {}\n", text(&row["after"])));
+    }
+    out.push_str("Your search words, and the search key, can go to this service.\n");
+}
+
 fn one(out: &mut String, server: &Value) {
+    if server["kind"] == "search" {
+        return search(out, server);
+    }
     out.push_str(&format!("Server: {}\n", text(&server["name"])));
     for warning in server["warnings"].as_array().into_iter().flatten() {
         let why = match warning["reason"].as_str() {
@@ -52,14 +68,9 @@ fn one(out: &mut String, server: &Value) {
         return;
     }
     out.push_str(&format!("Program: {}\n", text(&server["command"])));
-    // Only a bare name is looked for; a path already says where it is.
-    let path = server["command"]
-        .as_str()
-        .is_some_and(|c| c.contains(['/', '\\']));
     match server["foundAt"].as_str() {
         Some(_) => out.push_str(&format!("Found at: {}\n", text(&server["foundAt"]))),
-        None if !path => out.push_str("Found at: not found yet\n"),
-        None => {}
+        None => out.push_str("Found at: used as written\n"),
     }
     let args = server["args"].as_array().cloned().unwrap_or_default();
     for (i, arg) in args.iter().take(MAX_ARGS).enumerate() {
@@ -78,11 +89,13 @@ fn one(out: &mut String, server: &Value) {
 
 /// The dialog's title and body.
 pub fn question(servers: &[&Value]) -> (&'static str, String) {
-    let programs = servers.iter().any(|s| s["kind"] != "web");
-    let title = if programs {
-        "Allow SAYA to run this program?"
-    } else {
+    let is = |kind: &str| servers.iter().all(|s| s["kind"] == kind);
+    let title = if is("search") {
+        "Allow SAYA to use this search service?"
+    } else if is("web") {
         "Allow SAYA to use this server?"
+    } else {
+        "Allow SAYA to run this program?"
     };
     let mut body = String::new();
     for server in servers {

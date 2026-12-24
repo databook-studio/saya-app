@@ -1,5 +1,6 @@
-//! What the page may not do on its own: start a program, send data to a server, or hand a server
-//! a key that is not its own. Each needs a yes in a native dialog.
+//! What the page may not do on its own: start a tool server, save one, or point web search
+//! somewhere. Each needs a yes in a native dialog. What is allowed at all is the engine's to
+//! judge; nothing here checks a name, a command, an address or a key.
 //!
 //! The page only ever names a plan or a saved server. What it names is described by the engine,
 //! whose answers pass through here first, so the question is built from the engine's words and
@@ -19,8 +20,6 @@ use serde_json::{Value, json};
 
 use crate::error::AppError;
 
-/// The search key's one name; the page may not point the search service at another key.
-const SEARCH_KEY: &str = "web_search.brave";
 /// Plans and saved servers remembered; the engine keeps fewer plans than this.
 const MAX_PLANS: usize = 32;
 const MAX_SERVERS: usize = 256;
@@ -78,20 +77,6 @@ fn refusal(id: Option<&Value>, message: &str) -> Option<String> {
     )
 }
 
-/// What about a server needs a yes: every program, every address off this computer, and any key
-/// that is not the server's own. Anything not understood needs one too.
-fn needs_consent(server: &Value) -> bool {
-    let borrowed = |list: &str| {
-        server[list]
-            .as_array()
-            .is_some_and(|rows| rows.iter().any(|row| row["ownKey"] != true))
-    };
-    server["kind"] != "web"
-        || server["reach"] != "this-computer"
-        || borrowed("headers")
-        || borrowed("env")
-}
-
 /// The parts of a statement a yes is for. Whether a key is found today changes nothing.
 fn what(server: &Value) -> String {
     let mut server = server.clone();
@@ -110,17 +95,21 @@ fn what(server: &Value) -> String {
     server.to_string()
 }
 
-/// The search service may only be given its own key, and a key only at its own address.
-fn search_allowed(change: &Value) -> bool {
-    let Some(change) = change.as_object() else {
-        return change.is_null();
-    };
-    let own_key = change
-        .get("keyName")
-        .is_none_or(|name| name.is_null() || name == SEARCH_KEY);
-    let brave_elsewhere = change.get("endpoint").is_some_and(|v| !v.is_null())
-        && change.get("provider").is_none_or(|p| p != "searxng");
-    own_key && !brave_elsewhere
+/// What a plan would set for web search, from the engine's own list of changes (it states no
+/// server for it). A removal starts and sends nothing.
+fn search(changes: &Value) -> Option<Value> {
+    let set: Vec<Value> = changes
+        .as_array()?
+        .iter()
+        .filter(|c| {
+            c["path"]
+                .as_str()
+                .is_some_and(|p| p.starts_with("web_search."))
+                && !c["after"].is_null()
+        })
+        .map(|c| json!({"path": c["path"], "after": c["after"]}))
+        .collect();
+    (!set.is_empty()).then(|| json!({"kind": "search", "changes": set}))
 }
 
 impl Gate {
@@ -142,7 +131,7 @@ impl Gate {
         let result = &message["result"];
         let mut seen = self.lock();
         seen.of(generation);
-        let planned = result["mcp"].as_array().cloned().unwrap_or_default();
+        let mut planned = result["mcp"].as_array().cloned().unwrap_or_default();
         let listed = result["servers"].as_array().into_iter().flatten();
         for server in planned.iter().chain(listed) {
             if server["digest"].is_string() {
@@ -153,6 +142,7 @@ impl Gate {
             seen.servers.pop_front();
         }
         if let Some(plan) = result["planId"].as_str() {
+            planned.extend(search(&result["changes"]));
             seen.plans.push_back((plan.to_string(), planned));
             if seen.plans.len() > MAX_PLANS {
                 seen.plans.pop_front();
@@ -174,10 +164,10 @@ impl Gate {
         let mut seen = self.lock();
         seen.of(generation);
         let asked: Vec<Value> = match message["method"].as_str() {
-            Some("_saya/setup/plan") if !search_allowed(&params["webSearch"]) => {
-                return refuse("The app does not send that key or address to a search service.");
+            Some("_saya/websearch/test") if params["planId"].is_null() => {
+                return Ok(Verdict::Send(canonical));
             }
-            Some("_saya/setup/apply") => {
+            Some("_saya/setup/apply" | "_saya/websearch/test") => {
                 let plan = params["planId"].as_str();
                 match seen
                     .plans
@@ -214,7 +204,7 @@ impl Gate {
         };
         let waiting: Vec<&Value> = asked
             .iter()
-            .filter(|s| needs_consent(s) && !seen.approved.contains(&what(s)))
+            .filter(|s| !seen.approved.contains(&what(s)))
             .collect();
         if waiting.is_empty() {
             return Ok(Verdict::Send(canonical));

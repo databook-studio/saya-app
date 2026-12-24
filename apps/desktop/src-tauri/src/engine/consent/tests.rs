@@ -157,21 +157,16 @@ fn a_saved_server_is_described_by_what_the_engine_listed() {
 }
 
 #[test]
-fn only_a_server_on_this_computer_with_its_own_keys_needs_no_question() {
-    for (server, question) in [
-        (web("this-computer", true), false),
-        (web("this-computer", false), true),
-        (web("local-network", true), true),
-        (web("internet", true), true),
-        (
-            json!({"name": "x", "kind": "new-kind", "digest": "d"}),
-            true,
-        ),
+fn every_server_the_engine_states_needs_a_yes() {
+    // The app judges none of it: not where it is, nor whose its keys are.
+    for server in [
+        web("this-computer", true),
+        web("internet", false),
+        json!({"name": "x", "kind": "new-kind", "digest": "d"}),
     ] {
         let gate = Gate::default();
         planned(&gate, "plan-1", json!([server]));
-        let asked = matches!(verdict(&gate, &apply("plan-1")), Verdict::Ask(_));
-        assert_eq!(asked, question, "{server}");
+        asked(&gate, &apply("plan-1"));
     }
 }
 
@@ -257,32 +252,59 @@ fn every_line_goes_on_as_it_was_read() {
     }
 }
 
-#[test]
-fn the_search_service_gets_its_own_key_at_its_own_address_only() {
-    let gate = Gate::default();
-    let plan = |search: Value| call("_saya/setup/plan", json!({"webSearch": search}));
-    for fine in [
-        json!({"provider": "brave", "keyName": "web_search.brave"}),
-        json!({"provider": "searxng", "endpoint": "https://s.example/search"}),
-        json!({"remove": true}),
-    ] {
-        sent(&gate, &plan(fine));
-    }
-    for bad in [
-        json!({"provider": "brave", "keyName": "openai"}),
-        json!({"provider": "brave", "keyName": "web_search.brave", "endpoint": "https://x.example"}),
-        json!({"provider": "searxng", "endpoint": "https://x.example", "keyName": "openai"}),
-        json!("brave"),
-    ] {
-        refused(&gate, &plan(bad));
-    }
+fn search_planned(gate: &Gate, plan: &str, changes: Value) {
+    let line = json!({"jsonrpc": "2.0", "id": 1, "result": {"planId": plan, "changes": changes}});
+    gate.observe(1, &line.to_string());
 }
 
 #[test]
-fn a_program_given_as_a_path_is_not_called_missing() {
+fn saving_or_testing_a_search_service_asks_with_the_engines_own_changes() {
+    let gate = Gate::default();
+    let changes = json!([
+        {"path": "web_search.endpoint", "after": "https://s.example/search"},
+        {"path": "web_search.api_key", "after": "keyring:openai"},
+    ]);
+    search_planned(&gate, "plan-1", changes.clone());
+    let test = call("_saya/websearch/test", json!({"planId": "plan-1"}));
+    let question = asked(&gate, &test);
+    assert_eq!(question.title, "Allow SAYA to use this search service?");
+    for part in ["Address: https://s.example/search", "Key: keyring:openai"] {
+        assert!(question.text.contains(part), "{part}: {}", question.text);
+    }
+    gate.answer(question, true).expect("forwarded");
+    // The same changes planned again to save them are covered by that yes.
+    search_planned(&gate, "plan-2", changes);
+    sent(&gate, &apply("plan-2"));
+    search_planned(
+        &gate,
+        "plan-3",
+        json!([{"path": "web_search.endpoint", "after": "https://other.example"}]),
+    );
+    asked(&gate, &apply("plan-3"));
+}
+
+#[test]
+fn a_search_plan_the_app_never_saw_is_refused_and_a_removal_starts_nothing() {
+    let gate = Gate::default();
+    refused(
+        &gate,
+        &call("_saya/websearch/test", json!({"planId": "plan-1"})),
+    );
+    // Testing what is already saved names no plan.
+    sent(&gate, &call("_saya/websearch/test", json!({})));
+    search_planned(
+        &gate,
+        "plan-1",
+        json!([{"path": "web_search.provider", "before": "brave"}]),
+    );
+    sent(&gate, &apply("plan-1"));
+}
+
+#[test]
+fn where_a_program_was_found_is_the_engines_to_say() {
     let mut server = program();
     server["command"] = json!("/usr/local/bin/docs");
     server.as_object_mut().unwrap().remove("foundAt");
     let (_, text) = super::words::question(&[&server]);
-    assert!(!text.contains("Found at"), "{text}");
+    assert!(text.contains("Found at: used as written"), "{text}");
 }
