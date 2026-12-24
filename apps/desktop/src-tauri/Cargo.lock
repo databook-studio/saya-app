@@ -3392,7 +3392,10 @@ name = "saya-desktop"
 version = "0.1.0"
 dependencies = [
  "dirs",
+ "iana-time-zone",
  "ignore",
+ "jiff 0.2.46",
+ "libc",
  "mac-notification-sys",
  "objc2",
  "objc2-foundation",

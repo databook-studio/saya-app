@@ -26,6 +26,14 @@ function ownFiles() {
     return [...new Set(own)].sort()
 }
 
+/** The reminders' lock and the files put aside as damaged: never written through a `.tmp`. */
+function besideTheFiles() {
+    const source = read(`${tauri}/src/reminders/file.rs`)
+    const damaged = source.match(/const DAMAGED: \[&str; \d+\] = \[([^\]]*)\]/)[1]
+    const lock = source.match(/with_extension\("(lock)"\)/)[1]
+    return [...quoted(damaged), `reminders.${lock}`]
+}
+
 /**
  * The installer's template removes the whole data folder when "delete the app's data" is ticked,
  * and chat worktrees live inside it. The hook takes that step over.
@@ -61,7 +69,10 @@ describe('the Windows uninstaller', () => {
         const files = ownFiles()
         expect(files).toContain('git-trust.json')
         const expected = files.flatMap(name => [name, `${name}.tmp`])
-        expect(removed).toEqual([...expected, 'moved-from-dev.saya.app'].sort())
+        expect(files).toContain('reminders.json')
+        expect(removed).toEqual(
+            [...expected, ...besideTheFiles(), 'moved-from-dev.saya.app'].sort()
+        )
     })
 
     it('removes its own login entry, whether or not the data goes, but not in an update', () => {

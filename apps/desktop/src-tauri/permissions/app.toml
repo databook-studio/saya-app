@@ -358,6 +358,31 @@ identifier = "allow-chat-folder-delete"
 description = "Delete a chat's folder the app made; asks in a native dialog when it holds files."
 commands.allow = ["chat_folder_delete"]
 
+[[permission]]
+identifier = "allow-reminders-list"
+description = "Read the timers and reminders."
+commands.allow = ["reminders_list"]
+
+[[permission]]
+identifier = "allow-reminders-add"
+description = "Set a timer or a reminder (bounded and checked by the shell)."
+commands.allow = ["reminders_add"]
+
+[[permission]]
+identifier = "allow-reminders-cancel"
+description = "Stop a timer or a reminder."
+commands.allow = ["reminders_cancel"]
+
+[[permission]]
+identifier = "allow-reminders-done"
+description = "Mark a due reminder as seen."
+commands.allow = ["reminders_done"]
+
+[[permission]]
+identifier = "allow-reminders-snooze"
+description = "Ask to be reminded again in 10 minutes."
+commands.allow = ["reminders_snooze"]
+
 [[set]]
 identifier = "allow-app-commands"
 description = "Every command the main window may call."
@@ -390,6 +415,11 @@ permissions = [
     "allow-update-download",
     "allow-update-install",
     "allow-notify-chat",
+    "allow-reminders-list",
+    "allow-reminders-add",
+    "allow-reminders-cancel",
+    "allow-reminders-done",
+    "allow-reminders-snooze",
     "allow-git-branch",
     "allow-git-status",
     "allow-git-diff",
