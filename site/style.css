@@ -186,3 +186,30 @@ footer {
     color: var(--text-soft);
     font-size: 0.875rem;
 }
+
+/* The pictures may be wider than the text, never wider than the window. */
+.shot {
+    display: flex;
+    justify-content: center;
+    margin: 1.5rem 0 0.5rem;
+}
+
+.shot img {
+    flex-shrink: 0;
+    width: min(64rem, 100vw - 2.5rem);
+    height: auto;
+    border: 1px solid rgb(128 128 128 / 35%);
+    border-radius: 0.6rem;
+}
+
+figure {
+    margin: 0 0 2rem;
+}
+
+figure .shot img {
+    width: min(45rem - 2.5rem, 100vw - 2.5rem);
+}
+
+figcaption {
+    text-align: center;
+}

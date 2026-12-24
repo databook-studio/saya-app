@@ -14,9 +14,32 @@ You can also attach pictures (large ones are made smaller, and location data is 
 JPEG, PNG and WebP), save a table as CSV or a chat as PDF, and, if you turn them on, open SAYA
 with a shortcut from anywhere or at login.
 
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/chat-dark.webp" />
+    <img src="site/images/chat-light.webp" alt="SAYA with a list of chats on the left and, in the open one, an answer that sums up household notes and a budget as a short list and a table." />
+</picture>
+
 SAYA is in beta. Builds are on this repository's Releases page: one disk image for Macs with
 Apple silicon or Intel, and an installer for 64-bit Windows. The Windows beta is not
 code-signed, so Windows warns before it runs: **More info > Run anyway**.
+
+## What it looks like
+
+In Ask mode, SAYA shows you a file change and waits until you allow or reject it.
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/ask-dark.webp" />
+    <img src="site/images/ask-light.webp" alt="An approval card in SAYA showing the lines it wants to add to summary.md, with the buttons Allow once and Reject." />
+</picture>
+
+In a folder that is a Git repository, Changes shows what differs, beside the chat.
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/changes-dark.webp" />
+    <img src="site/images/changes-light.webp" alt="A chat in SAYA with the Changes panel open beside it, showing summary.md as a new file with its contents marked as added." />
+</picture>
+
+The pictures are the app's own components with invented content; `node scripts/screenshots/shoot.mjs` takes them again.
 
 ## How it is built
 
