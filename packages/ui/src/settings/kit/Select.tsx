@@ -5,7 +5,7 @@ import { Row } from './Row'
 /** The one kind of choice list in Settings: the system's menu in our own box. */
 export function Select({ className, children, ...rest }: ComponentProps<'select'>) {
     return (
-        <span className="saya-picker">
+        <span className="saya-select-box">
             <select {...rest} className={className ? `saya-input ${className}` : 'saya-input'}>
                 {children}
             </select>

@@ -1,12 +1,12 @@
 /* Settings and first run: exactly four text levels, and the small pieces that use them. */
-.saya-title {
+.saya-page-title {
     margin: 0;
     color: var(--saya-text-primary);
     font: var(--saya-type-title);
 }
 
 /* Focus lands on a title when a sub-page opens; it is not a control. */
-.saya-title:focus {
+.saya-page-title:focus {
     outline: none;
 }
 

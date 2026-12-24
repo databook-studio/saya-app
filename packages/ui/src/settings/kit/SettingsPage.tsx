@@ -48,7 +48,7 @@ export function SettingsPage(props: SettingsPageProps) {
                         )
                     )}
                     {above}
-                    <h2 ref={heading} tabIndex={-1} className="saya-title">
+                    <h2 ref={heading} tabIndex={-1} className="saya-page-title">
                         {title}
                     </h2>
                     {description && <p className="saya-help">{description}</p>}

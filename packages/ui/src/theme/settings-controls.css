@@ -105,13 +105,13 @@
     cursor: not-allowed;
 }
 
-.saya-picker {
+.saya-select-box {
     position: relative;
     display: inline-flex;
     max-width: 100%;
 }
 
-.saya-picker > select {
+.saya-select-box > select {
     min-width: 11rem;
     max-width: 100%;
     padding-right: var(--saya-space-2xl);
@@ -119,7 +119,7 @@
     cursor: pointer;
 }
 
-.saya-picker > svg {
+.saya-select-box > svg {
     position: absolute;
     top: 50%;
     right: var(--saya-space-sm);
@@ -139,7 +139,7 @@
     font: var(--saya-type-help);
 }
 
-.saya-page .saya-picker > .saya-input {
+.saya-page .saya-select-box > .saya-input {
     padding-right: var(--saya-space-2xl);
 }
 
