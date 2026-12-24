@@ -5,6 +5,7 @@ mod about;
 #[cfg(target_os = "macos")]
 mod app_menu;
 mod appdata;
+mod chats;
 mod dialog;
 mod engine;
 mod error;
@@ -68,6 +69,7 @@ pub fn run() {
         .manage(Arc::new(power::KeepAwake::default()))
         .manage(Arc::new(tray::Tray::default()))
         .manage(updates::Pending::default())
+        .manage(Arc::new(chats::Chats::default()))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             reach::at_setup(app, start);
@@ -81,6 +83,12 @@ pub fn run() {
                 app.state::<Arc<workspace::WorkspaceState>>()
                     .worktrees
                     .attach(dir.join("worktrees.json"));
+                let chats = app.state::<Arc<chats::Chats>>();
+                if let Ok(root) = chats.attach(&dir) {
+                    app.state::<Arc<workspace::WorkspaceState>>()
+                        .roots
+                        .keep(root);
+                }
                 workspace::git_trust::attach(dir.join("git-trust.json"));
             }
             #[cfg(debug_assertions)]
@@ -123,6 +131,11 @@ pub fn run() {
             updates::update_check,
             updates::update_download,
             updates::update_install,
+            chats::commands::chats_root,
+            chats::commands::chat_folder_create,
+            chats::commands::chat_folder_open,
+            chats::commands::chat_folder_save,
+            chats::commands::chat_folder_delete,
             workspace::commands::pick_workspace,
             workspace::commands::workspace_request,
             workspace::dropped::drop_resolve,

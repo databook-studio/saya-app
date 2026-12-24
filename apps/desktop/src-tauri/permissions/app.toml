@@ -323,6 +323,31 @@ identifier = "allow-reach-set-login"
 description = "Add or remove this app's own login entry. No path or argument comes from the page."
 commands.allow = ["reach_set_login"]
 
+[[permission]]
+identifier = "allow-chats-root"
+description = "Where the app keeps chats without a folder. Read only."
+commands.allow = ["chats_root"]
+
+[[permission]]
+identifier = "allow-chat-folder-create"
+description = "Make a new folder for a chat without one. The shell names it; no argument comes from the page."
+commands.allow = ["chat_folder_create"]
+
+[[permission]]
+identifier = "allow-chat-folder-open"
+description = "Ready a chat's folder the app made; says whether its files are gone."
+commands.allow = ["chat_folder_open"]
+
+[[permission]]
+identifier = "allow-chat-folder-save"
+description = "Copy a chat's files into a folder chosen in a native dialog. Writes over nothing."
+commands.allow = ["chat_folder_save"]
+
+[[permission]]
+identifier = "allow-chat-folder-delete"
+description = "Delete a chat's folder the app made; asks in a native dialog when it holds files."
+commands.allow = ["chat_folder_delete"]
+
 [[set]]
 identifier = "allow-app-commands"
 description = "Every command the main window may call."
@@ -392,4 +417,9 @@ permissions = [
     "allow-reach-status",
     "allow-reach-set-shortcut",
     "allow-reach-set-login",
+    "allow-chats-root",
+    "allow-chat-folder-create",
+    "allow-chat-folder-open",
+    "allow-chat-folder-save",
+    "allow-chat-folder-delete",
 ]
