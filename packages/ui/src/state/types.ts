@@ -108,7 +108,7 @@ export interface SessionView {
     /** How the last turn ended while the user was in another chat. Cleared when they open it. */
     unread: UnreadKind | undefined
     /** Set when a prompt failed so the composer can give the draft back. */
-    failedPrompt: { text: string; seq: number } | undefined
+    failedPrompt: { text: string; seq: number; tooLarge?: boolean } | undefined
     /** Set when the engine refused a prompt because it runs a turn the app did not start. */
     busy?: { text: string; seq: number; active: boolean }
     seq: number
