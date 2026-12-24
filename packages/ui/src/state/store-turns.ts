@@ -1,4 +1,5 @@
 import { RpcError, type PromptBlock } from '@saya/acp-client'
+import { isDocument } from '../composer/document-attach'
 import type { TextAttachment } from '../composer/file-attach'
 import { isChatFolder } from '../utils/format'
 import { errorMessage } from './engine-status'
@@ -10,6 +11,7 @@ import type { ImageAttachment } from './types'
 
 /** The engine's answer to a prompt sent while it runs a turn on that session. */
 const ENGINE_BUSY = -32001
+const INVALID_PARAMS = -32602
 
 /** A chat's turns: sending a prompt, stopping it, and what the chat loaded. */
 export abstract class StoreTurns extends StoreHistory {
@@ -35,7 +37,9 @@ export abstract class StoreTurns extends StoreHistory {
     ): Promise<boolean> {
         const trimmed = text.trim()
         const sendable = this.snapshot.features.image ? images.slice(0, MAX_IMAGES) : []
-        const attached = this.snapshot.features.attach ? files : []
+        const { attach, documents } = this.snapshot.features
+        const attached = files.filter(file => (isDocument(file) ? documents : attach))
+        const pdfs = attached.filter(isDocument)
         if (
             (!trimmed && sendable.length === 0 && extra.length === 0 && attached.length === 0) ||
             new TextEncoder().encode(trimmed).length > MAX_PROMPT_BYTES
@@ -74,21 +78,20 @@ export abstract class StoreTurns extends StoreHistory {
                     b.type === 'resource_link' ? [b.name] : b.type === 'text' ? ['pasted text'] : []
                 ),
                 ...sendable.map(image => image.name),
-                ...attached.map(file => file.name),
+                ...attached.filter(file => !isDocument(file)).map(file => file.name),
             ],
+            documents: pdfs.map(({ name, size }) => ({ name, size })),
         })
         try {
             const { content, context } = promptRequest(trimmed, extra, sendable, attached)
-            const { stopReason, usage, messageId } = await this.client.prompt(
-                id,
-                content,
-                context ? { context } : undefined
-            )
+            const answer = await this.client.prompt(id, content, context ? { context } : undefined)
+            const { stopReason, usage, messageId, documents: read } = answer
             this.dispatch(id, {
                 type: 'prompt_done',
                 stopReason,
                 ...(usage ? { usage } : {}),
                 ...(messageId ? { messageId } : {}),
+                ...(read ? { documents: read } : {}),
             })
             if (stopReason === 'cancelled') this.cancelHelpers(id)
             void this.refreshDetails(id)
@@ -100,13 +103,20 @@ export abstract class StoreTurns extends StoreHistory {
                 return true
             }
             const tooLarge = isTooLarge(error)
-            const message = tooLarge ? TOO_LARGE_TO_SEND : errorMessage(error)
+            // A PDF the engine will not read is said in its own words, and comes back.
+            const refused =
+                pdfs.length > 0 && error instanceof RpcError && error.code === INVALID_PARAMS
+            const message = tooLarge
+                ? TOO_LARGE_TO_SEND
+                : refused
+                  ? error.detail
+                  : errorMessage(error)
             const reason = turnReason(error)
             this.dispatch(id, {
                 type: 'prompt_failed',
                 text: trimmed,
                 message,
-                ...(tooLarge ? { tooLarge } : {}),
+                ...(tooLarge || refused ? { handBack: true } : {}),
                 reason,
                 messageId: turnMessageId(error),
             })

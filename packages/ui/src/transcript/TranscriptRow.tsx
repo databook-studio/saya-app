@@ -1,4 +1,5 @@
 import { memo, type ComponentProps } from 'react'
+import { MessageDocuments } from './MessageDocuments'
 import type { ToolCallView, TranscriptItem } from '../state/types'
 import { AgentMessage } from './AgentMessage'
 import { ThoughtBlock } from './ThoughtBlock'
@@ -57,6 +58,7 @@ export const TranscriptRow = memo(function TranscriptRow({
                         <span className="saya-sr-only">You: </span>
                         <p className="saya-user-text">{item.text}</p>
                     </div>
+                    <MessageDocuments item={item} />
                     {item.images && item.images.length > 0 && (
                         <p className="saya-user-images">{`Attached: ${item.images.join(', ')}`}</p>
                     )}

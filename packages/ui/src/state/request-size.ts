@@ -1,4 +1,11 @@
-import { LimitError, promptFrameBytes, RpcError, type PromptBlock } from '@saya/acp-client'
+import {
+    documentBlock,
+    LimitError,
+    promptFrameBytes,
+    RpcError,
+    type PromptBlock,
+} from '@saya/acp-client'
+import { isDocument } from '../composer/document-attach'
 import { mentionBlock } from '../composer/mentions'
 import { pasteBlock } from '../composer/pastes'
 import { fileContext, type TextAttachment } from '../composer/file-attach'
@@ -33,6 +40,8 @@ export function promptRequest(
     images: readonly ImageAttachment[],
     files: readonly TextAttachment[]
 ) {
+    const documents = files.filter(isDocument).map(f => documentBlock(f.name, f.data!))
+    const texts = files.filter(f => !isDocument(f))
     // The engine refuses a prompt with no blocks, so files alone are named in one.
     const said =
         text ||
@@ -42,18 +51,31 @@ export function promptRequest(
     const blocks: PromptBlock[] = [
         ...(said ? [{ type: 'text' as const, text: said }] : []),
         ...extra,
+        ...documents,
         ...images.map(i => ({ type: 'image' as const, data: i.data, mimeType: i.mimeType })),
     ]
     return {
-        content: images.length || extra.length ? blocks : said,
-        context: files.length ? files.map(fileContext) : undefined,
+        content: images.length || extra.length || documents.length ? blocks : said,
+        context: texts.length ? texts.map(fileContext) : undefined,
     }
 }
 
 type Request = ReturnType<typeof promptRequest>
 
-const requestBytes = ({ content, context }: Request) =>
-    promptFrameBytes(ANY_SESSION, content, context)
+/**
+ * The length of the line this request takes. A document's base64 is counted by its length and
+ * left out of what is written to measure, so typing beside a large file costs nothing.
+ */
+function requestBytes({ content, context }: Request): number {
+    if (typeof content === 'string') return promptFrameBytes(ANY_SESSION, content, context)
+    let data = 0
+    const bare = content.map(block => {
+        if (block.type !== 'resource' || block.resource.blob === undefined) return block
+        data += block.resource.blob.length
+        return { ...block, resource: { ...block.resource, blob: '' } }
+    })
+    return promptFrameBytes(ANY_SESSION, bare, context) + data
+}
 
 export const fits = (request: Request, limit: number): boolean =>
     requestBytes(request) <= limit - MARGIN

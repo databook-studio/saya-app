@@ -1,14 +1,6 @@
-import type {
-    ConfigOption,
-    PhaseModels,
-    SessionDetails,
-    SessionModes,
-    SessionUpdate,
-    StopReason,
-    TurnEnded,
-    TurnUsage,
-    WorkspaceAccess,
-} from '@saya/acp-client'
+import { stampDocuments } from './message-documents'
+import type { SessionAction } from './session-action'
+import type { SessionUpdate, StopReason, TurnEnded } from '@saya/acp-client'
 import { blockText } from './content'
 import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
@@ -17,44 +9,10 @@ import { appendText, emptySession, newTool, pushItem, stampTurn } from './sessio
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
 import { addUsage } from './totals'
 import { trackTurns } from './turn-log'
-import type { SessionView, ToolCallView, UnreadKind } from './types'
+import type { SessionView, ToolCallView } from './types'
 import { takeRetry } from './retry-notice'
-import type { TurnReason } from './turn-error'
 
-export type SessionAction =
-    | { type: 'update'; update: SessionUpdate }
-    | {
-          type: 'opened'
-          cwd: string
-          modes: SessionModes | undefined
-          configOptions: ConfigOption[]
-          readOnly?: { parentSessionId: string | undefined }
-          workspace?: WorkspaceAccess
-      }
-    | { type: 'replay_started' }
-    | { type: 'loaded' }
-    | { type: 'load_failed'; message: string }
-    | { type: 'prompt_sent'; text: string; images?: string[]; pictures?: string[] }
-    | { type: 'prompt_done'; stopReason: StopReason; usage?: TurnUsage; messageId?: string }
-    | { type: 'details'; details: SessionDetails }
-    | { type: 'phases'; phases: PhaseModels }
-    | {
-          type: 'prompt_failed'
-          /** Refused for its length: the whole message goes back to its box. */
-          tooLarge?: boolean
-          text: string
-          message: string
-          reason?: TurnReason | undefined
-          messageId?: string | undefined
-      }
-    | { type: 'prompt_busy'; text: string }
-    | { type: 'review_started' }
-    | { type: 'review_stopped' }
-    | { type: 'cancel_requested' }
-    | { type: 'unread'; kind: UnreadKind }
-    | { type: 'seen' }
-    | { type: 'settings_pending'; pending: boolean }
-    | { type: 'notice'; level: 'info' | 'error'; text: string }
+export type { SessionAction }
 
 const STOP_NOTICES: Partial<Record<StopReason, string>> = {
     max_tokens: 'The reply stopped because it reached the length limit.',
@@ -103,6 +61,7 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 origin: 'local',
                 ...(action.images?.length ? { images: action.images } : {}),
                 ...(action.pictures?.length ? { pictures: action.pictures } : {}),
+                ...(action.documents?.length ? { documents: action.documents } : {}),
             })
             return {
                 ...next,
@@ -130,7 +89,8 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
         }
         case 'prompt_done': {
             const text = STOP_NOTICES[action.stopReason]
-            const named = action.messageId ? stampTurn(view, action.messageId) : view
+            const read = action.documents ? stampDocuments(view, action.documents) : view
+            const named = action.messageId ? stampTurn(read, action.messageId) : read
             const next = text ? pushItem(named, { kind: 'notice', level: 'info', text }) : named
             const totals = addUsage(view.totals, action.usage)
             return {
@@ -151,13 +111,16 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
             const next = pushItem(named, {
                 kind: 'notice',
                 level: 'error',
-                text: message.charAt(0).toUpperCase() + message.slice(1),
+                // What was refused is named first, and a file's name keeps its letters.
+                text: action.handBack
+                    ? message
+                    : message.charAt(0).toUpperCase() + message.slice(1),
                 ...(reason ? { reason } : {}),
             })
             const failedPrompt = {
                 text: action.text,
                 seq: (view.failedPrompt?.seq ?? 0) + 1,
-                ...(action.tooLarge ? { tooLarge: true } : {}),
+                ...(action.handBack ? { handBack: true } : {}),
             }
             return { ...next, turn: { status: 'idle' }, retry: undefined, failedPrompt }
         }

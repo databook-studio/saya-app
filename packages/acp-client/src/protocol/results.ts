@@ -1,3 +1,4 @@
+import { parseDocumentsRead, type DocumentRead } from '../saya/documents'
 import { plainPath } from './paths'
 import { parseSayaCapabilities, type SayaAgentCapabilities } from '../saya/capabilities'
 import { parseWorkspaceAccess, type WorkspaceAccess } from '../saya/workspace'
@@ -173,6 +174,8 @@ export interface PromptResult {
     usage?: TurnUsage
     /** The turn this prompt recorded (`_meta.saya.messageId`), when the engine names it. */
     messageId?: string
+    /** What the engine read of the documents sent with it. */
+    documents?: DocumentRead[]
 }
 
 export function parsePromptResult(value: unknown): PromptResult {
@@ -183,6 +186,8 @@ export function parsePromptResult(value: unknown): PromptResult {
     if (usage) result.usage = usage
     const messageId = messageIdOf(o._meta)
     if (messageId) result.messageId = messageId
+    const documents = parseDocumentsRead(o._meta)
+    if (documents) result.documents = documents
     return result
 }
 

@@ -6,17 +6,29 @@ import {
     useState,
     useSyncExternalStore,
 } from 'react'
+import type { DocumentLimits } from '@saya/acp-client'
 import { DraftBook, NEW_CHAT } from '../state/draft-book'
 import { MAX_IMAGES } from '../state/limits'
 import { IMAGE_TYPES, readImage } from './attachments'
 import type { Codec } from './image-fit'
 import { applyFit, fitAll, inTurn, sentLength } from './image-room'
+import { documentAttachment, documentRefusal, looksLikePdf, readDocument } from './document-attach'
 import { readTextFile, textAttachment, type AttachLimits } from './file-attach'
+
+/** A dropped file the host read: its first bytes, or for a PDF the whole of it. */
+export interface ReadFile {
+    name: string
+    size: number
+    head: number[]
+    data?: string
+}
 
 /** What can be attached: images if the model takes them, text files if the engine does. */
 export interface Accepts {
     images: boolean
     files?: AttachLimits
+    /** PDFs, when the engine reads them. */
+    documents?: DocumentLimits
     /** Base64 characters the images may take beside the rest of the message, asked when used. */
     room?: () => number
     /** How images are drawn again; the browser's own when absent. */
@@ -40,7 +52,7 @@ export function useAttachments(
         refusal: error,
         preparing,
     } = useSyncExternalStore(book.subscribe, () => book.get(key))
-    const { images, files: limits, codec } = accepts
+    const { images, files: limits, documents, codec } = accepts
     // Read when the work runs, which may be several renders later.
     const room = useRef(accepts.room)
     useLayoutEffect(() => {
@@ -88,6 +100,18 @@ export function useAttachments(
                             attachments: [...d.attachments, added].slice(0, MAX_IMAGES),
                         }))
                     })
+                } else if (documents && (await looksLikePdf(file))) {
+                    // In turn, so sending waits for the read.
+                    await inTurn(book, key, async () => {
+                        const result = await readDocument(
+                            file,
+                            book.get(key).files,
+                            documents,
+                            room.current?.()
+                        )
+                        if ('error' in result) return refuse(result.error)
+                        book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
+                    })
                 } else if (!limits) {
                     refuse('This engine cannot take attached files.')
                 } else {
@@ -97,26 +121,36 @@ export function useAttachments(
                 }
             }
         },
-        [book, key, images, limits, codec]
+        [book, key, images, limits, documents, codec]
     )
     /** Files the host already read (dropped from outside the folder). */
     const addRead = useCallback(
-        (read: readonly { name: string; size: number; head: number[] }[]) => {
+        (read: readonly ReadFile[]) => {
             for (const file of read) {
-                const result = limits
-                    ? textAttachment(
-                          file.name,
-                          file.size,
-                          new Uint8Array(file.head),
-                          book.get(key).files,
-                          limits
-                      )
-                    : { error: 'This engine cannot take attached files.' }
+                const kept = book.get(key).files
+                const pdf = documents && (file.data !== undefined || /\.pdf$/i.test(file.name))
+                const why =
+                    pdf &&
+                    (documentRefusal(file.name, file.size, kept, documents, room.current?.()) ??
+                        (file.data === undefined ? `${file.name} could not be read.` : undefined))
+                const result = pdf
+                    ? why
+                        ? { error: why }
+                        : { ok: documentAttachment(file.name, file.size, file.data!) }
+                    : limits
+                      ? textAttachment(
+                            file.name,
+                            file.size,
+                            new Uint8Array(file.head),
+                            kept,
+                            limits
+                        )
+                      : { error: 'This engine cannot take attached files.' }
                 if ('error' in result) book.update(key, d => ({ ...d, refusal: result.error }))
                 else book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
             }
         },
-        [book, key, limits]
+        [book, key, limits, documents]
     )
     const remove = useCallback(
         (id: string) =>

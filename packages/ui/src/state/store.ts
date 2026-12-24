@@ -218,6 +218,7 @@ export class SayaStore extends StoreTurns {
                     close: caps.sessions.close,
                     image: caps.prompt.image,
                     ...(caps.saya.contextAttach ? { attach: caps.saya.contextAttach } : {}),
+                    ...(caps.saya.documents ? { documents: caps.saya.documents } : {}),
                     ...historyFeatures(caps),
                     ...(caps.saya.bypass?.allowed ? { bypass: true as const } : {}),
                     ...(caps.saya.phaseModels ? { phaseModels: true as const } : {}),

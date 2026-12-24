@@ -79,6 +79,7 @@ export function ComposerArea({
     const attachments = useAttachments(store.outbox.book, flow.id, {
         images: state.features.image,
         files: state.features.attach,
+        documents: state.features.documents,
         room: () => store.outbox.imageRoom(flow.id),
     })
     const cwd = session?.cwd || state.workspace
@@ -100,7 +101,8 @@ export function ComposerArea({
         [search, cwd]
     )
     const disabledReason = state.engine.state !== 'ready' ? 'The engine is not ready.' : undefined
-    const canAttach = state.features.image || state.features.attach !== undefined
+    const { image, attach, documents } = state.features
+    const canAttach = image || attach !== undefined || documents !== undefined
     const models = useMemo(
         () => ({
             facts: (provider?: string) => store.modelFacts(provider),
@@ -158,7 +160,7 @@ export function ComposerArea({
                         <AttachmentTray items={attachments.items} onRemove={attachments.remove} />
                         {attachments.preparing && (
                             <p role="status" className="saya-composer-hint">
-                                Preparing the image…
+                                Reading the attachment…
                             </p>
                         )}
                         <FileChips files={attachments.files} onRemove={attachments.remove} />

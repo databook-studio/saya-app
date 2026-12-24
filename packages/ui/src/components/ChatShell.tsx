@@ -125,7 +125,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
 
     const resize = { layout, dispatch, scale: text.scale }
 
-    const extras = useShellExtras(host, store, state, known, local.settings, prefs, root)
+    const extras = useShellExtras(host, store, state, known, local, prefs, root)
     const { reminders, prompts } = extras
     const update = useUpdates({ host, store, state, needsYou, local, openLink, container: root })
     return (
@@ -133,9 +133,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
             root={root}
             scale={text.scale}
             saveTable={host.exportCsv}
-            reminders={reminders.cards}
-            prompts={prompts.value}
-            report={extras.report.open}
+            extras={extras}
             settings={local.settings}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined

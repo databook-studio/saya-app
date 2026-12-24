@@ -156,7 +156,7 @@ export class Outbox {
             this.book.update(target, d => giveBack(d, next))
         } else if ((after?.failedPrompt?.seq ?? 0) > failed) {
             const first = after!.items.filter(i => i.kind === 'user').length <= 1
-            const back = first || after!.failedPrompt!.tooLarge
+            const back = first || after!.failedPrompt!.handBack
             this.book.update(target, d => (back || isEmpty(d) ? giveBack(d, next) : d))
         }
         if (after) this.retryBusy(after)
