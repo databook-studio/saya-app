@@ -128,7 +128,9 @@ function FirstRun({ children }: { children: ReactNode }) {
 const terminal = fakeTerminal()
 const store = storeFor(client)
 const firstLaunch = demo === 'start'
-const withoutFolder = demo?.startsWith('nofolder') === true
+// A new install keeps folders for chats without one, as the desktop app does.
+const withoutFolder =
+    demo?.startsWith('nofolder') === true || demo === 'firstrun' || demo === 'firstfail'
 const noFolder = firstLaunch || demo === 'restore' || withoutFolder
 const chats = fakeChatFolders()
 if (withoutFolder) store.setChatFolders(chats)

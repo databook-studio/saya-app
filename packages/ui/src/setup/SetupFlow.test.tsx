@@ -174,6 +174,7 @@ describe('SetupFlow: test connection', () => {
     it('probes and offers to finish when it works', async () => {
         const { props } = mount({ startAt: 'test' })
         expect(await screen.findByText('Reached the provider.')).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'SAYA is ready' })).toBeInTheDocument()
         await userEvent.click(screen.getByRole('button', { name: 'Start a chat' }))
         expect(props.onDone).toHaveBeenCalled()
     })

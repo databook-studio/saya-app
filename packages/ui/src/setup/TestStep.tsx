@@ -32,7 +32,13 @@ export function TestStep({ api, onDone, onChange }: Props) {
     const provider = status.state === 'ready' ? status.data?.provider : undefined
     return (
         <SettingsPage
-            title={failed ? 'The connection did not work' : 'Test the connection'}
+            title={
+                failed
+                    ? 'The connection did not work'
+                    : result
+                      ? 'SAYA is ready'
+                      : 'Test the connection'
+            }
             takesFocus
             footer={
                 result && (
