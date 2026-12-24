@@ -34,6 +34,12 @@ describe('host', () => {
         expect(invoke).toHaveBeenCalledWith('export_csv', { name: 'Table.csv', text: 'a\r\n' })
     })
 
+    it('asks the shell to open the print panel, sending nothing', async () => {
+        invoke.mockResolvedValueOnce(undefined)
+        await createHost().printPage?.()
+        expect(invoke).toHaveBeenCalledWith('print_window')
+    })
+
     it('offers no keep-awake switch where the shell cannot hold one', () => {
         const agent = vi.spyOn(navigator, 'userAgent', 'get')
         agent.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/130')

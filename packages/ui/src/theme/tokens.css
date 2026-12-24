@@ -86,7 +86,7 @@
 }
 
 .saya-root[data-theme='dark'],
-:where([data-theme='dark']) .saya-root {
+:where([data-theme='dark']) .saya-root:not([data-theme='light']) {
     color-scheme: dark;
     --saya-bg-primary: #1b1b1c;
     --saya-bg-secondary: #212122;

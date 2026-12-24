@@ -47,6 +47,7 @@ export function createHost(): ChatHost {
         ...(systemOf() === 'mac' ? { keepAwake } : {}),
         exportText: (name, text) => invoke('export_markdown', { name, text }),
         exportCsv: (name, text) => invoke('export_csv', { name, text }),
+        printPage: () => invoke('print_window'),
         revealPath,
         gitBranch,
         instructionFiles,

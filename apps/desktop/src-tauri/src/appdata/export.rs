@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Runtime, WebviewWindow};
 
 use crate::error::AppError;
 
@@ -100,6 +100,15 @@ pub async fn export_csv<R: Runtime>(
     text: String,
 ) -> Result<bool, AppError> {
     save(app, CSV, name, text).await
+}
+
+/// Opens the system's print panel for this window; saving a PDF is one of its choices. The page
+/// lays out what is printed, and nothing is written without the user's choice in that panel.
+#[tauri::command]
+pub async fn print_window<R: Runtime>(window: WebviewWindow<R>) -> Result<(), AppError> {
+    window
+        .print()
+        .map_err(|_| AppError::Storage("could not open the print panel".into()))
 }
 
 #[cfg(test)]

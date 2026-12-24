@@ -114,6 +114,11 @@ description = "Save a table as a CSV file: the user picks the place in a native 
 commands.allow = ["export_csv"]
 
 [[permission]]
+identifier = "allow-print-window"
+description = "Open the system print panel for the window, to print a chat or save it as PDF."
+commands.allow = ["print_window"]
+
+[[permission]]
 identifier = "allow-git-branch"
 description = "Read the current git branch of a workspace folder."
 commands.allow = ["git_branch"]
@@ -375,6 +380,7 @@ permissions = [
     "allow-files-search",
     "allow-export-markdown",
     "allow-export-csv",
+    "allow-print-window",
     "allow-drop-resolve",
     "allow-keep-awake",
     "allow-tray-set-state",

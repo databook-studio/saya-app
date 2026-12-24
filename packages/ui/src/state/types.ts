@@ -31,6 +31,8 @@ export type TranscriptItem =
           origin: 'local' | 'engine'
           /** Names of images sent with a local prompt (the data itself is not kept). */
           images?: string[]
+          /** Those images as data URLs, kept while the app runs so a saved copy can show them. */
+          pictures?: string[]
           /** The turn this message belongs to (`msg-<n>`), once the engine has named it. */
           messageId?: string
       }

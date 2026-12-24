@@ -8,6 +8,8 @@ export interface RowActions {
     onDelete: (sessionId: string) => void
     /** Present when the host can save files: the row offers "Export as Markdown…". */
     onExport?: (sessionId: string) => void
+    /** Prints the chat, which is also how it is saved as PDF. */
+    onPrint?: (sessionId: string) => void
     /** Present when the host can remove worktrees; the row offers it for worktree chats only. */
     onRemoveWorktree?: (sessionId: string) => void
 }

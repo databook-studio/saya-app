@@ -61,8 +61,8 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
     const folder = session?.cwd || state.workspace
     const own = hostFor(host, folder)
     const worktrees = useWorktrees(host)
-    const { startIn, startInWorktree, chooseFolder, titleOf, actions, recent, place } =
-        useShellActions(store, state, local, host, worktrees)
+    const shell = useShellActions(store, state, local, host, worktrees)
+    const { startIn, startInWorktree, chooseFolder, titleOf, actions, recent, place } = shell
     const { model, known } = useSidebarModel(state, local, needsYou, worktrees.map, recent)
     const repos = useGitRepos(host, [...recent, ...model.groups.map(g => g.cwd)])
 
@@ -284,6 +284,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     needsYou={needsYou.size}
                     onNewChat={dialogs.newChat}
                 />
+                {shell.printView}
             </div>
         </ShellProviders>
     )

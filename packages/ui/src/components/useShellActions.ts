@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react'
+import { usePrintChat } from '../export/usePrintChat'
 import { chatMarkdown, exportFileName } from '../state/markdown-export'
 import { sessionTitle } from '../state/selectors'
 import type { SayaStore } from '../state/store'
@@ -113,22 +114,43 @@ export function useShellActions(
         },
         [host, list, sessions, store, meta, worktrees]
     )
+    /** A recorded chat is read from the engine first; it is not brought into view. */
+    const readWhole = useCallback(
+        async (id: string) => {
+            if (!store.getSnapshot().sessions[id]) await store.openSession(id, false)
+            const view = store.getSnapshot().sessions[id]
+            if (view?.load?.status !== 'failed') return view
+            store.showNotice(view.load.message)
+            return undefined
+        },
+        [store]
+    )
     const exportChat = useCallback(
         async (id: string) => {
             if (!host.exportText) return
             try {
-                // A recorded chat is read from the engine first; it is not brought into view.
-                if (!store.getSnapshot().sessions[id]) await store.openSession(id, false)
-                const view = store.getSnapshot().sessions[id]
+                const view = await readWhole(id)
                 if (!view) return
-                if (view.load?.status === 'failed') return store.showNotice(view.load.message)
                 const title = titleOf(id)
                 await host.exportText(exportFileName(title), chatMarkdown(title, view))
             } catch (error) {
                 store.showNotice(hostError(error))
             }
         },
-        [host, store, titleOf]
+        [host, store, titleOf, readWhole]
+    )
+    const warn = useCallback((message: string) => store.showNotice(message), [store])
+    const printing = usePrintChat(host, state, warn)
+    const { print } = printing
+    const printChat = useCallback(
+        async (id: string) => {
+            try {
+                if (await readWhole(id)) print(id, titleOf(id))
+            } catch (error) {
+                store.showNotice(hostError(error))
+            }
+        },
+        [store, titleOf, readWhole, print]
     )
     const actions = useMemo<RowActions>(
         () => ({
@@ -145,11 +167,31 @@ export function useShellActions(
                     store.outbox.book.drop(id)
                 }),
             ...(host.exportText ? { onExport: (id: string) => void exportChat(id) } : {}),
+            ...(host.printPage ? { onPrint: (id: string) => void printChat(id) } : {}),
             ...(host.worktrees
                 ? { onRemoveWorktree: (id: string) => void removeWorktree(id) }
                 : {}),
         }),
-        [store, meta, host.worktrees, host.exportText, removeWorktree, exportChat, releaseFiles]
+        [
+            store,
+            meta,
+            host.worktrees,
+            host.exportText,
+            removeWorktree,
+            exportChat,
+            releaseFiles,
+            host.printPage,
+            printChat,
+        ]
     )
-    return { startIn, startInWorktree, chooseFolder, titleOf, actions, recent, place }
+    return {
+        printView: printing.view,
+        startIn,
+        startInWorktree,
+        chooseFolder,
+        titleOf,
+        actions,
+        recent,
+        place,
+    }
 }

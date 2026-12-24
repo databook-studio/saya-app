@@ -67,6 +67,7 @@ export abstract class StoreTurns extends StoreHistory {
         this.dispatch(id, {
             type: 'prompt_sent',
             text: trimmed,
+            pictures: sendable.map(image => `data:${image.mimeType};base64,${image.data}`),
             // "Attached: …" lists mentioned files and images alike.
             images: [
                 ...extra.flatMap(b =>

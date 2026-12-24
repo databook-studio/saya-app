@@ -72,6 +72,8 @@ export interface ChatHost {
     exportText?(suggestedName: string, text: string): Promise<boolean>
     /** The same for a table, as a CSV file. Absent: tables have no save button. */
     exportCsv?(suggestedName: string, text: string): Promise<boolean>
+    /** Opens the system's print panel for the window, which can save a PDF. Absent: no such item. */
+    printPage?(): Promise<void>
     /**
      * Holds or releases a power assertion that stops the Mac sleeping on its own. The shell calls
      * it only while a chat runs. Absent: no such setting.

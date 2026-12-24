@@ -33,7 +33,7 @@ export type SessionAction =
     | { type: 'replay_started' }
     | { type: 'loaded' }
     | { type: 'load_failed'; message: string }
-    | { type: 'prompt_sent'; text: string; images?: string[] }
+    | { type: 'prompt_sent'; text: string; images?: string[]; pictures?: string[] }
     | { type: 'prompt_done'; stopReason: StopReason; usage?: TurnUsage; messageId?: string }
     | { type: 'details'; details: SessionDetails }
     | { type: 'phases'; phases: PhaseModels }
@@ -101,6 +101,7 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 text: action.text,
                 origin: 'local',
                 ...(action.images?.length ? { images: action.images } : {}),
+                ...(action.pictures?.length ? { pictures: action.pictures } : {}),
             })
             return {
                 ...next,

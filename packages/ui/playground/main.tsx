@@ -1,6 +1,7 @@
 import { AcpClient, createMemoryPair } from '@saya/acp-client'
 import { StrictMode, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { PrintDemo } from './print-demo'
 import { ChatShell, SetupGate, storeFor } from '../src'
 import type { GatePhase, PaneId, ProviderKeys } from '../src'
 import { searchFakeFiles } from '../src/dev/fake-files'
@@ -172,6 +173,7 @@ void store.start(noFolder ? '' : FOLDER).then(async () => {
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
+        {demo === 'print' && <PrintDemo />}
         <FirstRun>
             <ChatShell
                 client={client}
@@ -180,6 +182,7 @@ createRoot(document.getElementById('root')!).render(
                 host={{
                     openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
                     exportCsv: async () => true,
+                    printPage: async () => undefined,
                     pickWorkspace: async () => '/work/other',
                     ...(withoutFolder ? { chatFolders: chats } : {}),
                     revealPath: () => undefined,

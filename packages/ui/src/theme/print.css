@@ -1,0 +1,82 @@
+/* The printed copy of a chat. On screen it is not there at all. */
+.saya-root.saya-print {
+    display: none;
+}
+
+@media print {
+    @page {
+        margin: 16mm;
+    }
+
+    html,
+    body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+
+    body:has(> .saya-print) > :not(.saya-print) {
+        display: none !important;
+    }
+
+    .saya-root.saya-print {
+        display: block;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+        font-size: 11pt;
+    }
+
+    .saya-print h1 {
+        font-size: 16pt;
+    }
+
+    .saya-print h2 {
+        margin-top: 1.4em;
+        font-size: 12pt;
+    }
+
+    .saya-print :is(h1, h2, h3, h4) {
+        break-after: avoid;
+    }
+
+    .saya-print-mine {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .saya-print :is(.saya-print-note, .saya-print-steps) {
+        color: var(--saya-text-secondary);
+        font-size: 9.5pt;
+    }
+
+    .saya-print img {
+        display: block;
+        max-width: 100%;
+        max-height: 120mm;
+        break-inside: avoid;
+    }
+
+    /* Nothing scrolls on paper: long lines wrap. */
+    .saya-print :is(pre, code) {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .saya-print :is(pre, .saya-md-table) {
+        overflow: visible;
+    }
+
+    .saya-print :is(th, td) {
+        overflow-wrap: anywhere;
+    }
+
+    .saya-print tr {
+        break-inside: avoid;
+    }
+
+    .saya-print a::after {
+        content: ' (' attr(href) ')';
+        overflow-wrap: anywhere;
+    }
+}
