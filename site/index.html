@@ -60,6 +60,16 @@
                 <a href="help.html#modes">what each mode allows</a>.
             </p>
 
+            <picture class="shot">
+                <source media="(prefers-color-scheme: dark)" srcset="images/chat-dark.webp" />
+                <img
+                    src="images/chat-light.webp"
+                    width="1280"
+                    height="800"
+                    alt="SAYA with a list of chats on the left and, in the open one, an answer that sums up household notes and a budget as a short list and a table."
+                />
+            </picture>
+
             <section aria-labelledby="download">
                 <h2 id="download">Download the beta</h2>
                 <p>SAYA is in beta: expect rough edges, and keep copies of work you care about.</p>
@@ -82,6 +92,48 @@
                     </li>
                 </ul>
                 <p>There is no Linux download yet.</p>
+            </section>
+
+            <section aria-labelledby="looks">
+                <h2 id="looks">What it looks like</h2>
+                <figure>
+                    <picture class="shot">
+                        <source
+                            media="(prefers-color-scheme: dark)"
+                            srcset="images/ask-dark.webp"
+                        />
+                        <img
+                            src="images/ask-light.webp"
+                            width="900"
+                            height="700"
+                            loading="lazy"
+                            alt="An approval card in SAYA showing the lines it wants to add to summary.md, with the buttons Allow once and Reject."
+                        />
+                    </picture>
+                    <figcaption>
+                        In Ask mode, SAYA shows you a file change and waits until you allow or
+                        reject it.
+                    </figcaption>
+                </figure>
+                <figure>
+                    <picture class="shot">
+                        <source
+                            media="(prefers-color-scheme: dark)"
+                            srcset="images/changes-dark.webp"
+                        />
+                        <img
+                            src="images/changes-light.webp"
+                            width="1280"
+                            height="800"
+                            loading="lazy"
+                            alt="A chat in SAYA with the Changes panel open beside it, showing summary.md as a new file with its contents marked as added."
+                        />
+                    </picture>
+                    <figcaption>
+                        In a folder that is a Git repository, Changes shows what differs, beside the
+                        chat.
+                    </figcaption>
+                </figure>
             </section>
 
             <section aria-labelledby="windows">
