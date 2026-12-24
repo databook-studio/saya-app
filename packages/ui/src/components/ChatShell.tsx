@@ -120,7 +120,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
         if (folder) void host.requestWorkspace?.(folder)
     }, [host, folder])
     useEffect(() => host.onNotificationOpen?.(id => void store.openSession(id)), [host, store])
-    const contexts = useContextSlots(own, layout.pane, dispatch)
+    const contexts = useContextSlots(host, layout.pane, dispatch)
     const review = useReview(layout.pane, dispatch)
 
     const resize = { layout, dispatch, scale: text.scale }

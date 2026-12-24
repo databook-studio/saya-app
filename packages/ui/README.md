@@ -51,6 +51,7 @@ that omits it simply gets no such row or button.
 | `terminal?`                        | `TerminalHost`: `open`, `write`, `resize`, `close`, `onData`, `onExit`. Absent: no Terminal pane.                          |
 | `preview?`                         | `PreviewHost`: a page of a local dev server over the Preview pane (below). Absent: no Preview pane.                        |
 | `settings?`                        | `{ load(), save(all) }` for the user's settings (theme, notifications, defaults). Absent: kept in memory only.             |
+| `chatFolders?`                     | `ChatFolderHost`: folders for chats without one (make, ready, save a copy, delete). Absent: a folder is chosen first.      |
 | `reach?`                           | `ReachHost`: the system-wide shortcut and "Open at login", for Settings > General. Absent: neither row.                    |
 | `engine?`                          | `EngineHost`: `info()`, `diagnostics()`, `restart()`, for Settings > Engine. Absent: the page has no such rows.            |
 | `banner?`                          | `{ label, onAction() }`: a line at the foot of the sidebar, such as "Relaunch to update".                                  |

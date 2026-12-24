@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fakeSetup, MODES } from '../../test/fake-engine'
+import { fakeSetup, MODES, SILENT } from '../../test/fake-engine'
 import type { ChatFolderHost } from '../state/chat-folders'
 import { storeFor } from '../state/hooks'
 import { setChatsRoot } from '../utils/format'
@@ -173,6 +173,26 @@ describe('ChatShell: a chat without a folder', () => {
         expect(sent(setup, 'session/set_mode')).toHaveLength(0)
     })
 
+    it('names no path of its own where an approval says where it runs', async () => {
+        const setup = engine()
+        setup.engine.on('session/prompt', () => {
+            setup.engine.send({
+                id: 900,
+                method: 'session/request_permission',
+                params: {
+                    sessionId: 's1',
+                    toolCall: { toolCallId: 't1', title: 'Write note.txt', kind: 'edit' },
+                    options: [{ optionId: 'y', name: 'Allow once', kind: 'allow_once' }],
+                },
+            })
+            return SILENT
+        })
+        await mount(setup)
+        await userEvent.type(await box(), 'hello{Enter}')
+        expect(await screen.findByText('This chat’s own folder')).toBeInTheDocument()
+        expect(screen.queryByText(FOLDER)).toBeNull()
+    })
+
     it('lists these chats in one group, whatever folder each has', async () => {
         const setup = engine()
         listed(
@@ -276,6 +296,7 @@ describe('ChatShell: a chat without a folder', () => {
         await userEvent.click(await within(sidebar()).findByRole('button', { name: /^first idea/ }))
         expect(await screen.findByText(/files are gone/)).toBeInTheDocument()
         expect(screen.queryByRole('combobox', { name: 'Message' })).toBeNull()
+        expect(screen.queryByText(/Files stay in this chat/)).toBeNull()
         expect(open).toHaveBeenCalledWith(FOLDER)
         expect(setup.engine.count('session/load')).toBe(1)
     })

@@ -178,6 +178,8 @@ export function Conversation({
                                 onFolder={path => place?.onFolder(path)}
                                 onChoose={onChooseFolder}
                             />
+                        ) : gone ? (
+                            false
                         ) : undefined
                     }
                     findSignal={findSignal}
@@ -205,7 +207,7 @@ export function Conversation({
                     parentId={readOnly.parentSessionId}
                     onOpenParent={id => void store.openSession(id)}
                 />
-            ) : gone ? null : (
+            ) : gone && session.turn.status === 'idle' ? null : (
                 <>
                     <WorkspaceNotice workspace={session?.workspace} />
                     <ComposerArea

@@ -1,4 +1,5 @@
 import type { PermissionOption } from '@saya/acp-client'
+import { isChatFolder } from '../utils/format'
 import { useId } from 'react'
 import type { PendingApproval } from '../state/approvals'
 import { visible } from '../utils/visible'
@@ -61,7 +62,9 @@ export function ApprovalCard({ approval, waiting, folder, onChoose, onDeny }: Pr
             </p>
             <dl className="saya-approval-facts">
                 <dt>Working folder</dt>
-                <dd className="saya-mono">{visible(folder)}</dd>
+                <dd className="saya-mono">
+                    {isChatFolder(folder) ? 'This chat’s own folder' : visible(folder)}
+                </dd>
                 {toolCall.kind && (
                     <>
                         <dt>Kind</dt>

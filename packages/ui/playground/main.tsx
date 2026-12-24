@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { ChatShell, SetupGate, storeFor } from '../src'
 import type { GatePhase, PaneId, ProviderKeys } from '../src'
 import { searchFakeFiles } from '../src/dev/fake-files'
+import { fakeChatFolders } from './chat-folders'
 import { FOLDER, SITE } from '../src/dev/script-data'
 import { fakePreview } from '../src/dev/fake-preview'
 import {
@@ -83,6 +84,8 @@ if (theme === 'dark' || theme === 'light') document.documentElement.dataset.them
 // ?demo=bypass: the user's opt-in is on. The mode menu lists Bypass permissions last; choosing it
 //   asks first, then a warning sits above the box, the mode shows in the warning colour and the
 //   chat's sidebar row is marked. Settings (Cmd+,) > Permissions turns the opt-in off, with a review;
+// ?demo=nofolder is the start screen where the shell keeps folders for chats without one;
+//   ?demo=nofolderchat opens two such chats, and ?demo=nofoldergone one whose files are gone;
 // ?demo=firstrun is the setup screen of a new install; ?demo=firstfail fails its connection test;
 // ?demo=start is a first launch with no folder; ?demo=restore reopens the last chat from
 // localStorage (use the app normally first, then reload).
@@ -124,7 +127,10 @@ function FirstRun({ children }: { children: ReactNode }) {
 const terminal = fakeTerminal()
 const store = storeFor(client)
 const firstLaunch = demo === 'start'
-const noFolder = firstLaunch || demo === 'restore'
+const withoutFolder = demo?.startsWith('nofolder') === true
+const noFolder = firstLaunch || demo === 'restore' || withoutFolder
+const chats = fakeChatFolders()
+if (withoutFolder) store.setChatFolders(chats)
 
 /** Starts a chat in a folder and sends one message, returning once the chat exists. */
 async function startChat(cwd: string, text: string): Promise<void> {
@@ -138,7 +144,21 @@ async function until(check: () => boolean): Promise<void> {
 }
 
 void store.start(noFolder ? '' : FOLDER).then(async () => {
-    if (demo === 'approval') await store.send('Update the launch summary and tell me what changed.')
+    if (demo === 'nofolderchat' || demo === 'nofoldergone') {
+        // Each stops at an approval, so the second does not wait for the first.
+        for (const text of ['Draft a note to the team', 'Turn these dates into a plan']) {
+            const before = store.getSnapshot().activeId
+            store.newChatIn('')
+            void store.send(text)
+            await until(() => ![undefined, before].includes(store.getSnapshot().activeId))
+        }
+        const first = Object.keys(store.getSnapshot().sessions)[0]
+        if (demo === 'nofoldergone' && first) {
+            chats.lose()
+            await store.openSession(first)
+        }
+    } else if (demo === 'approval')
+        await store.send('Update the launch summary and tell me what changed.')
     else if (demo === 'multi') {
         await startChat(FOLDER, 'Update the launch summary and tell me what changed.')
         await startChat(SITE, '/help')
@@ -160,6 +180,7 @@ createRoot(document.getElementById('root')!).render(
                 host={{
                     openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
                     pickWorkspace: async () => '/work/other',
+                    ...(withoutFolder ? { chatFolders: chats } : {}),
                     revealPath: () => undefined,
                     gitBranch: async () => 'main',
                     instructionFiles: async () => ['AGENTS.md'],
@@ -173,10 +194,20 @@ createRoot(document.getElementById('root')!).render(
                     preview: fakePreview(),
                     engine: fakeEngineHost(),
                     providerKeys,
-                    settings: firstLaunch ? memoryStore() : localStore('saya-playground:settings'),
+                    settings:
+                        firstLaunch || withoutFolder
+                            ? memoryStore({ restoreLastChat: false })
+                            : localStore('saya-playground:settings'),
                     banner: { label: 'Relaunch to update', onAction: () => undefined },
-                    metadata: firstLaunch ? memoryStore() : localStore('saya-playground:chats'),
-                    memory: firstLaunch ? memoryStore() : localStore('saya-playground:memory'),
+                    metadata:
+                        firstLaunch || withoutFolder
+                            ? memoryStore({ restoreLastChat: false })
+                            : localStore('saya-playground:chats'),
+                    memory: withoutFolder
+                        ? memoryStore({ recent: [FOLDER, SITE] })
+                        : firstLaunch
+                          ? memoryStore()
+                          : localStore('saya-playground:memory'),
                     ...browserAlerts(),
                 }}
             />

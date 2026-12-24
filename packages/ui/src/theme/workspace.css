@@ -194,6 +194,7 @@
 /* The start screen's folders, beside each other and wrapping in a narrow window. */
 .saya-start-folders {
     display: flex;
+    margin-top: var(--saya-space-md);
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--saya-space-sm);
