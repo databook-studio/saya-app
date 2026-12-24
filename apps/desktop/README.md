@@ -89,7 +89,8 @@ before that. The page has three commands of its own; it holds no plugin permissi
   shell makes it on the first message and records it in `chats.json`; the page can only hand back
   a path it was given. Where a git repository lies above (a home folder can be one) the folder
   gets a `.git` file pointing nowhere, so git stops there. A recorded folder that has gone is put
-  back empty, marked, so the chat can still be read. Deleting a chat with files asks first.
+  back empty, marked, so the chat can still be read. Deleting a chat with files asks first; the files stay while
+  another chat, archived or not, uses the folder, or when that cannot be checked.
 - The Windows uninstaller's box (off by default) removes the app's settings, drafts and web data.
   `src-tauri/windows/uninstall.nsh` removes each file by name instead of the whole folder, so chat
   worktrees under `worktrees` and chat files under `chats` stay, and it says where. A new file in the data folder has to be

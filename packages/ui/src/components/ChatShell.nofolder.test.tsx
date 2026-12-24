@@ -201,7 +201,9 @@ describe('ChatShell: a chat without a folder', () => {
         expect(meta.save).not.toHaveBeenCalled()
         remove.mockResolvedValueOnce('kept' as never)
         await del()
-        await waitFor(() => expect(meta.save).toHaveBeenCalledWith({ a: { archived: true } }))
+        await waitFor(() =>
+            expect(meta.save).toHaveBeenCalledWith({ a: { archived: true, deleted: true } })
+        )
         expect(screen.getByRole('status', { name: 'Files' })).toHaveTextContent(FOLDER)
     })
 

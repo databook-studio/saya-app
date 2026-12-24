@@ -5,6 +5,8 @@ export interface ChatMeta {
     title?: string
     pinned?: boolean
     archived?: boolean
+    /** Deleted here: it stays among the archived, but no longer holds its folder's files. */
+    deleted?: boolean
 }
 
 export type ChatMetaMap = Record<string, ChatMeta>
@@ -22,6 +24,7 @@ function cleanEntry(raw: unknown): ChatMeta | undefined {
         meta.title = raw['title'].trim().slice(0, MAX_TITLE)
     if (raw['pinned'] === true) meta.pinned = true
     if (raw['archived'] === true) meta.archived = true
+    if (raw['deleted'] === true) meta.deleted = true
     return Object.keys(meta).length > 0 ? meta : undefined
 }
 
@@ -55,7 +58,12 @@ export class ChatMetaStore extends PersistedStore<ChatMetaMap> {
     }
 
     setArchived(id: string, archived: boolean): void {
-        this.edit(id, { archived: archived || undefined })
+        // Bringing a chat back undoes a delete as well.
+        this.edit(id, { archived: archived || undefined, ...(!archived && { deleted: undefined }) })
+    }
+
+    setDeleted(id: string): void {
+        this.edit(id, { archived: true, deleted: true })
     }
 
     private edit(id: string, patch: Partial<ChatMeta>): void {

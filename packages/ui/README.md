@@ -119,7 +119,7 @@ another chat, and its updates keep landing in its own view. The sidebar marks ea
 (spinner), needs you (an approval waits; it stays pending until that chat is opened and answered),
 unread, failed or stopped (a turn ended while you were elsewhere). Names, pins and archive marks are
 the app's own (the engine has none): `host.metadata` keeps them. Delete closes a live chat in the
-engine and hides it from the list; it does not erase the engine's record.
+engine and moves it under Archived, marked as deleted; it does not erase the engine's record.
 
 ### Approvals
 

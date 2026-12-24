@@ -1,7 +1,7 @@
 import { isChatFolder } from '../utils/format'
 import { classifyEngineError, errorMessage } from './engine-status'
 import { StoreTurns } from './store-turns'
-import type { AcpClient } from '@saya/acp-client'
+import type { AcpClient, SessionSummary } from '@saya/acp-client'
 import { historyFeatures } from './features'
 import { DraftBook } from './draft-book'
 import { Outbox } from './outbox'
@@ -126,6 +126,11 @@ export class SayaStore extends StoreTurns {
             this.patch({ list: { status: 'error', message: errorMessage(error) } })
             this.noteFailure(error)
         }
+    }
+
+    /** The engine's recorded chats of one folder, asked afresh: the list holds only the newest. */
+    chatsIn(cwd: string): Promise<SessionSummary[]> {
+        return this.client.listSessions({ cwd })
     }
 
     /** Opens a session in the folder and makes it the active one. False when the engine refused. */

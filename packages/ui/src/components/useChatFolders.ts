@@ -48,11 +48,20 @@ export function useChatFolders(
             const listed = list.status === 'ready' ? list.items : []
             const cwd = sessions[id]?.cwd ?? listed.find(s => s.sessionId === id)?.cwd
             if (!chatFolders || !cwd || !isChatFolder(cwd)) return true
-            const shared = [...listed, ...Object.values(sessions)].some(
+            let recorded
+            try {
+                recorded = await store.chatsIn(cwd)
+            } catch {
+                // Who else uses the folder is unknown, so nothing in it is removed on a guess.
+                store.showNote(`The files are still in ${cwd}: other chats could not be checked.`)
+                return true
+            }
+            // Archived chats can be brought back, so they count; deleted ones do not.
+            const shared = [...recorded, ...Object.values(sessions)].some(
                 other =>
                     other.cwd === cwd &&
                     other.sessionId !== id &&
-                    !metaMap[other.sessionId]?.archived
+                    !metaMap[other.sessionId]?.deleted
             )
             if (shared) return true
             try {

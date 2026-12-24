@@ -163,7 +163,7 @@ export function useShellActions(
             onDelete: id =>
                 void releaseFiles(id).then(async go => {
                     if (!go || !(await store.closeSession(id))) return
-                    meta.setArchived(id, true)
+                    meta.setDeleted(id)
                     store.outbox.book.drop(id)
                 }),
             ...(host.exportText ? { onExport: (id: string) => void exportChat(id) } : {}),
