@@ -1,0 +1,117 @@
+/* A page: fixed header, scrolling body, fixed foot; content at most 40rem wide. */
+.saya-page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.saya-page-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xl);
+    width: 100%;
+    max-width: 40rem;
+}
+
+.saya-page-head {
+    flex: none;
+    padding: var(--saya-space-xl) 3.5rem var(--saya-space-lg) var(--saya-space-2xl);
+}
+
+.saya-page-head > .saya-page-column {
+    gap: var(--saya-space-xs);
+}
+
+.saya-page-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--saya-space-xs) var(--saya-space-2xl) var(--saya-space-2xl);
+}
+
+.saya-page-foot {
+    flex: none;
+    padding: var(--saya-space-md) var(--saya-space-2xl);
+    border-top: 1px solid var(--saya-border-subtle);
+}
+
+.saya-back {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    min-height: var(--saya-control-md);
+    margin-bottom: var(--saya-space-sm);
+    padding: 0 var(--saya-space-md) 0 var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: transparent;
+    color: var(--saya-text-primary);
+    font: var(--saya-type-label);
+    cursor: pointer;
+}
+
+.saya-back:hover {
+    background: var(--saya-bg-hover);
+}
+
+.saya-back-narrow {
+    display: none;
+}
+
+.saya-step-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+}
+
+.saya-step-next {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--saya-space-sm);
+    margin-left: auto;
+}
+
+.saya-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-lg);
+    margin: 0 0 var(--saya-space-md);
+    padding: 0;
+    color: var(--saya-text-secondary);
+    font: var(--saya-type-help);
+    list-style: none;
+}
+
+.saya-steps li {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}
+
+.saya-steps li[aria-current='step'] {
+    color: var(--saya-text-primary);
+    font-weight: 600;
+}
+
+.saya-step-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-pill);
+    font-size: 0.75rem;
+}
+
+.saya-steps li[aria-current='step'] .saya-step-mark {
+    border-color: var(--saya-primary);
+    background: var(--saya-primary);
+    color: var(--saya-on-primary);
+}

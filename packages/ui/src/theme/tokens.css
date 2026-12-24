@@ -14,6 +14,12 @@
     --saya-text-base: 0.875rem;
     --saya-text-prose: 0.9375rem;
 
+    /* The four text levels of Settings: page title, group heading, label and help. */
+    --saya-type-title: 600 1.25rem/1.3 var(--saya-font-sans);
+    --saya-type-heading: 600 0.9375rem/1.35 var(--saya-font-sans);
+    --saya-type-label: 500 0.875rem/1.4 var(--saya-font-sans);
+    --saya-type-help: 400 0.8125rem/1.45 var(--saya-font-sans);
+
     --saya-space-xs: 0.25rem;
     --saya-space-sm: 0.5rem;
     --saya-space-md: 0.75rem;

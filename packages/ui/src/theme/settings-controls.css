@@ -1,0 +1,203 @@
+/* Settings controls: groups and rows, the switch, the one select, buttons of the pages. */
+.saya-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+}
+
+.saya-settings-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    list-style: none;
+}
+
+.saya-settings-rows:empty {
+    display: none;
+}
+
+.saya-settings-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-sm) var(--saya-space-lg);
+    padding: var(--saya-space-md) var(--saya-space-lg);
+}
+
+.saya-settings-row + .saya-settings-row {
+    border-top: 1px solid var(--saya-border-subtle);
+}
+
+.saya-row-text,
+.saya-settings-row-main {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--saya-space-xs);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-row-control {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--saya-space-sm);
+    max-width: 100%;
+}
+
+.saya-settings-row-error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--saya-error);
+    font: var(--saya-type-help);
+}
+
+.saya-settings-row[data-danger] .saya-label {
+    color: var(--saya-error);
+}
+
+.saya-switch {
+    position: relative;
+    flex: none;
+    width: 2.25rem;
+    height: 1.375rem;
+    margin: 0;
+    appearance: none;
+    border: 1px solid var(--saya-text-secondary);
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-bg-primary);
+    cursor: pointer;
+    transition: background var(--saya-transition-fast);
+}
+
+.saya-switch::before {
+    content: '';
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-text-secondary);
+    transition: transform var(--saya-transition-fast);
+}
+
+.saya-switch:checked {
+    border-color: var(--saya-primary);
+    background: var(--saya-primary);
+}
+
+.saya-switch:checked::before {
+    background: var(--saya-on-primary);
+    transform: translateX(0.875rem);
+}
+
+.saya-switch:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.saya-picker {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+}
+
+.saya-picker > select {
+    min-width: 11rem;
+    max-width: 100%;
+    padding-right: var(--saya-space-2xl);
+    appearance: none;
+    cursor: pointer;
+}
+
+.saya-picker > svg {
+    position: absolute;
+    top: 50%;
+    right: var(--saya-space-sm);
+    color: var(--saya-text-secondary);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+/* Text boxes and choice lists of Settings and first run. */
+.saya-page .saya-input {
+    min-height: var(--saya-control-md);
+    padding: var(--saya-space-xs) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: var(--saya-type-help);
+}
+
+.saya-page .saya-picker > .saya-input {
+    padding-right: var(--saya-space-2xl);
+}
+
+.saya-page .saya-input:disabled {
+    color: var(--saya-text-secondary);
+    cursor: not-allowed;
+}
+
+.saya-page .saya-btn {
+    border-radius: var(--saya-radius-row);
+    font-weight: 500;
+}
+
+.saya-page .saya-btn[data-variant='danger-text'] {
+    background: transparent;
+    color: var(--saya-error);
+}
+
+.saya-page .saya-btn[data-variant='danger-text']:hover:not(:disabled) {
+    background: var(--saya-error-subtle);
+}
+
+.saya-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}
+
+/* A field on its own: label above, control, help below. */
+.saya-setup-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    min-width: 0;
+}
+
+.saya-setup-field > label,
+.saya-setup-field > legend {
+    color: var(--saya-text-primary);
+    font: var(--saya-type-label);
+}
+
+.saya-setup-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-sm);
+}
+
+.saya-setup-key .saya-input {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.saya-setup-check {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-md);
+    font: var(--saya-type-label);
+}
