@@ -26,11 +26,16 @@ export interface SayaAgentCapabilities {
     childSessions?: { maxChildren: number }
     jobs?: { maxOutputBytes: number; maxJobs: number; maxCommandChars: number }
     grants?: { maxGrants: number }
-    mcp?: { maxServers: number; maxErrorChars: number }
+    mcp?: {
+        maxServers: number
+        maxErrorChars: number
+        /** A host may add, change, test and remove servers. */
+        config?: { maxConfigured: number; testSeconds: number }
+    }
     /** Whether the user opted in to a bypass mode in chats (`allowBypassInEditors`). */
     bypass?: { allowed: boolean }
     /** First-run setup methods, usable before a session. `version` is 1 when the engine sent none. */
-    setup?: { version: number }
+    setup?: { version: number; webSearch?: { providers: ('searxng' | 'brave')[]; test: boolean } }
     /** Model profiles, per-phase roles and per-chat overrides. */
     phaseModels?: { version: number }
     /** Background workers (1) and the team surface: list, messages, send, control (2). */
@@ -147,11 +152,24 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
             maxServers: r.num(m, 'maxServers', `${at}.mcp`),
             maxErrorChars: r.num(m, 'maxErrorChars', `${at}.mcp`),
         }
+        if (isObj(m.config) && m.config.version === 1)
+            out.mcp.config = {
+                maxConfigured: r.num(m.config, 'maxConfigured', `${at}.mcp.config`),
+                testSeconds: r.num(m.config, 'testSeconds', `${at}.mcp.config`),
+            }
     }
     if (isObj(saya.bypass)) out.bypass = { allowed: saya.bypass.allowed === true }
     if (isObj(saya.setup)) {
         const version = saya.setup.version
         out.setup = { version: typeof version === 'number' && version >= 1 ? version : 1 }
+        const search = saya.setup.webSearch
+        if (isObj(search) && Array.isArray(search.providers))
+            out.setup.webSearch = {
+                providers: search.providers.filter(
+                    (p): p is 'searxng' | 'brave' => p === 'searxng' || p === 'brave'
+                ),
+                test: search.test === true,
+            }
     }
     if (isObj(saya.phaseModels)) {
         const version = saya.phaseModels.version

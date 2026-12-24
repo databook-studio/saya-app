@@ -62,6 +62,8 @@ export type {
 export { FORK_METHOD, REWIND_METHOD, parseForkResult, parseRewindResult } from './rewind'
 export type { ForkResult, RewindRequest, RewindResult, RewindScope } from './rewind'
 export { SayaSetup } from './setup'
+export { SayaMcp } from './mcp'
+export type * from './mcp-types'
 export type {
     CheckCode,
     CloudField,
