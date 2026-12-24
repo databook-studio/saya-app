@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { machineWords, systemOf, type System } from '../utils/platform'
+import { Group, StatusText, SwitchRow } from './kit'
+import { shortcutLabel, useRecorder } from './shortcut-recorder'
+
+export { shortcutLabel }
 
 export interface ReachStatus {
     /** False where the system gives apps no global shortcut (Linux under Wayland). */
@@ -19,68 +23,23 @@ export interface ReachHost {
     setOpenAtLogin(enabled: boolean): Promise<ReachStatus>
 }
 
-const MODIFIER_NAMES: Record<string, Partial<Record<System, string>> & { mac: string }> = {
-    Control: { mac: '⌃', windows: 'Ctrl', linux: 'Ctrl' },
-    Alt: { mac: '⌥', windows: 'Alt', linux: 'Alt' },
-    Shift: { mac: '⇧', windows: 'Shift', linux: 'Shift' },
-    Super: { mac: '⌘', windows: 'Win', linux: 'Super' },
-}
-
-const ARROWS: Record<string, string> = {
-    ArrowUp: '↑',
-    ArrowDown: '↓',
-    ArrowLeft: '←',
-    ArrowRight: '→',
-}
-
-/** A shortcut in the host's spelling (`Control+Alt+KeyJ`), as this system writes it. */
-export function shortcutLabel(shortcut: string, system: System = systemOf()): string {
-    const parts = shortcut.split('+').map(part => {
-        const held = MODIFIER_NAMES[part]
-        if (held) return held[system] ?? part
-        if (ARROWS[part]) return system === 'mac' ? ARROWS[part] : part.replace('Arrow', '')
-        return part.replace(/^(Key|Digit)(?=.$)/, '')
-    })
-    return parts.join(system === 'mac' ? '' : '+')
-}
-
-/** The combination a key press stands for, or null while only modifiers are held. */
-function combination(event: KeyboardEvent): string | null {
-    if (/^(Control|Alt|Shift|Meta|OS)/.test(event.code) || event.code === '') return null
-    const held = [
-        event.ctrlKey && 'Control',
-        event.altKey && 'Alt',
-        event.shiftKey && 'Shift',
-        event.metaKey && 'Super',
-    ].filter(Boolean)
-    return [...held, event.code].join('+')
-}
-
 const messageOf = (error: unknown) =>
     typeof error === 'object' && error && 'message' in error
         ? String(error.message)
         : 'That did not work.'
 
-/** Catches the next combination before anything else on the page hears it. */
-function useRecorder(recording: boolean, done: (shortcut: string | null) => void) {
-    useEffect(() => {
-        if (!recording) return
-        const onKey = (event: KeyboardEvent) => {
-            // Tab still moves between the buttons.
-            if (event.code === 'Tab') return
-            const onButton = event.target instanceof HTMLButtonElement
-            if (onButton && (event.code === 'Enter' || event.code === 'Space')) {
-                if (!event.ctrlKey && !event.altKey && !event.metaKey) return
-            }
-            event.preventDefault()
-            event.stopImmediatePropagation()
-            if (event.code === 'Escape' || event.key === 'Escape') return done(null)
-            const next = combination(event)
-            if (next) done(next)
-        }
-        window.addEventListener('keydown', onKey, true)
-        return () => window.removeEventListener('keydown', onKey, true)
-    }, [recording, done])
+/** What has to be held, as this system names it. */
+const HOLD: Record<System, string> = {
+    mac: '⌘, ⌥ or ⌃',
+    windows: 'Ctrl, Alt or Win',
+    linux: 'Ctrl, Alt or Super',
+}
+
+/** Where the system keeps its own switch for what starts at login. */
+const LOGIN_PLACE: Record<System, string> = {
+    mac: 'System Settings, General, Login Items',
+    windows: 'Settings, Apps, Startup',
+    linux: 'your desktop’s list of startup applications',
 }
 
 export function ReachSettings({ host }: { host: ReachHost }) {
@@ -134,97 +93,110 @@ export function ReachSettings({ host }: { host: ReachHost }) {
     if (!status) return null
     const { shortcut, shortcutAvailable, login } = status
     const words = machineWords()
+    const system = systemOf()
+    const broken = shortcut !== null && shortcutAvailable && !status.shortcutWorking
+
+    const shortcutDetail = recording ? (
+        <div className="saya-recorder">
+            <p className="saya-help" role="status">
+                {`Press the new shortcut: hold ${HOLD[system]} and press another key. Escape cancels.`}
+            </p>
+            <div className="saya-recorder-actions">
+                <button
+                    type="button"
+                    className="saya-btn"
+                    ref={suggestion}
+                    onClick={() => choose(status.suggested)}
+                >
+                    {`Use ${shortcutLabel(status.suggested)}`}
+                </button>
+                <button
+                    type="button"
+                    className="saya-btn"
+                    data-variant="ghost"
+                    onClick={() => recorded(null)}
+                >
+                    Cancel
+                </button>
+            </div>
+        </div>
+    ) : (
+        shortcut !== null &&
+        shortcutAvailable && (
+            <div className="saya-recorder-actions">
+                <kbd className="saya-key">{shortcutLabel(shortcut)}</kbd>
+                <button
+                    type="button"
+                    className="saya-btn"
+                    onClick={() => {
+                        setError(undefined)
+                        setRecording(true)
+                    }}
+                >
+                    Change shortcut
+                </button>
+            </div>
+        )
+    )
+
     return (
-        <>
-            <div className="saya-field">
-                <label className="saya-field-main">
-                    <span className="saya-field-label">Open from anywhere</span>
-                    <input
-                        type="checkbox"
-                        role="switch"
-                        checked={shortcut !== null}
-                        disabled={!shortcutAvailable}
-                        onChange={event => {
-                            setError(undefined)
-                            if (event.target.checked) setRecording(true)
-                            else {
-                                setRecording(false)
-                                if (shortcut !== null) change(host.setShortcut(null))
-                            }
-                        }}
-                    />
-                </label>
-                <p className="saya-field-hint">
-                    {shortcutAvailable
+        <Group title="Opening SAYA">
+            <SwitchRow
+                label="Open from anywhere"
+                help={
+                    shortcutAvailable
                         ? 'A keyboard shortcut that brings SAYA up from any app, and hides it again.'
-                        : 'Not available on this system: under Wayland an app cannot have a shortcut that works everywhere.'}
-                </p>
-                {recording ? (
-                    <p className="saya-field-hint" role="status">
-                        Press the keys you want, or Escape to cancel.{' '}
-                        <button
-                            type="button"
-                            className="saya-btn"
-                            ref={suggestion}
-                            onClick={() => choose(status.suggested)}
-                        >
-                            {`Use ${shortcutLabel(status.suggested)}`}
-                        </button>{' '}
-                        <button type="button" className="saya-btn" onClick={() => recorded(null)}>
-                            Cancel
-                        </button>
-                    </p>
-                ) : (
-                    shortcut !== null &&
-                    shortcutAvailable && (
-                        <p className="saya-field-hint">
-                            <kbd>{shortcutLabel(shortcut)}</kbd>{' '}
-                            <button
-                                type="button"
-                                className="saya-btn"
-                                onClick={() => {
-                                    setError(undefined)
-                                    setRecording(true)
-                                }}
-                            >
-                                Change shortcut
-                            </button>
+                        : 'Not available on this system: under Wayland an app cannot have a shortcut that works everywhere.'
+                }
+                checked={shortcut !== null}
+                disabled={!shortcutAvailable}
+                onChange={on => {
+                    setError(undefined)
+                    if (on) return setRecording(true)
+                    setRecording(false)
+                    if (shortcut !== null) change(host.setShortcut(null))
+                }}
+                extra={
+                    <>
+                        {shortcutDetail}
+                        {broken && (
+                            <p role="alert">
+                                <StatusText tone="warning">
+                                    This shortcut is not working: something else has it. Choose
+                                    another.
+                                </StatusText>
+                            </p>
+                        )}
+                        {error && (
+                            <p role="alert">
+                                <StatusText tone="error">{error}</StatusText>
+                            </p>
+                        )}
+                    </>
+                }
+            />
+            <SwitchRow
+                label="Open at login"
+                help={
+                    login === null
+                        ? system === 'mac'
+                            ? 'Not available for this copy. Move SAYA to your Applications folder to use it.'
+                            : 'Not available for this copy of SAYA.'
+                        : `Start SAYA when you log in. It starts without a window if it is shown in the ${words.tray}.`
+                }
+                checked={login === 'on'}
+                disabled={login === null}
+                onChange={on => change(host.setOpenAtLogin(on))}
+                extra={
+                    login === 'blocked' && (
+                        <p>
+                            <StatusText tone="warning">
+                                {`Turned off in your system settings. Turn it on in ${LOGIN_PLACE[system]}.`}
+                            </StatusText>
                         </p>
                     )
-                )}
-                {shortcut !== null && shortcutAvailable && !status.shortcutWorking && (
-                    <p className="saya-field-hint" role="alert">
-                        This shortcut is not working: something else has it. Choose another.
-                    </p>
-                )}
-                {error && (
-                    <p className="saya-field-hint" role="alert">
-                        {error}
-                    </p>
-                )}
-            </div>
-            <div className="saya-field">
-                <label className="saya-field-main">
-                    <span className="saya-field-label">Open at login</span>
-                    <input
-                        type="checkbox"
-                        role="switch"
-                        checked={login === 'on'}
-                        disabled={login === null}
-                        onChange={event => change(host.setOpenAtLogin(event.target.checked))}
-                    />
-                </label>
-                <p className="saya-field-hint">
-                    {login === null
-                        ? 'Move SAYA to your Applications folder to use this.'
-                        : `Start SAYA when you log in. It starts without a window if it is shown in the ${words.tray}.`}
-                </p>
-                {login === 'blocked' && (
-                    <p className="saya-field-hint">
-                        Turned off in your system settings. Turn it on there.
-                    </p>
-                )}
-            </div>
-        </>
+                }
+            />
+        </Group>
     )
 }

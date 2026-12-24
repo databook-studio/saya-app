@@ -16,7 +16,7 @@ import {
     fakeTerminal,
 } from '../src/dev/fake-workspace'
 import { ScriptedAgent } from '../src/dev/scripted-agent'
-import { browserAlerts, fakeEngineHost, localStore, memoryStore } from './host'
+import { browserAlerts, fakeEngineHost, fakeReachHost, localStore, memoryStore } from './host'
 
 // The scripted engine lives on the agent end of an in-memory transport: no process, no keys.
 const pair = createMemoryPair()
@@ -201,6 +201,8 @@ if (demo === 'answer') {
                         terminal,
                         preview: fakePreview(),
                         engine: fakeEngineHost(),
+                        // `?reach=blocked` and `?reach=none` show the two ways it can be unusable.
+                        reach: fakeReachHost(params.get('reach')),
                         providerKeys,
                         settings:
                             firstLaunch || withoutFolder

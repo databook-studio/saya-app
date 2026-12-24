@@ -155,4 +155,21 @@ describe('open from anywhere and open at login', () => {
         render(<ReachSettings host={host({ login: null }).fake} />)
         expect(await loginSwitch()).toBeDisabled()
     })
+
+    it('groups the two under one heading and says what to press', async () => {
+        render(<ReachSettings host={host().fake} />)
+        expect(await screen.findByRole('heading', { name: 'Opening SAYA' })).toBeInTheDocument()
+        await userEvent.click(await shortcutSwitch())
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'Press the new shortcut: hold Ctrl, Alt or Win and press another key. Escape cancels.'
+        )
+    })
+
+    it('says where a login entry was switched off, and why there is none', async () => {
+        const view = render(<ReachSettings host={host({ login: 'blocked' }).fake} />)
+        expect(await screen.findByText(/Settings, Apps, Startup/)).toBeInTheDocument()
+        view.unmount()
+        render(<ReachSettings host={host({ login: null }).fake} />)
+        expect(await screen.findByText(/Not available for this copy/)).toBeInTheDocument()
+    })
 })
