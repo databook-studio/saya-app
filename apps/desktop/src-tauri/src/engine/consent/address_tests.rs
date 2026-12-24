@@ -315,3 +315,23 @@ fn what_a_provider_is_outlasts_a_restarted_engine() {
         "params": with("ollama", None, Some("http://127.0.0.1:11434"))});
     quiet(gate.check(2, &line.to_string()).unwrap());
 }
+
+#[test]
+fn the_saved_address_in_full_is_matched_to_the_port_and_scheme() {
+    let gate = gate();
+    hear(
+        &gate,
+        json!(91),
+        json!({"endpointHost": "gateway.example", "baseUrl": "http://gateway.example:4000/v1",
+        "keySource": "keyring", "keyName": "openai"}),
+    );
+    let to = |address| check(&gate, with("openai", Some("openai"), Some(address)));
+    quiet(to("http://gateway.example:4000/v1"));
+    for other in [
+        "http://gateway.example:4001/v1",
+        "https://gateway.example/v1",
+    ] {
+        let question = asked(to(other));
+        gate.answer(question, false).unwrap_err();
+    }
+}

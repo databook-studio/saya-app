@@ -308,3 +308,18 @@ fn where_a_program_was_found_is_the_engines_to_say() {
     let (_, text) = super::words::question(&[&server], &[]);
     assert!(text.contains("Found at: used as written"), "{text}");
 }
+
+#[test]
+fn a_reminder_is_answered_while_a_question_is_open_even_on_the_same_id() {
+    let gate = Gate::default();
+    planned(&gate, "plan-1", json!([program()]));
+    let question = asked(&gate, &apply("plan-1"));
+    // The engine asks the app, and its ids are its own: this one is the waiting apply's.
+    let asks = json!({"jsonrpc": "2.0", "id": 7, "method": "_saya/reminder",
+        "params": {"sessionId": "s", "action": "set", "inSeconds": 60, "text": "\"planId\""}});
+    gate.observe(1, &asks.to_string());
+    let answers = json!({"jsonrpc": "2.0", "id": 7, "result": {"cancelled": false}}).to_string();
+    let sent: Value = serde_json::from_str(&sent(&gate, &answers)).unwrap();
+    assert_eq!(sent, serde_json::from_str::<Value>(&answers).unwrap());
+    assert!(gate.answer(question, true).is_ok());
+}

@@ -100,7 +100,7 @@ struct Provider {
 pub(super) struct Facts {
     providers: HashMap<String, Provider>,
     saved: HashSet<(Key, String)>,
-    /// From `status`, which states a saved address as its host alone.
+    /// From the `status` of an engine that states a saved address as its host alone.
     hosts: HashSet<(Key, String)>,
 }
 
@@ -131,15 +131,19 @@ impl Facts {
                 self.saved.insert((key, origin(url).text));
             }
         }
-        if let (Some(host), Some(name)) =
-            (result["endpointHost"].as_str(), result["keyName"].as_str())
-        {
+        // `status`: the key in use, and where. The full address when the engine states it,
+        // else (an older engine) only its host name.
+        if let Some(name) = result["keyName"].as_str() {
             let key = match result["keySource"].as_str() {
                 Some("keyring") => Key::Stored(name.into()),
                 Some("env") => Key::Variable(name.into()),
                 _ => return,
             };
-            self.hosts.insert((key, host.to_ascii_lowercase()));
+            if let Some(url) = result["baseUrl"].as_str() {
+                self.saved.insert((key, origin(url).text));
+            } else if let Some(host) = result["endpointHost"].as_str() {
+                self.hosts.insert((key, host.to_ascii_lowercase()));
+            }
         }
     }
 }
