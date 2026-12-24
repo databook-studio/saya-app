@@ -59,6 +59,20 @@ shutting down are not asked about. On macOS and Linux "running" means a program 
 terminal, so a job put in the background with `&` is not counted; on Windows it means the shell
 has a child process.
 
+## Open from anywhere and at login
+
+Both are off until the user turns them on (Settings > General), and `reach` registers nothing
+before that. The page has three commands of its own; it holds no plugin permission.
+
+- The shortcut shows and focuses the window, and hides it when SAYA is in front (minimises it on
+  Windows and Linux when there is no tray icon). It needs a modifier besides Shift. A refused one
+  leaves the old one in place. Linux under Wayland has no system-wide shortcuts, and says so.
+- The login entry is a launch agent (macOS), a `Run` value (Windows) or an autostart desktop
+  entry (Linux), each written by `reach::login` with the path quoted or escaped. The switch shows
+  what the system says, including "turned off in the system's settings". It starts the app with
+  `--at-login`: hidden when the tray icon is shown, otherwise a window that does not ask for
+  focus. The Windows uninstaller removes the value; on macOS and Linux, turn it off first.
+
 ## Windows and Linux
 
 - Every child process is started through `os::command` (no console window on Windows) and every

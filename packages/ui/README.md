@@ -51,6 +51,7 @@ that omits it simply gets no such row or button.
 | `terminal?`                        | `TerminalHost`: `open`, `write`, `resize`, `close`, `onData`, `onExit`. Absent: no Terminal pane.                          |
 | `preview?`                         | `PreviewHost`: a page of a local dev server over the Preview pane (below). Absent: no Preview pane.                        |
 | `settings?`                        | `{ load(), save(all) }` for the user's settings (theme, notifications, defaults). Absent: kept in memory only.             |
+| `reach?`                           | `ReachHost`: the system-wide shortcut and "Open at login", for Settings > General. Absent: neither row.                    |
 | `engine?`                          | `EngineHost`: `info()`, `diagnostics()`, `restart()`, for Settings > Engine. Absent: the page has no such rows.            |
 | `banner?`                          | `{ label, onAction() }`: a line at the foot of the sidebar, such as "Relaunch to update".                                  |
 | `requestWorkspace?(folder)`        | Asks the host to grant the panes a folder a chat opens in; false: panes show "not an open workspace".                      |
@@ -92,7 +93,7 @@ open, or the panel is hidden, the pane asks the host to hide the page (a native 
 the DOM). `native: false` (the playground's `fakePreview()`) shows a placeholder instead.
 
 Settings (⌘, or More > Settings) is a dialog with General (theme, text size, notifications, reopen
-the last chat, and "Check pull requests on GitHub", off at first: the header's pull request chip
+the last chat, "Open from anywhere" and "Open at login" where the host has them, and "Check pull requests on GitHub", off at first: the header's pull request chip
 asks GitHub only when it is on), Chats (the mode and model new chats start with, from what the engine reports; a mode that
 would skip approvals is never listed and is dropped from saved settings), Shortcuts (read-only, from
 the tables the keys are handled from), Instructions (your standing instructions, the size left, Save; a file changed elsewhere is said and nothing is overwritten unasked; only when the engine offers it), Memory (the lines in `MEMORY.md`, Everywhere and This project, with add, forget after asking, its path, and the on/off switch when the engine reports one; a choice saved during a chat reads "Remembered: …" there with Forget) and Engine (version and protocol from `initialize`, the binary,
