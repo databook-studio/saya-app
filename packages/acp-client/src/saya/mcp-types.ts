@@ -27,6 +27,10 @@ export type McpStatement = {
           args: string[]
           folder: string
           foundAt?: string
+          /** `false`: the program is not there. Absent: an engine that does not say. */
+          found?: boolean
+          /** A folder put first on the server's `PATH`. */
+          pathAdds?: string
           alsoPassed: string[]
           env: McpKeyRow[]
       }

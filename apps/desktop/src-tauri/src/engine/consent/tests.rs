@@ -323,3 +323,29 @@ fn a_reminder_is_answered_while_a_question_is_open_even_on_the_same_id() {
     assert_eq!(sent, serde_json::from_str::<Value>(&answers).unwrap());
     assert!(gate.answer(question, true).is_ok());
 }
+
+#[test]
+fn the_question_says_which_file_runs_and_what_is_put_on_the_path() {
+    let gate = Gate::default();
+    let mut server = program();
+    server["foundAt"] = json!("/opt/tools/bin/npx");
+    server["found"] = json!(true);
+    server["pathAdds"] = json!("/opt/tools/bin");
+    planned(&gate, "plan-1", json!([server]));
+    let text = asked(&gate, &apply("plan-1")).text;
+    for line in [
+        "Found at: /opt/tools/bin/npx\n",
+        "Also put first on PATH: /opt/tools/bin\n",
+    ] {
+        assert!(text.contains(line), "{line}: {text}");
+    }
+    let gone = Gate::default();
+    let mut server = program();
+    server["found"] = json!(false);
+    planned(&gone, "plan-2", json!([server]));
+    let text = asked(&gone, &apply("plan-2")).text;
+    assert!(
+        text.contains("Found at: not found on this computer\n"),
+        "{text}"
+    );
+}

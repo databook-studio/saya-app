@@ -53,8 +53,19 @@ export function StatementView({ statement: s }: { statement: McpStatement }) {
                             <code>{s.command}</code>
                         </Fact>
                         <Fact label="Found at">
-                            {s.foundAt ? <code>{s.foundAt}</code> : 'Used as written'}
+                            {s.found === false ? (
+                                'Not found on this computer'
+                            ) : s.foundAt ? (
+                                <code>{s.foundAt}</code>
+                            ) : (
+                                'Used as written'
+                            )}
                         </Fact>
+                        {s.pathAdds && (
+                            <Fact label="Put first on PATH">
+                                <code>{s.pathAdds}</code>
+                            </Fact>
+                        )}
                         <Fact label="Arguments">
                             <Lines lines={s.args} />
                         </Fact>

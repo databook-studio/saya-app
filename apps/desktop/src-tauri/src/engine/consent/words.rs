@@ -70,8 +70,13 @@ fn one(out: &mut String, server: &Value) {
     }
     out.push_str(&format!("Program: {}\n", text(&server["command"])));
     match server["foundAt"].as_str() {
+        _ if server["found"] == false => out.push_str("Found at: not found on this computer\n"),
         Some(_) => out.push_str(&format!("Found at: {}\n", text(&server["foundAt"]))),
         None => out.push_str("Found at: used as written\n"),
+    }
+    if server["pathAdds"].is_string() {
+        let adds = text(&server["pathAdds"]);
+        out.push_str(&format!("Also put first on PATH: {adds}\n"));
     }
     let args = server["args"].as_array().cloned().unwrap_or_default();
     for (i, arg) in args.iter().take(MAX_ARGS).enumerate() {

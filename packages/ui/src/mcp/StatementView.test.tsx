@@ -24,4 +24,14 @@ describe('StatementView', () => {
         )
         expect(screen.getByText('/usr/bin/npx')).toBeInTheDocument()
     })
+
+    it('shows the folder put first on PATH, and says when the program is not there', () => {
+        const found = { ...program('/opt/bin/npx'), foundAt: '/opt/bin/npx', pathAdds: '/opt/bin' }
+        const view = render(<StatementView statement={found} />)
+        expect(screen.getByText('Put first on PATH')).toBeInTheDocument()
+        expect(screen.getByText('/opt/bin')).toBeInTheDocument()
+        view.rerender(<StatementView statement={{ ...program('nope'), found: false } as never} />)
+        expect(screen.getByText('Not found on this computer')).toBeInTheDocument()
+        expect(screen.queryByText('Put first on PATH')).toBeNull()
+    })
 })

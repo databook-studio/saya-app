@@ -61,6 +61,9 @@ export function parseStatement(r: Reader, item: unknown, at: string): McpStateme
     }
     const found = r.optStr(o, 'foundAt', at)
     if (found !== undefined) program.foundAt = found
+    if (typeof o.found === 'boolean') program.found = o.found
+    const adds = r.optStr(o, 'pathAdds', at)
+    if (adds !== undefined) program.pathAdds = adds
     return program
 }
 
