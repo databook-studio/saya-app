@@ -2,6 +2,7 @@ import { memo, useMemo, type ComponentProps } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { CodeBlock } from './CodeBlock'
+import { TableBlock } from './TableBlock'
 
 /** Only https links are ever offered; everything else (javascript:, file:, data:) is dropped. */
 export function safeHttpsUrl(url: string): string | null {
@@ -31,7 +32,7 @@ export const Markdown = memo(function Markdown({ text, onOpenLink }: Props) {
             ),
             img: Image,
             pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-            table: Table,
+            table: TableBlock,
         }),
         [onOpenLink]
     )
@@ -58,14 +59,6 @@ function Image({ alt, src }: ComponentProps<'img'>) {
             Image{alt ? `: ${alt}` : ''}
             {typeof src === 'string' && src ? ` (${src})` : ''}
         </span>
-    )
-}
-
-function Table({ children }: ComponentProps<'table'>) {
-    return (
-        <div className="saya-md-table">
-            <table>{children}</table>
-        </div>
     )
 }
 

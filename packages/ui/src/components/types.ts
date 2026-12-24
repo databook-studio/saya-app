@@ -70,6 +70,8 @@ export interface ChatHost {
      * from the page. Resolves false when they cancel. Absent: no export items.
      */
     exportText?(suggestedName: string, text: string): Promise<boolean>
+    /** The same for a table, as a CSV file. Absent: tables have no save button. */
+    exportCsv?(suggestedName: string, text: string): Promise<boolean>
     /**
      * Holds or releases a power assertion that stops the Mac sleeping on its own. The shell calls
      * it only while a chat runs. Absent: no such setting.

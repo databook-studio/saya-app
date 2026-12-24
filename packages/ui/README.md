@@ -59,6 +59,7 @@ that omits it simply gets no such row or button.
 | `metadata?`                        | `{ load(), save(all) }` for the app's own per-chat names, pins and archive marks. Absent: kept in memory only.             |
 | `drafts?`                          | `{ load(), save(all) }` for unsent message text by chat (text only, bounded). Absent: drafts last until the window closes. |
 | `memory?`                          | `{ load(), save(all) }` for recent folders (max 10) and the chat last in view. Absent: nothing is restored.                |
+| `exportText?`, `exportCsv?`        | Save text as Markdown, or a table as CSV, where the user picks in a native dialog. Absent: no such buttons.                |
 | `notify?(note)`                    | A native notification for a chat out of view: its name and folder, never message text.                                     |
 | `setBadge?(count)`                 | The number of chats that need the user (an approval waits, or a turn ended unseen).                                        |
 | `onNotificationOpen?(h)`           | The host calls `h(sessionId)` when the user opens a notification; returns the unsubscribe.                                 |

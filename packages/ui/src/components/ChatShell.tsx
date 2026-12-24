@@ -130,6 +130,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
         <ShellProviders
             root={root}
             scale={text.scale}
+            saveTable={host.exportCsv}
             settings={local.settings}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined

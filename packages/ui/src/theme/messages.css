@@ -213,6 +213,16 @@
     overflow-x: auto;
 }
 
+.saya-md-table-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    margin-top: calc(var(--saya-space-sm) * -1);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
 .saya-md-table table {
     width: 100%;
     border-collapse: collapse;

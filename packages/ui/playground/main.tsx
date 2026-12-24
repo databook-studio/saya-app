@@ -179,6 +179,7 @@ createRoot(document.getElementById('root')!).render(
                 initialPane={initialPane as PaneId | 'launcher' | undefined}
                 host={{
                     openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
+                    exportCsv: async () => true,
                     pickWorkspace: async () => '/work/other',
                     ...(withoutFolder ? { chatFolders: chats } : {}),
                     revealPath: () => undefined,

@@ -104,7 +104,7 @@ The capability names the `main` webview (`webviews: ["main"]`, never `windows`, 
 URL). It holds: `allow-app-commands` (every command in `permissions/app.toml`),
 `core:event:allow-listen`, `core:event:allow-unlisten`, the notification permission check and
 request (the shell itself shows each notification, with the chat id attached, so a click opens that
-chat) and `opener:allow-open-url` limited to `https://`. Saving an export, keeping the Mac awake
+chat) and `opener:allow-open-url` limited to `https://`. Saving an export or a table, keeping the Mac awake
 and sorting dropped files are Rust commands: the save place comes only from a native dialog, the
 keep-awake helper and its arguments are fixed, and a drop never grants a folder. A file dropped
 from outside the chat's folder is read (first 64 KiB, at most 8 files) only when the Rust side saw

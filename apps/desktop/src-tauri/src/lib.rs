@@ -120,6 +120,7 @@ pub fn run() {
             appdata::commands::app_store_save,
             appdata::commands::app_set_badge,
             appdata::export::export_markdown,
+            appdata::export::export_csv,
             notify::commands::notify_chat,
             power::commands::keep_awake,
             tray::commands::tray_set_state,
