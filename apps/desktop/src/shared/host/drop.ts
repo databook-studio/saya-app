@@ -41,5 +41,5 @@ export const onFilesDropped: NonNullable<ChatHost['onFilesDropped']> = handler =
 }
 
 /** Which dropped paths lie inside the chat's folder: the shell canonicalises and confines each. */
-export const resolveDropped: NonNullable<ChatHost['resolveDropped']> = (cwd, paths) =>
-    invoke('drop_resolve', { cwd, paths })
+export const resolveDropped: NonNullable<ChatHost['resolveDropped']> = (cwd, paths, documents) =>
+    invoke('drop_resolve', { cwd, paths, ...(documents ? { documents } : {}) })

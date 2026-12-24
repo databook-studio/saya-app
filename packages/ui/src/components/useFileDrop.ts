@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { hostError } from '../state/worktrees'
+import type { ReadFile } from '../composer/useAttachments'
 import type { ChatHost } from './types'
 
 const skippedNotice = (count: number) =>
@@ -19,8 +20,10 @@ export function useFileDrop(args: {
     host: ChatHost | undefined
     area: RefObject<HTMLElement | null>
     cwd: string
+    /** Set when PDFs can be attached: the largest one. */
+    documents?: number | undefined
     onMention: (path: string) => void
-    onFiles: (files: { name: string; size: number; head: number[] }[]) => void
+    onFiles: (files: ReadFile[]) => void
     onNotice: (message: string) => void
 }): void {
     const { host, area, cwd } = args
@@ -36,7 +39,9 @@ export function useFileDrop(args: {
             const box = area.current?.getBoundingClientRect()
             if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return
             const { onMention, onFiles, onNotice } = latest.current
-            void resolve(cwd, paths).then(
+            const { documents } = latest.current
+            const asked = documents ? resolve(cwd, paths, documents) : resolve(cwd, paths)
+            void asked.then(
                 ({ inside, outside, files }) => {
                     inside.forEach(onMention)
                     if (files?.length) onFiles(files)

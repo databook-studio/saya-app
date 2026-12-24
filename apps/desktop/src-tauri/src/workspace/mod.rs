@@ -8,6 +8,7 @@ mod bypass_more_tests;
 mod bypass_tests;
 pub mod commands;
 pub mod dropped;
+mod dropped_pdf;
 mod files;
 #[cfg(all(test, unix))]
 mod gate_tests;

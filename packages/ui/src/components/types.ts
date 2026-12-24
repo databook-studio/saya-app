@@ -1,3 +1,4 @@
+import type { ReadFile } from '../composer/useAttachments'
 import type { SavedPrompts } from '../prompts/store'
 import type { UpdatesHost } from '../updates/types'
 import type { SavedDrafts } from '../state/draft-book'
@@ -99,12 +100,10 @@ export interface ChatHost {
      */
     resolveDropped?(
         cwd: string,
-        paths: string[]
-    ): Promise<{
-        inside: string[]
-        outside: number
-        files?: { name: string; size: number; head: number[] }[]
-    }>
+        paths: string[],
+        /** The largest PDF that can be attached: one is then returned whole, as `data`. */
+        documents?: number
+    ): Promise<{ inside: string[]; outside: number; files?: ReadFile[] }>
     /** Sets the app's badge to the number of chats that need the user. */
     setBadge?(count: number): void
     /** The user opened a notification; returns the unsubscribe. */

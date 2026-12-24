@@ -90,6 +90,7 @@ export function ComposerArea({
         area: wrap,
         // Before its first message a chat without a folder has none to drop into yet.
         cwd: cwd || state.chatsRoot || '',
+        documents: state.features.documents?.maxBytes,
         onMention: flow.addMention,
         onFiles: attachments.addRead,
         onNotice: attachments.refuse,

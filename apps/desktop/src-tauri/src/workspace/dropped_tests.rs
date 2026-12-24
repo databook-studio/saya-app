@@ -3,7 +3,7 @@ use std::fs;
 
 /// A drop nothing was claimed from: paths only.
 fn plain(root: &Path, paths: &[String]) -> Dropped {
-    classify(Some(root), paths, &HashSet::new())
+    classify(Some(root), paths, &HashSet::new(), None)
 }
 
 #[test]
@@ -20,13 +20,14 @@ fn reads_outside_files_only_when_the_window_saw_them_dropped_and_once() {
     seen.record(&[memo.clone(), dir.path().to_path_buf()]);
     // A page that names a path the user did not drop gets nothing of it.
     let asked = [s(&memo), s(&secret), s(dir.path())];
-    let got = classify(Some(&root), &asked, &seen.claim(&asked));
+    let got = classify(Some(&root), &asked, &seen.claim(&asked), None);
     assert_eq!(
         got.files,
         [DroppedFile {
             name: "memo.txt".into(),
             size: 5,
-            head: b"hello".to_vec()
+            head: b"hello".to_vec(),
+            data: None
         }]
     );
     assert_eq!(got.outside, 2);
@@ -45,15 +46,15 @@ fn a_chat_with_no_folder_yet_has_nothing_inside() {
     seen.record(std::slice::from_ref(&file));
     let asked = [s(&file), s(&other)];
     // Another chat's file is sent with the message, like any file from elsewhere.
-    let got = sort(&chats, Some(&chats), &asked, &seen.claim(&asked));
+    let got = sort(&chats, Some(&chats), &asked, &seen.claim(&asked), None);
     assert!(got.inside.is_empty(), "{:?}", got.inside);
     assert_eq!(got.files[0].head, b"a,b");
     assert_eq!(got.outside, 1);
     // One the window did not see dropped is still not read.
-    let got = sort(&chats, Some(&chats), &asked, &HashSet::new());
+    let got = sort(&chats, Some(&chats), &asked, &HashSet::new(), None);
     assert_eq!((got.files.len(), got.outside), (0, 2));
     // A chat that has its folder keeps mentioning what is in it.
-    let got = sort(&other, Some(&chats), &[s(&file)], &HashSet::new());
+    let got = sort(&other, Some(&chats), &[s(&file)], &HashSet::new(), None);
     assert_eq!(got.inside, ["report.csv"]);
 }
 
@@ -66,7 +67,7 @@ fn a_dropped_file_with_spaces_is_read_and_only_its_start() {
     let seen = Seen::default();
     seen.record(std::slice::from_ref(&file));
     let asked = [s(&file)];
-    let got = classify(Some(&root), &asked, &seen.claim(&asked));
+    let got = classify(Some(&root), &asked, &seen.claim(&asked), None);
     assert!(got.inside.is_empty());
     assert_eq!(got.files[0].size, 100_000);
     assert_eq!(got.files[0].head.len() as u64, MAX_HEAD_BYTES);

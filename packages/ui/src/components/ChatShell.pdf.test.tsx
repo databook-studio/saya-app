@@ -141,6 +141,27 @@ describe('ChatShell: PDFs', () => {
         expect(s.prompts).toHaveLength(0)
     })
 
+    it('asks the host for the whole of a dropped PDF, and attaches it', async () => {
+        let drop: (at: { paths: string[]; x: number; y: number }) => void = () => undefined
+        const resolveDropped = vi.fn(async () => ({
+            inside: [],
+            outside: 0,
+            files: [{ name: 'in.pdf', size: 5, head: [37, 80, 68, 70, 45], data: btoa('%PDF-') }],
+        }))
+        await mount({
+            host: {
+                onFilesDropped: handler => {
+                    drop = handler
+                    return () => undefined
+                },
+                resolveDropped,
+            },
+        })
+        drop({ paths: ['/work/notes/in.pdf'], x: 0, y: 0 })
+        expect(await chips()).toHaveTextContent('in.pdf')
+        expect(resolveDropped).toHaveBeenCalledWith('/work/notes', ['/work/notes/in.pdf'], 100_000)
+    })
+
     it('says a reopened chat no longer has the document, and offers to attach it again', async () => {
         const remembered = { s9: { documents: [{ message: 'msg-1', names: ['report.pdf'] }] } }
         const s = await mount({
