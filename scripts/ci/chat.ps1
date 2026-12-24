@@ -1,5 +1,7 @@
-# Pictures of the chat screen: a fake model, a folder chosen in the real dialog, one prompt,
-# light and dark. For looking only, so a step that does not work is reported, not fatal.
+# The chat screen of the installed app, with a fake model: a chat without a folder that writes a
+# file after it is allowed, a chat in a folder chosen in the real dialog, light and dark, the
+# Settings pages, and a computer without git. Pictures are kept; a step that cannot be done, or
+# a file that is not where it belongs, fails the run.
 param($App, $Look)
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 $config = New-Item -ItemType Directory -Force (Join-Path $env:APPDATA 'saya')
@@ -54,14 +56,20 @@ function Click-Element($button) {
     [Win32.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero)
     [Win32.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
 }
-function Click($process, $name) {
-    Click-Element (Find $process $name ([System.Windows.Automation.ControlType]::Button))
+function Click($process, $name, $type = [System.Windows.Automation.ControlType]::Button) {
+    Click-Element (Find $process $name $type)
+}
+# The start screen's button, or for a later chat the last item of the "New chat" menu.
+function Ask-Folder($process, $from) {
+    if ($from -eq 'start') { Click $process 'Choose a folder'; return }
+    Click $process 'New chat'
+    Click $process "Choose folder$([char]0x2026)" ([System.Windows.Automation.ControlType]::MenuItem)
 }
 # Takes the folder the system dialog offers (Documents): enough to reach the chat screen. Also
 # writes down how long the dialog took to appear.
-function Choose($process, $label) {
+function Choose($process, $label, $from) {
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
-    Click $process 'Choose folder'
+    Ask-Folder $process $from
     $dialog = $null
     while (-not $dialog -and $watch.Elapsed.TotalSeconds -lt 120) {
         $dialog = Dialog $process
@@ -94,34 +102,70 @@ function Theme($light) {
         'ImmersiveColorSet', 2, 5000, [ref]$result)
 }
 
+# The first message of a chat without a folder asks to write a file; once allowed, the file has
+# to be in the one folder made for that chat.
+function Write-Without-Folder($process) {
+    Say $process 'case:write make a note'
+    [void](Find $process 'Allow once' ([System.Windows.Automation.ControlType]::Button))
+    Shot '4-approval'
+    Click $process 'Allow once'
+    $conf = Join-Path $PSScriptRoot '../../apps/desktop/src-tauri/tauri.conf.json'
+    $chats = Join-Path $env:APPDATA "$((Get-Content $conf -Raw | ConvertFrom-Json).identifier)/chats"
+    $made = @()
+    for ($i = 0; $i -lt 30 -and $made.Count -eq 0; $i++) {
+        Start-Sleep 1
+        $made = @(Get-ChildItem $chats -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName 'hello.txt') })
+    }
+    if ($made.Count -ne 1) { throw "expected hello.txt in one chat folder of $chats, found $($made.Count)" }
+    $text = (Get-Content (Join-Path $made[0].FullName 'hello.txt') -Raw).Trim()
+    if ($text -ne 'written by the chat') { throw "hello.txt holds: $text" }
+    "chat without a folder: hello.txt is in $($made[0].Name)" | Tee-Object -Append (Join-Path $Look 'chat.txt')
+    Start-Sleep 5
+    Shot '4-written'
+}
+function Look-At-Settings($process) {
+    [System.Windows.Forms.SendKeys]::SendWait('^,')
+    foreach ($page in 'Providers', 'Models') {
+        Click $process $page ([System.Windows.Automation.ControlType]::TabItem)
+        Start-Sleep 3
+        Shot "6-settings-$($page.ToLower())"
+    }
+    Click $process 'Close settings'
+    Start-Sleep 1
+}
+
 $running = Start-Process $App -PassThru
 try {
     Theme 1
     Start-Sleep 12
     Shot '3-start-screen'
-    Choose $running 'with-git'
+    Write-Without-Folder $running
+    Choose $running 'with-git' 'menu'
     Say $running 'case:ok summarise the notes'
     Start-Sleep 10
     Shot '5-chat-light'
     Theme 0
     Start-Sleep 4
     Shot '6-chat-dark'
-    # The same app on a computer without git.
     Theme 1
+    Start-Sleep 2
+    Look-At-Settings $running
+    # The same app on a computer without git.
     [void]$running.CloseMainWindow()
     [void]$running.WaitForExit(15000)
     $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'git.exe')) }) -join ';'
     $running = Start-Process $App -PassThru
     Start-Sleep 12
     Shot '8-without-git-opened'
-    $running.Refresh()
-    try { Choose $running 'without-git' } catch { "without git, no folder to choose: $_" | Add-Content (Join-Path $Look 'chat.txt') }
+    Choose $running 'without-git' 'menu'
     Say $running 'case:ok hello'
     Start-Sleep 8
     Shot '9-without-git-sent'
 } catch {
     "chat pictures stopped: $_" | Tee-Object -Append (Join-Path $Look 'chat.txt')
     Shot '7-where-it-stopped'
+    throw
 } finally {
     Theme 1
     if (-not $running.HasExited) { [void]$running.CloseMainWindow(); [void]$running.WaitForExit(15000) }
