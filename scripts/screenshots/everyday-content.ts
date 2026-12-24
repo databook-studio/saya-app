@@ -1,13 +1,5 @@
-/** Everything the pictures show. All of it is invented; nothing here is real. */
+/** What the everyday pictures show. All of it is invented; nothing here is real. */
 export const FOLDER = '/home/Household'
-const GARDEN = '/home/Garden'
-
-export const CHATS = [
-    { sessionId: 'tidy', cwd: FOLDER, title: 'Summarise the notes and budget', age: 1 },
-    { sessionId: 'meals', cwd: FOLDER, title: "Plan next week's meals", age: 2 },
-    { sessionId: 'note', cwd: FOLDER, title: 'Draft a note to the neighbours', age: 3 },
-    { sessionId: 'seeds', cwd: GARDEN, title: 'Make a seed order list', age: 4 },
-]
 
 export const ASKED =
     'Turn notes.md and budget.csv into a one-page summary I can read before Sunday.'
