@@ -94,12 +94,16 @@
     color: var(--saya-success);
 }
 
-.saya-model-row {
-    display: flex;
+.saya-provider-row.saya-model-row {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: flex-start;
     gap: var(--saya-space-xs);
     text-align: left;
+}
+
+.saya-model-row .saya-provider-name {
+    flex: 0 1 auto;
 }
 
 .saya-model-head {
@@ -183,5 +187,11 @@
 
 .saya-problem-code {
     font: var(--saya-type-help);
-    opacity: 0.8;
+}
+
+/* What happened, what to do, then the small print: one under the other. */
+.saya-page .saya-banner.saya-problem {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--saya-space-xs);
 }

@@ -98,7 +98,7 @@ describe('LocalRuntimes', () => {
             await userEvent.type(screen.getByLabelText('Add a host'), address)
             await userEvent.click(screen.getByRole('button', { name: 'Add host' }))
             expect(set).not.toHaveBeenCalled()
-            expect(screen.getByRole('alert')).toHaveTextContent(/OpenAI-compatible endpoint/)
+            expect(screen.getByRole('alert')).toHaveTextContent(/OpenAI-compatible service/)
         }
     )
 

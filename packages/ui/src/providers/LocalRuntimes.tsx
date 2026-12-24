@@ -61,7 +61,7 @@ function AddHost({ hosts }: { hosts: LocalHosts }) {
             {refused && (
                 <p className="saya-help" role="alert">
                     Use an http address on this computer (localhost, 127.0.0.1 or [::1]). To reach
-                    another computer, choose OpenAI-compatible endpoint.
+                    another computer, choose OpenAI-compatible service.
                 </p>
             )}
             {full && <p className="saya-help">SAYA looks on up to {MAX_HOSTS} hosts.</p>}
