@@ -67,4 +67,5 @@ tempfile = "3"
 tauri = { version = "2.10", features = ["test"] }
 
 [target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }
 winreg = "0.56"

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use tauri::{App, AppHandle, Config, Manager as _, Wry};
+use tauri::{App, AppHandle, Config, Manager as _, Window, Wry};
 
 use super::global::{self, Reach};
 use super::plan::{self, Press, Start};
@@ -49,6 +49,22 @@ pub fn remember_tray(app: &AppHandle<Wry>, visible: bool) {
     }
 }
 
+#[cfg(not(windows))]
+fn in_front(window: &Window<Wry>) -> bool {
+    window.is_focused().unwrap_or(false)
+}
+
+/// Asked of Windows itself: `is_focused` is false while the web view inside holds the keyboard,
+/// which is whenever the user is typing in SAYA.
+#[cfg(windows)]
+fn in_front(window: &Window<Wry>) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+
+    // SAFETY: takes no argument and returns a handle or null, which is only compared.
+    let front = unsafe { GetForegroundWindow() };
+    window.hwnd().is_ok_and(|ours| std::ptr::eq(ours.0, front))
+}
+
 /// The shortcut was pressed. It only moves the window: nothing is sent or changed.
 pub fn pressed(app: &AppHandle<Wry>) {
     let Some(window) = main_window::get(app) else {
@@ -58,7 +74,7 @@ pub fn pressed(app: &AppHandle<Wry>) {
     let press = plan::on_press(
         window.is_visible().unwrap_or(false),
         window.is_minimized().unwrap_or(false),
-        window.is_focused().unwrap_or(false),
+        in_front(&window),
         tray,
         cfg!(target_os = "macos"),
     );

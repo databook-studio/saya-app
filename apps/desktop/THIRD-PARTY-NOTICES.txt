@@ -1,6 +1,6 @@
 Third-party notices
 SAYA includes the software listed here. Each part stays under its own licence.
-Inputs: package-lock.json 5db8ebea7cb78289, Cargo.lock 8339ecd645cefe78, engine ec80133b
+Inputs: package-lock.json 5db8ebea7cb78289, Cargo.lock a9008cf34bb70988, engine ec80133b
 
 Copyleft licences
 cssparser 0.36.0: MPL-2.0
