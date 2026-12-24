@@ -24,6 +24,8 @@ export abstract class StoreHistory extends StoreSlots {
                 : { notice: undefined }
         )
         try {
+            // Before the engine reads it: a folder that has gone is put back empty.
+            await this.readyFolder(cwd)
             const load = () => this.client.loadSession({ sessionId, cwd })
             // A worker's record is read only and takes no place among the open sessions.
             const worker = this.snapshot.children[sessionId] !== undefined

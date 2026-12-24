@@ -1,14 +1,5 @@
-import type { AcpClient } from '@saya/acp-client'
 import { useCallback, useEffect, useState } from 'react'
-import {
-    Header,
-    NavControls,
-    PaneResizer,
-    useLayout,
-    useSessionHistory,
-    KEYS,
-    type PaneId,
-} from '../frame'
+import { Header, NavControls, PaneResizer, useLayout, useSessionHistory, KEYS } from '../frame'
 import { RightPanel } from '../panel'
 import { ShipChip } from '../ship'
 import { Sidebar } from '../sidebar'
@@ -20,7 +11,8 @@ import { ShellDialogs } from './ShellDialogs'
 import { ShellProviders } from './ShellProviders'
 import { ShortcutsHelp } from './ShortcutsHelp'
 import { SplitPane } from './SplitPane'
-import type { ChatHost } from './types'
+import { hostFor } from './plain-folder'
+import { isChatFolder } from '../utils/format'
 import { asksFor, useAttention } from './useAttention'
 import { useBackgroundAlerts } from './useBackgroundAlerts'
 import { useChatSearch } from './useChatSearch'
@@ -41,16 +33,9 @@ import { useShellShortcuts } from './useShellShortcuts'
 import { useSidebarModel } from './useSidebarModel'
 import { useSplit } from './useSplit'
 import { useUpdates } from '../updates/useUpdates'
+import type { ChatShellProps } from './chat-shell-props'
 
-export interface ChatShellProps {
-    /** Any `AcpClient`: the shell attaches its approval handler and initializes it. */
-    client: AcpClient
-    /** Absolute folder a first chat starts in. Omit: the user chooses (or the last one is restored). */
-    workspace?: string
-    host: ChatHost
-    /** Open the right panel at start: a pane, or "launcher" for the list of panes. */
-    initialPane?: PaneId | 'launcher'
-}
+export type { ChatShellProps }
 
 /** The whole chat experience: sidebar, conversation with composer, and the right panel. */
 export function ChatShell({ client, workspace, host, initialPane }: ChatShellProps) {
@@ -74,9 +59,10 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
     const { openLink, openSettings } = dialogs
     const ready = state.engine.state === 'ready'
     const folder = session?.cwd || state.workspace
+    const own = hostFor(host, folder)
     const worktrees = useWorktrees(host)
-    const { startIn, startInWorktree, chooseFolder, titleOf, actions, recent, place } =
-        useShellActions(store, state, local, host, worktrees)
+    const shell = useShellActions(store, state, local, host, worktrees)
+    const { startIn, startInWorktree, chooseFolder, titleOf, actions, recent, place } = shell
     const { model, known } = useSidebarModel(state, local, needsYou, worktrees.map, recent)
     const repos = useGitRepos(host, [...recent, ...model.groups.map(g => g.cwd)])
 
@@ -109,6 +95,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
         memory: local.memory,
         remembered: local.remembered,
         loaded: local.loaded,
+        folders: host.chatFolders !== undefined,
         enabled: prefs.restoreLastChat,
     })
     useBackgroundAlerts({
@@ -143,6 +130,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
         <ShellProviders
             root={root}
             scale={text.scale}
+            saveTable={host.exportCsv}
             settings={local.settings}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
@@ -154,6 +142,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                 data-theme={prefs.theme === 'system' ? undefined : prefs.theme}
                 data-sidebar={layout.sidebarOpen ? 'open' : 'closed'}
                 data-panel={layout.panelOpen ? 'open' : 'closed'}
+                data-no-folder={isChatFolder(folder) || undefined}
                 style={
                     {
                         '--saya-sidebar-w': `${layout.sidebarWidth}px`,
@@ -185,6 +174,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     newChatSignal={dialogs.newChatSignal}
                     shortcuts={{ search: KEYS.search, newChat: KEYS.newChat }}
                     onNewIn={startIn}
+                    onNoFolder={place.onNone}
                     worktree={
                         host.worktrees
                             ? {
@@ -209,7 +199,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                         panelOpen={layout.panelOpen}
                         history={history}
                         context={contexts.slot(session, store, folder, true)}
-                        prChip={<ShipChip ship={host.ship} folder={folder} prefs={prefs} />}
+                        prChip={<ShipChip ship={own.ship} folder={folder} prefs={prefs} />}
                         onToggleSidebar={() => dispatch({ type: 'toggle_sidebar' })}
                         onTogglePanel={() => dispatch({ type: 'toggle_panel' })}
                         onToggleSplit={split.toggle}
@@ -228,7 +218,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                                 onShowActivity={() =>
                                     dispatch({ type: 'open_pane', pane: 'activity' })
                                 }
-                                onShowChange={host.git ? review.showChange : undefined}
+                                onShowChange={own.git ? review.showChange : undefined}
                                 titleOf={titleOf}
                                 place={place}
                                 insertion={review.insertion}
@@ -260,7 +250,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     open={layout.panelOpen}
                     pane={layout.pane}
                     session={session}
-                    host={host}
+                    host={own}
                     jobs={jobs}
                     folder={folder}
                     fileRequest={contexts.fileRequest}
@@ -294,6 +284,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     needsYou={needsYou.size}
                     onNewChat={dialogs.newChat}
                 />
+                {shell.printView}
             </div>
         </ShellProviders>
     )

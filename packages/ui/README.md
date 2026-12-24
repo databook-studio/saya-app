@@ -51,12 +51,16 @@ that omits it simply gets no such row or button.
 | `terminal?`                        | `TerminalHost`: `open`, `write`, `resize`, `close`, `onData`, `onExit`. Absent: no Terminal pane.                          |
 | `preview?`                         | `PreviewHost`: a page of a local dev server over the Preview pane (below). Absent: no Preview pane.                        |
 | `settings?`                        | `{ load(), save(all) }` for the user's settings (theme, notifications, defaults). Absent: kept in memory only.             |
+| `chatFolders?`                     | `ChatFolderHost`: folders for chats without one (make, ready, save a copy, delete). Absent: a folder is chosen first.      |
+| `reach?`                           | `ReachHost`: the system-wide shortcut and "Open at login", for Settings > General. Absent: neither row.                    |
 | `engine?`                          | `EngineHost`: `info()`, `diagnostics()`, `restart()`, for Settings > Engine. Absent: the page has no such rows.            |
 | `banner?`                          | `{ label, onAction() }`: a line at the foot of the sidebar, such as "Relaunch to update".                                  |
 | `requestWorkspace?(folder)`        | Asks the host to grant the panes a folder a chat opens in; false: panes show "not an open workspace".                      |
 | `metadata?`                        | `{ load(), save(all) }` for the app's own per-chat names, pins and archive marks. Absent: kept in memory only.             |
 | `drafts?`                          | `{ load(), save(all) }` for unsent message text by chat (text only, bounded). Absent: drafts last until the window closes. |
 | `memory?`                          | `{ load(), save(all) }` for recent folders (max 10) and the chat last in view. Absent: nothing is restored.                |
+| `printPage?`                       | Opens the system's print panel, which can save a PDF. Absent: no "Save as PDF…".                                           |
+| `exportText?`, `exportCsv?`        | Save text as Markdown, or a table as CSV, where the user picks in a native dialog. Absent: no such buttons.                |
 | `notify?(note)`                    | A native notification for a chat out of view: its name and folder, never message text.                                     |
 | `setBadge?(count)`                 | The number of chats that need the user (an approval waits, or a turn ended unseen).                                        |
 | `onNotificationOpen?(h)`           | The host calls `h(sessionId)` when the user opens a notification; returns the unsubscribe.                                 |
@@ -92,7 +96,7 @@ open, or the panel is hidden, the pane asks the host to hide the page (a native 
 the DOM). `native: false` (the playground's `fakePreview()`) shows a placeholder instead.
 
 Settings (⌘, or More > Settings) is a dialog with General (theme, text size, notifications, reopen
-the last chat, and "Check pull requests on GitHub", off at first: the header's pull request chip
+the last chat, "Open from anywhere" and "Open at login" where the host has them, and "Check pull requests on GitHub", off at first: the header's pull request chip
 asks GitHub only when it is on), Chats (the mode and model new chats start with, from what the engine reports; a mode that
 would skip approvals is never listed and is dropped from saved settings), Shortcuts (read-only, from
 the tables the keys are handled from), Instructions (your standing instructions, the size left, Save; a file changed elsewhere is said and nothing is overwritten unasked; only when the engine offers it), Memory (the lines in `MEMORY.md`, Everywhere and This project, with add, forget after asking, its path, and the on/off switch when the engine reports one; a choice saved during a chat reads "Remembered: …" there with Forget) and Engine (version and protocol from `initialize`, the binary,
@@ -207,13 +211,19 @@ pastes and `Ctrl+C` copies when text is selected.
   engine. A change shows "Waiting for the engine" until the engine confirms.
 - Composer: Enter sends, Shift+Enter adds a line, Escape or the Stop button cancels a running turn,
   a leading `/` suggests the engine's commands, skills under their own heading (arrows, Enter/Tab, Escape). "Attach files" in the
-  `+` menu, paste and drop take images (up to 4, 3 MiB each, PNG/JPEG/WebP/GIF, only when the engine
+  `+` menu, paste and drop take images (up to 4, 30 MiB each, PNG/JPEG/WebP/GIF, only when the engine
   says the model accepts them) and text or code files. A file's text goes with the prompt as
   attached context, only when the engine advertises `contextAttach`, within its limits (8 files,
   16 KB each, 64 KB together); a longer file is cut and its chip says so. Binary files, PDFs and
   files over 5 MB are refused with the reason. Attached files wait with their chat, in memory only.
   A file dropped from inside the chat's folder becomes a mention instead (the `+` menu and paste
   cannot tell where a file lives, so they attach the text).
+  One request line may be 1 MiB, or what the engine advertises as `saya.maxRequestBytes`. The whole
+  message is measured as it is written. Images are made to fit beside the rest of it, from the
+  original each time: at most 2048 pixels on the long side, PNG while it fits, then JPEG, then
+  smaller, never larger; the preview stays the original and "Made smaller to send" says so.
+  Location data and notes are taken off images sent unchanged. An animated picture that does not
+  fit is refused. A message that still does not fit stays in the box with the reason.
   Rewind reaches back to before the first message where the engine can, and warns that files
   changed by commands are not put back.
   Search in the sidebar also asks the engine, where it can, for every saved chat holding the
@@ -289,3 +299,9 @@ to run a live turn that stops at an approval card (`/help` gives a short answer)
 - `?theme=dark|light` forces a theme.
 
 Nothing there is real: no engine, no keys, invented paths.
+
+## Formulas
+
+`$…$`, `$$…$$`, `\(…\)` and `\[…\]` in an answer are drawn as formulas; code, addresses and prices
+are left as written. The drawing code and its fonts load with the first formula. Build with
+`woff2Only()` from `woff2-only.mjs`, which ships one font format and keeps fonts out of `data:` URLs.

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react'
+import { usePrintChat } from '../export/usePrintChat'
 import { chatMarkdown, exportFileName } from '../state/markdown-export'
 import { sessionTitle } from '../state/selectors'
 import type { SayaStore } from '../state/store'
@@ -6,6 +7,8 @@ import type { StoreState } from '../state/types'
 import type { RowActions } from '../sidebar/types'
 import type { Place } from '../composer/PlaceControls'
 import { hostError, type WorktreeMap } from '../state/worktrees'
+import { isChatFolder } from '../utils/format'
+import { useChatFolders } from './useChatFolders'
 import type { ChatHost } from './types'
 import type { LocalStores } from './useLocalStores'
 
@@ -18,9 +21,12 @@ export function useShellActions(
     worktrees: { map: WorktreeMap; refresh: () => Promise<void> }
 ) {
     const { meta, memory } = local
+    const folders = useChatFolders(store, state, local, host)
+    const { releaseFiles } = folders
     const startIn = useCallback(
         (cwd: string) => {
-            memory.visit(cwd)
+            // The shell's own folders are not ones to come back to.
+            if (!isChatFolder(cwd)) memory.visit(cwd)
             store.newChatIn(cwd)
         },
         [memory, store]
@@ -45,7 +51,7 @@ export function useShellActions(
     // A worktree is part of its repository's folder, not a folder of its own to come back to.
     const remembered = local.remembered.recent
     const recent = useMemo(
-        () => remembered.filter(cwd => !worktrees.map.has(cwd)),
+        () => remembered.filter(cwd => !worktrees.map.has(cwd) && !isChatFolder(cwd)),
         [remembered, worktrees.map]
     )
     const place = useMemo<Place>(
@@ -55,8 +61,9 @@ export function useShellActions(
             onChoose: host.pickWorkspace ? () => void chooseFolder() : undefined,
             onWorktree: host.worktrees ? cwd => void startInWorktree(cwd) : undefined,
             onNotice: text => store.showNotice(text),
+            ...folders.parts,
         }),
-        [recent, startIn, host, chooseFolder, startInWorktree, store]
+        [recent, startIn, host, chooseFolder, startInWorktree, store, folders.parts]
     )
     const worktreeSource = host.worktrees
     const refreshWorktrees = worktrees.refresh
@@ -107,22 +114,43 @@ export function useShellActions(
         },
         [host, list, sessions, store, meta, worktrees]
     )
+    /** A recorded chat is read from the engine first; it is not brought into view. */
+    const readWhole = useCallback(
+        async (id: string) => {
+            if (!store.getSnapshot().sessions[id]) await store.openSession(id, false)
+            const view = store.getSnapshot().sessions[id]
+            if (view?.load?.status !== 'failed') return view
+            store.showNotice(view.load.message)
+            return undefined
+        },
+        [store]
+    )
     const exportChat = useCallback(
         async (id: string) => {
             if (!host.exportText) return
             try {
-                // A recorded chat is read from the engine first; it is not brought into view.
-                if (!store.getSnapshot().sessions[id]) await store.openSession(id, false)
-                const view = store.getSnapshot().sessions[id]
+                const view = await readWhole(id)
                 if (!view) return
-                if (view.load?.status === 'failed') return store.showNotice(view.load.message)
                 const title = titleOf(id)
                 await host.exportText(exportFileName(title), chatMarkdown(title, view))
             } catch (error) {
                 store.showNotice(hostError(error))
             }
         },
-        [host, store, titleOf]
+        [host, store, titleOf, readWhole]
+    )
+    const warn = useCallback((message: string) => store.showNotice(message), [store])
+    const printing = usePrintChat(host, state, warn)
+    const { print } = printing
+    const printChat = useCallback(
+        async (id: string) => {
+            try {
+                if (await readWhole(id)) print(id, titleOf(id))
+            } catch (error) {
+                store.showNotice(hostError(error))
+            }
+        },
+        [store, titleOf, readWhole, print]
     )
     const actions = useMemo<RowActions>(
         () => ({
@@ -133,17 +161,37 @@ export function useShellActions(
             // Delete ends a live chat in the engine, then hides it here. The engine keeps no
             // delete of its own, so this app's list is what makes it gone.
             onDelete: id =>
-                void store.closeSession(id).then(closed => {
-                    if (!closed) return
+                void releaseFiles(id).then(async go => {
+                    if (!go || !(await store.closeSession(id))) return
                     meta.setArchived(id, true)
                     store.outbox.book.drop(id)
                 }),
             ...(host.exportText ? { onExport: (id: string) => void exportChat(id) } : {}),
+            ...(host.printPage ? { onPrint: (id: string) => void printChat(id) } : {}),
             ...(host.worktrees
                 ? { onRemoveWorktree: (id: string) => void removeWorktree(id) }
                 : {}),
         }),
-        [store, meta, host.worktrees, host.exportText, removeWorktree, exportChat]
+        [
+            store,
+            meta,
+            host.worktrees,
+            host.exportText,
+            removeWorktree,
+            exportChat,
+            releaseFiles,
+            host.printPage,
+            printChat,
+        ]
     )
-    return { startIn, startInWorktree, chooseFolder, titleOf, actions, recent, place }
+    return {
+        printView: printing.view,
+        startIn,
+        startInWorktree,
+        chooseFolder,
+        titleOf,
+        actions,
+        recent,
+        place,
+    }
 }

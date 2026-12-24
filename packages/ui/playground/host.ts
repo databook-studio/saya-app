@@ -12,8 +12,8 @@ export function localStore(key: string): Persistence<object> {
 }
 
 /** An in-memory store, for the demos that must start from nothing. */
-export function memoryStore(): Persistence<object> {
-    let kept: object | undefined
+export function memoryStore(start?: object): Persistence<object> {
+    let kept = start
     return { load: async () => kept, save: async value => void (kept = value) }
 }
 

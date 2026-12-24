@@ -4,6 +4,7 @@ import type { ChatMetaMap } from './meta-store'
 import type { ChildMap } from './children'
 import { groupSessions, type SessionRow } from './selectors'
 import { nestChildren, type ChildRow } from './sidebar-children'
+import { foldChatFolders } from './sidebar-folders'
 import { foldWorktrees, shortBranch, type WorktreeMap } from './worktrees'
 import { chatStatus, type ChatStatus } from './status'
 import type { SessionListState, SessionView } from './types'
@@ -46,6 +47,8 @@ export interface SidebarInput {
     activeId: string | undefined
     /** Worktrees the host made, by folder; their chats are listed under the source repository. */
     worktrees?: WorktreeMap
+    /** Where chats without a folder are kept: they are listed together. */
+    chatsRoot?: string | undefined
     /** The workers the engine announced, by chat id. */
     children?: ChildMap
 }
@@ -75,9 +78,12 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
         }
     }
     const nested = nestChildren(
-        foldWorktrees(
-            groupSessions(input.list, input.open, input.current),
-            input.worktrees ?? new Map()
+        foldChatFolders(
+            foldWorktrees(
+                groupSessions(input.list, input.open, input.current),
+                input.worktrees ?? new Map()
+            ),
+            input.chatsRoot
         ),
         input.children ?? {},
         input.activeId

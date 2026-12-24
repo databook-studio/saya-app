@@ -4,6 +4,7 @@ import type { LayoutAction, PaneId } from '../frame'
 import { ContextControl } from '../popover'
 import type { ChatActions } from '../state/chat-actions'
 import type { SessionView } from '../state/types'
+import { hostFor } from './plain-folder'
 import type { ChatHost } from './types'
 
 interface FileRequest {
@@ -43,7 +44,8 @@ export function useContextSlots(
                 <ContextControl
                     session={view}
                     folder={folder}
-                    host={host}
+                    // The chat in this column may differ from the one in view.
+                    host={hostFor(host, folder)}
                     refresh={() => actions.refreshDetails()}
                     onOpenFile={inView && canOpen ? openFile : undefined}
                 >

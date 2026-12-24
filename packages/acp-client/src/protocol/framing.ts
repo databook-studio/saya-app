@@ -2,6 +2,8 @@ import { LimitError } from './errors'
 
 /** The engine's own line limit. */
 export const MAX_LINE_BYTES = 1024 * 1024
+/** The longest request the app will write however much the engine takes: its relay's bound. */
+export const MAX_REQUEST_BYTES = 16 * 1024 * 1024
 
 /** UTF-8 byte length without TextEncoder, so the core needs no runtime globals beyond ES2022. */
 export function utf8Length(text: string): number {

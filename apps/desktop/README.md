@@ -59,6 +59,20 @@ shutting down are not asked about. On macOS and Linux "running" means a program 
 terminal, so a job put in the background with `&` is not counted; on Windows it means the shell
 has a child process.
 
+## Open from anywhere and at login
+
+Both are off until the user turns them on (Settings > General), and `reach` registers nothing
+before that. The page has three commands of its own; it holds no plugin permission.
+
+- The shortcut shows and focuses the window, and hides it when SAYA is in front (minimises it on
+  Windows and Linux when there is no tray icon). It needs a modifier besides Shift. A refused one
+  leaves the old one in place. Linux under Wayland has no system-wide shortcuts, and says so.
+- The login entry is a launch agent (macOS), a `Run` value (Windows) or an autostart desktop
+  entry (Linux), each written by `reach::login` with the path quoted or escaped. The switch shows
+  what the system says, including "turned off in the system's settings". It starts the app with
+  `--at-login`: hidden when the tray icon is shown, otherwise a window that does not ask for
+  focus. The Windows uninstaller removes the value; on macOS and Linux, turn it off first.
+
 ## Windows and Linux
 
 - Every child process is started through `os::command` (no console window on Windows) and every
@@ -71,9 +85,14 @@ has a child process.
 - The app's data lives in the OS app data folder under `com.databookstudio.saya`. A first start
   after the older `dev.saya.app` copies its files over once (`appdata::migrate`) and leaves the old
   folder alone. Worktrees made before stay in the old folder, so deleting it deletes them.
+- A chat without a folder works in `chats/<date>-<id>` below that folder (`src/chats`). The
+  shell makes it on the first message and records it in `chats.json`; the page can only hand back
+  a path it was given. Where a git repository lies above (a home folder can be one) the folder
+  gets a `.git` file pointing nowhere, so git stops there. A recorded folder that has gone is put
+  back empty, marked, so the chat can still be read. Deleting a chat with files asks first.
 - The Windows uninstaller's box (off by default) removes the app's settings, drafts and web data.
   `src-tauri/windows/uninstall.nsh` removes each file by name instead of the whole folder, so chat
-  worktrees under `worktrees` stay, and it says where. A new file in the data folder has to be
+  worktrees under `worktrees` and chat files under `chats` stay, and it says where. A new file in the data folder has to be
   added there; `scripts/uninstall.test.mjs` fails until it is. Chats are the engine's and live in
   `%APPDATA%\saya`, which the uninstaller never touches.
 - Keep-awake is macOS only, so elsewhere there is no switch. The tray glyphs are the rings of
@@ -85,7 +104,7 @@ The capability names the `main` webview (`webviews: ["main"]`, never `windows`, 
 URL). It holds: `allow-app-commands` (every command in `permissions/app.toml`),
 `core:event:allow-listen`, `core:event:allow-unlisten`, the notification permission check and
 request (the shell itself shows each notification, with the chat id attached, so a click opens that
-chat) and `opener:allow-open-url` limited to `https://`. Saving an export, keeping the Mac awake
+chat) and `opener:allow-open-url` limited to `https://`. Saving an export or a table, keeping the Mac awake
 and sorting dropped files are Rust commands: the save place comes only from a native dialog, the
 keep-awake helper and its arguments are fixed, and a drop never grants a folder. A file dropped
 from outside the chat's folder is read (first 64 KiB, at most 8 files) only when the Rust side saw

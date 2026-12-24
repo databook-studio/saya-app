@@ -16,6 +16,8 @@ export interface Draft {
     queue: QueuedMessage[]
     /** Why the last file or paste was refused. */
     refusal: string | undefined
+    /** Images still being made to fit; the message waits for them. */
+    preparing: number
 }
 
 export const EMPTY_DRAFT: Draft = {
@@ -26,6 +28,7 @@ export const EMPTY_DRAFT: Draft = {
     files: [],
     queue: [],
     refusal: undefined,
+    preparing: 0,
 }
 
 /** The key of the chat that has no session yet. */

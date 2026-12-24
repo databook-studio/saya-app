@@ -44,6 +44,15 @@ export function SessionRowItem({ row, active, disabled, canClose, showFolder, ac
         ...(actions.onExport
             ? [{ label: 'Export as Markdown…', onSelect: () => actions.onExport?.(id) }]
             : []),
+        ...(actions.onPrint
+            ? [
+                  {
+                      label: 'Save as PDF…',
+                      note: 'Messages, code, tables, recent pictures you sent. Steps as one line.',
+                      onSelect: () => actions.onPrint?.(id),
+                  },
+              ]
+            : []),
         { label: 'Copy chat id', onSelect: () => void navigator.clipboard?.writeText(id) },
         ...(row.branch && actions.onRemoveWorktree
             ? [

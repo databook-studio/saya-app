@@ -1,5 +1,6 @@
 import type { SetupModels } from '@saya/acp-client'
 import { keyNameFor } from '../setup/key-name'
+import { isChatFolder } from '../utils/format'
 import { providerName } from '../utils/provider-name'
 import {
     effortOption,
@@ -9,7 +10,7 @@ import {
     selectableModes,
     type SelectOption,
 } from './modes'
-import { StoreCore } from './store-core'
+import { StoreFolders } from './store-folders'
 import type { SessionView } from './types'
 
 /** What new chats start with, from the user's settings. Both are only ever engine-offered values. */
@@ -19,8 +20,12 @@ export interface NewChatDefaults {
     effort?: string
 }
 
+/** A chat without a folder starts in Ask, or in the default that allows even less. */
+const careful = (mode: string | undefined) =>
+    mode === 'read-only' || mode === 'plan' ? mode : 'ask'
+
 /** The per-chat mode, model and effort actions, and the defaults a new chat gets. */
-export class StorePrefs extends StoreCore {
+export class StorePrefs extends StoreFolders {
     private defaults: NewChatDefaults = {}
 
     /** Replaces the defaults. A value the engine does not offer for a chat is skipped, never forced. */
@@ -42,12 +47,9 @@ export class StorePrefs extends StoreCore {
     protected async applyMode(modeId: string, sessionId?: string): Promise<boolean> {
         const view = this.target(sessionId)
         if (!view || view.settingsPending) return false
-        if (
-            !selectableModes(view.modes, this.snapshot.features.bypass === true).some(
-                mode => mode.id === modeId
-            )
-        )
-            return false
+        // A chat without a folder is never put in a mode that skips approvals.
+        const bypass = this.snapshot.features.bypass === true && !isChatFolder(view.cwd)
+        if (!selectableModes(view.modes, bypass).some(mode => mode.id === modeId)) return false
         const id = view.sessionId
         this.dispatch(id, { type: 'settings_pending', pending: true })
         let done = false
@@ -156,8 +158,12 @@ export class StorePrefs extends StoreCore {
 
     /** Right after a chat is created: the user's default mode and model, where they differ. */
     protected async applyDefaults(sessionId: string): Promise<void> {
-        const { mode, model, effort } = this.defaults
-        const modes = this.snapshot.sessions[sessionId]?.modes
+        const { model, effort } = this.defaults
+        const view = this.snapshot.sessions[sessionId]
+        const mode = isChatFolder(view?.cwd ?? '')
+            ? careful(this.defaults.mode)
+            : this.defaults.mode
+        const modes = view?.modes
         if (mode && modes?.currentModeId !== mode) await this.setMode(mode, sessionId)
         const option = modelOption(this.snapshot.sessions[sessionId]?.configOptions ?? [])
         if (model && option && option.currentValue !== model) await this.setModel(model, sessionId)

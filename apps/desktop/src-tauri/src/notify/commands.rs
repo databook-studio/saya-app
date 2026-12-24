@@ -16,6 +16,9 @@ static SLOTS: Slots = Slots::new(MAX_WAITING);
 
 /// Brings the main window forward after a click.
 pub(crate) fn show_window<R: Runtime>(app: &AppHandle<R>) {
+    // Hidden as a whole app (by the shortcut, or a start at login), macOS needs the app back.
+    #[cfg(target_os = "macos")]
+    let _ = app.show();
     if let Some(window) = crate::main_window::get(app) {
         let _ = window.show();
         let _ = window.unminimize();

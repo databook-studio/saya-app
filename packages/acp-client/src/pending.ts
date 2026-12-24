@@ -8,6 +8,7 @@ export interface PendingOptions {
 
 interface Entry {
     method: string
+    bytes: number
     resolve: (value: unknown) => void
     reject: (error: Error) => void
     cleanup: () => void
@@ -35,12 +36,21 @@ export class PendingRequests {
         return this.entries.get(id)?.method
     }
 
+    /** The waiting request with the longest line. */
+    largest(): JsonRpcId | undefined {
+        let found: [JsonRpcId, number] | undefined
+        for (const [id, { bytes }] of this.entries)
+            if (!found || bytes > found[1]) found = [id, bytes]
+        return found?.[0]
+    }
+
     add(
         id: JsonRpcId,
         method: string,
         options: PendingOptions,
         resolve: (value: unknown) => void,
-        reject: (error: Error) => void
+        reject: (error: Error) => void,
+        bytes = 0
     ): void {
         const cleanups: Array<() => void> = []
         if (options.timeoutMs > 0) {
@@ -58,6 +68,7 @@ export class PendingRequests {
         }
         this.entries.set(id, {
             method,
+            bytes,
             resolve,
             reject,
             cleanup: () => cleanups.forEach(fn => fn()),

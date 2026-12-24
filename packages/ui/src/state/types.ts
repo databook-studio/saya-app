@@ -31,6 +31,8 @@ export type TranscriptItem =
           origin: 'local' | 'engine'
           /** Names of images sent with a local prompt (the data itself is not kept). */
           images?: string[]
+          /** Those images as data URLs, kept while the app runs so a saved copy can show them. */
+          pictures?: string[]
           /** The turn this message belongs to (`msg-<n>`), once the engine has named it. */
           messageId?: string
       }
@@ -108,7 +110,7 @@ export interface SessionView {
     /** How the last turn ended while the user was in another chat. Cleared when they open it. */
     unread: UnreadKind | undefined
     /** Set when a prompt failed so the composer can give the draft back. */
-    failedPrompt: { text: string; seq: number } | undefined
+    failedPrompt: { text: string; seq: number; tooLarge?: boolean } | undefined
     /** Set when the engine refused a prompt because it runs a turn the app did not start. */
     busy?: { text: string; seq: number; active: boolean }
     seq: number
@@ -155,6 +157,12 @@ export interface StoreState {
     list: SessionListState
     /** The repository an empty chat will make its worktree from on the first send. */
     worktreeFor: string | undefined
+    /** Where chats without a folder are kept; empty where the shell has none, unset until known. */
+    chatsRoot?: string
+    /** Folders of chats without one whose files are gone: those chats can only be read. */
+    gone?: Readonly<Record<string, true>>
+    /** A word on something that was done, such as a copy of files. */
+    note?: string | undefined
     /** A session is being opened for the first send. */
     opening: boolean
     /** The last new chat could not be created: it can be tried again. */

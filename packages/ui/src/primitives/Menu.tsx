@@ -8,6 +8,8 @@ export interface MenuItem {
     disabled?: boolean
     /** Shown as the item's tooltip: why it is unavailable, or a longer name such as a path. */
     hint?: string
+    /** A second, smaller line under the label. */
+    note?: string
     shortcut?: string
     /** The item moves focus itself (an inline editor): the menu does not give it back to its button. */
     takesFocus?: boolean
@@ -61,7 +63,14 @@ export function Menu({
                                 item.onSelect()
                             }}
                         >
-                            {item.label}
+                            {item.note ? (
+                                <span>
+                                    {item.label}
+                                    <span className="saya-menu-note">{item.note}</span>
+                                </span>
+                            ) : (
+                                item.label
+                            )}
                             {item.shortcut && <span className="saya-kbd">{item.shortcut}</span>}
                         </Dropdown.Item>
                     ))}

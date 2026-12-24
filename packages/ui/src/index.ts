@@ -4,6 +4,7 @@ export { ChatShell } from './components/ChatShell'
 export { systemOf, type System } from './utils/platform'
 export type { ChatShellProps } from './components/ChatShell'
 export type { ChatHost, TrayAction, TrayHost, TrayState } from './components/types'
+export type { ReachHost, ReachStatus } from './settings/ReachSettings'
 export type {
     FileContent,
     FileEntry,
@@ -19,6 +20,7 @@ export type {
 } from './panel/host-types'
 
 export type { PrChecks, PrStatus, ShipHost } from './ship'
+export type { ChatFolderHost, SavedFiles } from './state/chat-folders'
 export type { WorktreeHost, WorktreeInfo } from './state/worktrees'
 export { EngineStatus } from './components/EngineStatus'
 export { Composer, ModelModePicker } from './composer'

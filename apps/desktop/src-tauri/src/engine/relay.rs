@@ -4,8 +4,11 @@ use std::collections::VecDeque;
 
 use crate::error::AppError;
 
-/// Largest line either way, matching the client's limit.
+/// Longest line read from the engine, matching the client's limit.
 pub const MAX_LINE_BYTES: usize = 1024 * 1024;
+/// Longest line written to it, matching the client's `MAX_REQUEST_BYTES`: the client keeps to
+/// what the engine says it reads, 1 MiB unless it advertises more.
+pub const MAX_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 /// Stderr lines kept for diagnostics.
 pub const STDERR_MAX_LINES: usize = 200;
 /// Each kept stderr line is cut to this many bytes.
@@ -37,7 +40,7 @@ pub fn frame_outgoing(line: &str) -> Result<Vec<u8>, AppError> {
     if line.is_empty() {
         return Err(AppError::InvalidLine("empty line".into()));
     }
-    if line.len() > MAX_LINE_BYTES {
+    if line.len() > MAX_REQUEST_BYTES {
         return Err(AppError::InvalidLine("line exceeds the size limit".into()));
     }
     if line.contains(['\n', '\r']) {
@@ -205,8 +208,10 @@ mod tests {
         assert!(frame_outgoing("").is_err());
         assert!(frame_outgoing("a\nb").is_err());
         assert!(frame_outgoing("a\rb").is_err());
-        assert!(frame_outgoing(&"a".repeat(MAX_LINE_BYTES + 1)).is_err());
-        assert!(frame_outgoing(&"a".repeat(MAX_LINE_BYTES)).is_ok());
+        assert!(frame_outgoing(&"a".repeat(MAX_REQUEST_BYTES + 1)).is_err());
+        // An engine that advertises a longer request than 1 MiB is sent one.
+        assert!(frame_outgoing(&"a".repeat(MAX_LINE_BYTES + 1)).is_ok());
+        assert!(frame_outgoing(&"a".repeat(MAX_REQUEST_BYTES)).is_ok());
     }
 
     #[test]

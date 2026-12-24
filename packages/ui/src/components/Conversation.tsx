@@ -21,8 +21,10 @@ import type { Insertion } from './useReview'
 import type { ChatHost } from './types'
 import { EngineStatus } from './EngineStatus'
 import { HelperNote } from './HelperNote'
+import { hostFor } from './plain-folder'
 import { WorkspaceNotice } from './WorkspaceNotice'
 import { StartScreen } from './StartScreen'
+import { StartChoices } from './StartChoices'
 import type { SessionAsks } from './useAttention'
 
 type Props = {
@@ -61,7 +63,7 @@ export function Conversation({
     session,
     folder,
     asks,
-    host,
+    host: given,
     onOpenLink,
     onShowActivity,
     onShowChange,
@@ -72,6 +74,7 @@ export function Conversation({
     place,
     findSignal,
 }: Props) {
+    const host = given && hostFor(given, folder)
     // "Edit and resend" hands text to the composer; each request has its own number.
     const [fill, setFill] = useState<{ text: string; seq: number } | undefined>()
     const onEdit = useCallback(
@@ -102,7 +105,9 @@ export function Conversation({
         session ? '' : folder,
         state.engine.state === 'ready'
     )
-    if (!folder && !session) {
+    // With no folder the message box works at once, where the shell can give a chat one.
+    const starting = !folder && !session
+    if (starting && !state.chatsRoot) {
         return (
             <>
                 <EngineStatus status={state.engine} onRetry={() => void store.retry()} />
@@ -110,9 +115,29 @@ export function Conversation({
             </>
         )
     }
+    const gone = session && state.gone?.[session.cwd]
     return (
         <>
             <EngineStatus status={state.engine} onRetry={() => void store.retry()} />
+            {state.note && (
+                <p className="saya-banner" role="status" aria-label="Files" data-level="info">
+                    {state.note}
+                    <button
+                        type="button"
+                        className="saya-btn"
+                        data-variant="ghost"
+                        onClick={() => store.showNote(undefined)}
+                    >
+                        Dismiss
+                    </button>
+                </p>
+            )}
+            {gone && (
+                <p className="saya-banner" role="status" data-level="warning">
+                    This chat’s files are gone, so it can only be read. Start a new chat to carry
+                    on.
+                </p>
+            )}
             {state.notice && (
                 <p className="saya-banner" role="alert" data-level="error">
                     {state.notice}
@@ -146,6 +171,17 @@ export function Conversation({
                 <Transcript
                     session={session}
                     folder={folder}
+                    intro={
+                        starting ? (
+                            <StartChoices
+                                recent={place?.recent ?? []}
+                                onFolder={path => place?.onFolder(path)}
+                                onChoose={onChooseFolder}
+                            />
+                        ) : gone ? (
+                            false
+                        ) : undefined
+                    }
                     findSignal={findSignal}
                     onOpenLink={onOpenLink}
                     onShowActivity={onShowActivity}
@@ -171,7 +207,7 @@ export function Conversation({
                     parentId={readOnly.parentSessionId}
                     onOpenParent={id => void store.openSession(id)}
                 />
-            ) : (
+            ) : gone && session.turn.status === 'idle' ? null : (
                 <>
                     <WorkspaceNotice workspace={session?.workspace} />
                     <ComposerArea

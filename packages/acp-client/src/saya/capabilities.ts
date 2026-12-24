@@ -4,6 +4,8 @@ export type InsertTarget = 'cursor' | 'newCell'
 
 /** What the engine says it supports under `agentCapabilities._meta.saya`. */
 export interface SayaAgentCapabilities {
+    /** The longest request line the engine reads, in bytes. Absent: 1 MiB. */
+    maxRequestBytes?: number
     contextAttach?: { maxItems: number; maxItemBytes: number; maxTotalBytes: number }
     insertText?: { targets: string[]; maxBytes: number }
     sessionDetails?: { maxInstructionFiles: number; maxSkills: number; maxDescriptionChars: number }
@@ -57,6 +59,8 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
     const at = 'result.agentCapabilities._meta.saya'
     const saya = meta.saya
     const out: SayaAgentCapabilities = {}
+    const max = saya.maxRequestBytes
+    if (typeof max === 'number' && Number.isSafeInteger(max) && max > 0) out.maxRequestBytes = max
     if (isObj(saya.contextAttach)) {
         const c = saya.contextAttach
         out.contextAttach = {

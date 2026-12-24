@@ -1,6 +1,7 @@
 import type { ShortcutGroup } from '../composer/shortcuts'
 import type { EngineState } from '../state/types'
 import { ModelsSection } from '../models/ModelsSection'
+import type { ReachHost } from './ReachSettings'
 import type { ProfileDraft } from '../providers/types'
 import { isV2 } from '../setup/types'
 import { AboutSection } from './AboutSection'
@@ -35,6 +36,8 @@ export type ContentProps = {
     canUpdate?: boolean
     /** The host can read the branch's pull request. */
     canCheckPrs?: boolean
+    /** The system-wide shortcut and the login entry. */
+    reach?: ReachHost | undefined
     pages: ChatPages
     /** Present only when the engine offers setup and the host stores keys. */
     providers?: ProvidersPage
@@ -70,6 +73,7 @@ export function SettingsContent(props: Props) {
                     canKeepAwake={canKeepAwake}
                     canTray={canTray}
                     canCheckPrs={canCheckPrs}
+                    reach={props.reach}
                 />
             )}
             {section === 'Providers' && providers && (

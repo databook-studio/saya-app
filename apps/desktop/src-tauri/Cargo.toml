@@ -38,10 +38,15 @@ tokio = { version = "1", features = ["sync", "time", "rt"] }
 ignore = "0.4"
 # Real PTY tabs for the terminal pane (the user types; the engine never drives it).
 portable-pty = "0.9"
+tauri-plugin-global-shortcut = "2"
+dirs = "6"
 
 # macOS only: a notification that reports its click, so the click opens the right chat.
 [target.'cfg(target_os = "macos")'.dependencies]
 mac-notification-sys = "0.6"
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-service-management = "0.3.2"
 
 # One SAYA per user. macOS does this itself for an app bundle.
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
@@ -60,3 +65,7 @@ tempfile = "3"
 # does not load there (STATUS_ENTRYPOINT_NOT_FOUND).
 [target.'cfg(not(windows))'.dev-dependencies]
 tauri = { version = "2.10", features = ["test"] }
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }
+winreg = "0.56"

@@ -1,13 +1,26 @@
-import { useCallback, useState, useSyncExternalStore } from 'react'
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react'
 import { DraftBook, NEW_CHAT } from '../state/draft-book'
 import { MAX_IMAGES } from '../state/limits'
 import { IMAGE_TYPES, readImage } from './attachments'
+import type { Codec } from './image-fit'
+import { applyFit, fitAll, inTurn, sentLength } from './image-room'
 import { readTextFile, textAttachment, type AttachLimits } from './file-attach'
 
 /** What can be attached: images if the model takes them, text files if the engine does. */
 export interface Accepts {
     images: boolean
     files?: AttachLimits
+    /** Base64 characters the images may take beside the rest of the message, asked when used. */
+    room?: () => number
+    /** How images are drawn again; the browser's own when absent. */
+    codec?: Codec
 }
 
 /**
@@ -25,8 +38,25 @@ export function useAttachments(
         attachments: items,
         files,
         refusal: error,
+        preparing,
     } = useSyncExternalStore(book.subscribe, () => book.get(key))
-    const { images, files: limits } = accepts
+    const { images, files: limits, codec } = accepts
+    // Read when the work runs, which may be several renders later.
+    const room = useRef(accepts.room)
+    useLayoutEffect(() => {
+        room.current = accepts.room
+    })
+    const available = accepts.room?.()
+
+    // The text or the other parts grew: what is attached is made to fit beside them.
+    useEffect(() => {
+        if (available === undefined || sentLength(book.get(key).attachments) <= available) return
+        void inTurn(book, key, async () => {
+            const held = book.get(key).attachments
+            const fitted = await fitAll(held, room.current!(), codec)
+            applyFit(book, key, fitted.items)
+        })
+    }, [book, key, available, codec])
 
     const add = useCallback(
         async (picked: readonly File[]) => {
@@ -39,13 +69,25 @@ export function useAttachments(
                         refuse('This model does not take images.')
                         continue
                     }
-                    const result = await readImage(file, book.get(key).attachments.length)
-                    if ('error' in result) refuse(result.error)
-                    else
+                    await inTurn(book, key, async () => {
+                        const held = book.get(key).attachments
+                        const result = await readImage(file, held.length)
+                        if ('error' in result) return refuse(result.error)
+                        const { id } = result.ok
+                        const all = [...held, result.ok]
+                        const fitted = room.current
+                            ? await fitAll(all, room.current(), codec)
+                            : { items: all, refused: [] }
+                        // The newest is the one that does not fit with the rest.
+                        const why = fitted.refused.find(r => r.id === id) ?? fitted.refused[0]
+                        if (why) return refuse(why.error)
+                        applyFit(book, key, fitted.items)
+                        const added = fitted.items[fitted.items.length - 1]!
                         book.update(key, d => ({
                             ...d,
-                            attachments: [...d.attachments, result.ok].slice(0, MAX_IMAGES),
+                            attachments: [...d.attachments, added].slice(0, MAX_IMAGES),
                         }))
+                    })
                 } else if (!limits) {
                     refuse('This engine cannot take attached files.')
                 } else {
@@ -55,7 +97,7 @@ export function useAttachments(
                 }
             }
         },
-        [book, key, images, limits]
+        [book, key, images, limits, codec]
     )
     /** Files the host already read (dropped from outside the folder). */
     const addRead = useCallback(
@@ -94,5 +136,5 @@ export function useAttachments(
         () => book.update(key, d => ({ ...d, attachments: [], files: [], refusal: undefined })),
         [book, key]
     )
-    return { items, files, error, add, addRead, remove, refuse, clear }
+    return { items, files, error, preparing: preparing > 0, add, addRead, remove, refuse, clear }
 }

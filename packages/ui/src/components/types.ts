@@ -6,8 +6,10 @@ import type { Persistence } from '../state/persisted'
 import type { AboutHost, AppSettings, EngineHost } from '../settings'
 import type { FilesHost, GitHost, PreviewHost, TerminalHost } from '../panel/host-types'
 import type { ShipHost } from '../ship'
+import type { ReachHost } from '../settings/ReachSettings'
 import type { ProviderKeys } from '../setup/types'
 import type { WorktreeHost } from '../state/worktrees'
+import type { ChatFolderHost } from '../state/chat-folders'
 
 /** The menu-bar icon's state: something needs the user, a chat runs, or nothing happens. */
 export type TrayState = 'idle' | 'running' | 'needs_you'
@@ -34,6 +36,11 @@ export interface ChatHost {
     pickWorkspace?(): Promise<string | null>
     /** Shows a folder in the system file manager. Absent: the popover has no such row. */
     revealPath?(path: string): void
+    /**
+     * Chats without a folder: the shell makes, readies, copies and deletes their folders.
+     * Absent: a folder is chosen before the first message.
+     */
+    chatFolders?: ChatFolderHost
     /** The current git branch of a folder (read-only), or null. Absent: no branch row. */
     gitBranch?(cwd: string): Promise<string | null>
     /** Instruction files that exist in a folder (for example AGENTS.md). Absent: no rows. */
@@ -63,6 +70,10 @@ export interface ChatHost {
      * from the page. Resolves false when they cancel. Absent: no export items.
      */
     exportText?(suggestedName: string, text: string): Promise<boolean>
+    /** The same for a table, as a CSV file. Absent: tables have no save button. */
+    exportCsv?(suggestedName: string, text: string): Promise<boolean>
+    /** Opens the system's print panel for the window, which can save a PDF. Absent: no such item. */
+    printPage?(): Promise<void>
     /**
      * Holds or releases a power assertion that stops the Mac sleeping on its own. The shell calls
      * it only while a chat runs. Absent: no such setting.
@@ -111,6 +122,8 @@ export interface ChatHost {
     preview?: PreviewHost
     /** The menu-bar icon. Absent: no icon and no setting for it. */
     tray?: TrayHost
+    /** "Open from anywhere" and "Open at login". Absent: neither setting is shown. */
+    reach?: ReachHost
     /**
      * Stores and removes provider keys in the system key store. The page hands a key over once
      * and keeps no copy. Absent: no setup flow and no Providers page.

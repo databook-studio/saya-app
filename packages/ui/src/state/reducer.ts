@@ -12,6 +12,7 @@ import type {
 import { blockText } from './content'
 import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
+import { trimPictures } from './kept-pictures'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
 import { addUsage } from './totals'
@@ -33,12 +34,14 @@ export type SessionAction =
     | { type: 'replay_started' }
     | { type: 'loaded' }
     | { type: 'load_failed'; message: string }
-    | { type: 'prompt_sent'; text: string; images?: string[] }
+    | { type: 'prompt_sent'; text: string; images?: string[]; pictures?: string[] }
     | { type: 'prompt_done'; stopReason: StopReason; usage?: TurnUsage; messageId?: string }
     | { type: 'details'; details: SessionDetails }
     | { type: 'phases'; phases: PhaseModels }
     | {
           type: 'prompt_failed'
+          /** Refused for its length: the whole message goes back to its box. */
+          tooLarge?: boolean
           text: string
           message: string
           reason?: TurnReason | undefined
@@ -99,9 +102,11 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 text: action.text,
                 origin: 'local',
                 ...(action.images?.length ? { images: action.images } : {}),
+                ...(action.pictures?.length ? { pictures: action.pictures } : {}),
             })
             return {
                 ...next,
+                items: action.pictures?.length ? trimPictures(next.items) : next.items,
                 turn: { status: 'running' },
                 failedPrompt: undefined,
                 ...(view.busy ? { busy: { ...view.busy, active: false } } : {}),
@@ -149,7 +154,11 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 text: message.charAt(0).toUpperCase() + message.slice(1),
                 ...(reason ? { reason } : {}),
             })
-            const failedPrompt = { text: action.text, seq: (view.failedPrompt?.seq ?? 0) + 1 }
+            const failedPrompt = {
+                text: action.text,
+                seq: (view.failedPrompt?.seq ?? 0) + 1,
+                ...(action.tooLarge ? { tooLarge: true } : {}),
+            }
             return { ...next, turn: { status: 'idle' }, retry: undefined, failedPrompt }
         }
         case 'review_started':

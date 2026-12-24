@@ -1,9 +1,9 @@
 ; SAYA's own answer to "delete the app's data" in the uninstaller.
 ;
-; The installer's template would remove the whole data folder, chat worktrees included, and a
-; worktree can hold work that is saved nowhere else. So the template's step is switched off and
+; The installer's template would remove the whole data folder, chat worktrees and the files of
+; chats without a folder included, and both can hold work that is saved nowhere else. So the template's step is switched off and
 ; the app's own files are removed here, each by name. Nothing is ever removed "with everything
-; in it" from a folder that holds worktrees. scripts/uninstall.test.mjs keeps the names in step
+; in it" from a folder that holds either. scripts/uninstall.test.mjs keeps the names in step
 ; with the app.
 
 Var SayaDeleteData
@@ -19,6 +19,12 @@ Var SayaDeleteData
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  ; "Open at login": the entry would point at a program that is gone. An update keeps it.
+  ${If} $UpdateMode <> 1
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "SAYA"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "SAYA"
+  ${EndIf}
+
   ${If} $SayaDeleteData = 1
     ; What the template would have cleared in the registry.
     DeleteRegKey SHCTX "${MANUPRODUCTKEY}"
@@ -36,6 +42,8 @@ Var SayaDeleteData
     Delete "$APPDATA\${BUNDLEID}\drafts.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\git-trust.json"
     Delete "$APPDATA\${BUNDLEID}\git-trust.json.tmp"
+    Delete "$APPDATA\${BUNDLEID}\reach.json"
+    Delete "$APPDATA\${BUNDLEID}\reach.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\settings.json"
     Delete "$APPDATA\${BUNDLEID}\settings.json.tmp"
     Delete "$APPDATA\${BUNDLEID}\workspaces.json"
@@ -63,6 +71,30 @@ Var SayaDeleteData
     ${Else}
       Delete "$APPDATA\${BUNDLEID}\worktrees.json"
       Delete "$APPDATA\${BUNDLEID}\worktrees.json.tmp"
+    ${EndIf}
+    ; Chats without a folder: the same, after the app's own mark in each, which is all an
+    ; unused one may hold.
+    FindFirst $0 $1 "$APPDATA\${BUNDLEID}\chats\*.*"
+    saya_next_chat:
+      StrCmp $1 "" saya_chats_done
+      StrCmp $1 "." saya_skip_chat
+      StrCmp $1 ".." saya_skip_chat
+      Delete "$APPDATA\${BUNDLEID}\chats\$1\.git"
+      Delete "$APPDATA\${BUNDLEID}\chats\$1\.saya-files-gone"
+      RMDir "$APPDATA\${BUNDLEID}\chats\$1"
+    saya_skip_chat:
+      FindNext $0 $1
+      Goto saya_next_chat
+    saya_chats_done:
+    FindClose $0
+    RMDir "$APPDATA\${BUNDLEID}\chats"
+
+    ${If} ${FileExists} "$APPDATA\${BUNDLEID}\chats\*.*"
+      DetailPrint "Chat files kept in $APPDATA\${BUNDLEID}\chats"
+      MessageBox MB_OK|MB_ICONINFORMATION "The files of your chats without a folder were not deleted.$\r$\n$\r$\nYou will find them in:$\r$\n$APPDATA\${BUNDLEID}\chats" /SD IDOK
+    ${Else}
+      Delete "$APPDATA\${BUNDLEID}\chats.json"
+      Delete "$APPDATA\${BUNDLEID}\chats.json.tmp"
     ${EndIf}
     ; Only if nothing is left in it.
     RMDir "$APPDATA\${BUNDLEID}"

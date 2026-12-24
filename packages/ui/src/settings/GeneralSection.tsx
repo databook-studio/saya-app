@@ -1,5 +1,6 @@
 import { machineWords } from '../utils/platform'
 import { Group, SelectRow, SettingsPage, SwitchRow } from './kit'
+import { ReachSettings, type ReachHost } from './ReachSettings'
 import { TEXT_SIZES, type AppSettings, type ThemeChoice } from './settings-store'
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
     canTray: boolean
     /** Absent when the host cannot read pull requests. */
     canCheckPrs: boolean
+    /** Absent when the host has no system-wide shortcut or login entry. */
+    reach?: ReachHost | undefined
 }
 
 const THEMES: readonly { value: ThemeChoice; label: string }[] = [
@@ -94,6 +97,7 @@ export function GeneralSection(props: Props) {
                     />
                 )}
             </Group>
+            {props.reach && <ReachSettings host={props.reach} />}
         </SettingsPage>
     )
 }

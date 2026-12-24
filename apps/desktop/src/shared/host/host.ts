@@ -46,6 +46,8 @@ export function createHost(): ChatHost {
         // Only the Mac shell can hold the assertion: elsewhere there is no switch to show.
         ...(systemOf() === 'mac' ? { keepAwake } : {}),
         exportText: (name, text) => invoke('export_markdown', { name, text }),
+        exportCsv: (name, text) => invoke('export_csv', { name, text }),
+        printPage: () => invoke('print_window'),
         revealPath,
         gitBranch,
         instructionFiles,

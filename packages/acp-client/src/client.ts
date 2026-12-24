@@ -5,6 +5,7 @@ import {
     type PromptOptions,
 } from './client-options'
 import { notificationEvent } from './client-events'
+import { MAX_LINE_BYTES, MAX_REQUEST_BYTES } from './protocol/framing'
 import { assertSupportedEngine, initializeParams, promptParams } from './client-params'
 import { JsonRpcConnection, type RequestOptions } from './connection'
 import { EventHub } from './event-hub'
@@ -84,6 +85,13 @@ export class AcpClient {
         return this.initialized?.capabilities
     }
 
+    /** The longest request this engine reads, in bytes. */
+    get requestLimit(): number {
+        const named = this.initialized?.capabilities.saya.maxRequestBytes
+        const fallback = this.options.maxLineBytes ?? MAX_LINE_BYTES
+        return Math.min(named ?? fallback, MAX_REQUEST_BYTES)
+    }
+
     /** False means every approval request is denied. */
     get hasPermissionHandler(): boolean {
         return this.permissions.registration !== undefined
@@ -105,6 +113,7 @@ export class AcpClient {
         const result = parseInitializeResult(await this.call('initialize', params, { signal }))
         assertSupportedEngine(result)
         this.initialized = result
+        this.conn.limitRequests(this.requestLimit)
         return result
     }
 

@@ -213,6 +213,26 @@
     overflow-x: auto;
 }
 
+.saya-math code {
+    overflow-wrap: anywhere;
+}
+
+/* A wide formula scrolls on its own line instead of widening the conversation. */
+.saya-md .katex-display {
+    overflow: auto hidden;
+    padding-block: var(--saya-space-xs);
+}
+
+.saya-md-table-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    margin-top: calc(var(--saya-space-sm) * -1);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
 .saya-md-table table {
     width: 100%;
     border-collapse: collapse;

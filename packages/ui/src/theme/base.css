@@ -175,6 +175,15 @@
     cursor: not-allowed;
 }
 
+.saya-menu-note {
+    display: block;
+    max-width: 17rem;
+    padding-bottom: var(--saya-space-xs);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    line-height: 1.35;
+}
+
 .saya-kbd {
     margin-left: auto;
     color: var(--saya-text-tertiary);
