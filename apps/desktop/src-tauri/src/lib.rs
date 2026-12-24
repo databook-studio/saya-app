@@ -140,6 +140,7 @@ pub fn run() {
             reach::commands::reach_status,
             reach::commands::reach_set_shortcut,
             reach::commands::reach_set_login,
+            reach::commands::reach_set_keep_running,
             about::app_about,
             updates::update_check,
             updates::update_download,

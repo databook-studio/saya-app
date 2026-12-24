@@ -125,7 +125,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
 
     const resize = { layout, dispatch, scale: text.scale }
 
-    const reminders = useShellReminders(host.reminders, store, known, local.settings, prefs)
+    const reminders = useShellReminders(host, store, known, local.settings, prefs)
     const update = useUpdates({ host, store, state, needsYou, local, openLink, container: root })
     return (
         <ShellProviders

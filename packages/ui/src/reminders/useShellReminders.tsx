@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AppSettings, SettingsStore } from '../settings'
 import type { SayaStore } from '../state/store'
+import type { ChatHost } from '../components/types'
 import { waitingFirst } from './answers'
 import { DueCards } from './DueCards'
 import { remindersLogFor } from './log'
 import { RemindersDialog } from './RemindersDialog'
 import { useReminders } from './useReminders'
-import type { RemindersHost } from './types'
 
 /** The parts of the shell that are about reminders; all absent without an app that keeps them. */
 export function useShellReminders(
-    host: RemindersHost | undefined,
+    { reminders: host, reach }: ChatHost,
     store: SayaStore,
     /** The chats that can still be opened. */
     known: ReadonlySet<string>,
@@ -45,6 +45,7 @@ export function useShellReminders(
                         host={host}
                         listing={listing}
                         refresh={refresh}
+                        reach={reach}
                         model={
                             client.capabilities?.saya.reminders && {
                                 allowed: prefs.modelReminders,

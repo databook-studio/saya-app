@@ -97,7 +97,19 @@ export function GeneralSection(props: Props) {
                     />
                 )}
             </Group>
-            {props.reach && <ReachSettings host={props.reach} />}
+            {props.reach && (
+                <ReachSettings
+                    host={props.reach}
+                    tray={
+                        canTray
+                            ? {
+                                  shown: settings.menuBarIcon,
+                                  show: () => onChange({ menuBarIcon: true }),
+                              }
+                            : undefined
+                    }
+                />
+            )}
         </SettingsPage>
     )
 }

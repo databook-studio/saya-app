@@ -72,7 +72,9 @@ listens for `reminders://changed`.
   includes sleep and ignores a set wall clock.
 - What fired is written before it is announced. If it cannot be written it is still shown, and
   may be shown again after a restart.
-- The clock is looked at every 15 seconds at least. Closing the window quits the app.
+- The clock is looked at every 15 seconds at least. Closing the window quits the app unless
+  "keep running" is on.
+- The model's commands (`reminders_chat_*`) see and stop only what was set in the chat.
 - A click on the notification opens the card on macOS; Windows and Linux report no clicks.
 
 ## Open from anywhere and at login
@@ -88,6 +90,12 @@ before that. The page has three commands of its own; it holds no plugin permissi
   what the system says, including "turned off in the system's settings". It starts the app with
   `--at-login`: hidden when the tray icon is shown, otherwise a window that does not ask for
   focus. The Windows uninstaller removes the value; on macOS and Linux, turn it off first.
+
+## Keep running when the window is closed
+
+Off by default; kept in `reach.json`. `reach/closing.rs` catches only the window's own close and
+hides it, and only while the tray icon is shown. The first time, a dialog says where SAYA went.
+Logging out, shutting down, Quit and updates do not go through a window close.
 
 ## Windows and Linux
 

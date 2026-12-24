@@ -56,6 +56,23 @@ impl Reach {
         }
     }
 
+    pub fn keep_running(&self) -> bool {
+        self.saved().keep_running
+    }
+
+    pub fn set_keep_running(&self, keep: bool) -> Result<(), AppError> {
+        self.change(|saved| saved.keep_running = keep)
+    }
+
+    pub fn told_where(&self) -> bool {
+        self.saved().told_where
+    }
+
+    pub fn remember_told(&self) {
+        // Not written: it is only said again.
+        let _ = self.change(|saved| saved.told_where = true);
+    }
+
     pub fn shortcut(&self) -> (Option<String>, bool) {
         let shortcut = self.saved().shortcut.clone();
         (shortcut, self.working.load(Ordering::SeqCst))

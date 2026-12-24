@@ -1,6 +1,6 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { remindersLogFor } from '../src/reminders/log'
 import { requestKey } from '../src/reminders/log'
 import { box, engine, listed, memory, mount, sidebar, FOLDER } from './no-folder-shell'
@@ -155,6 +155,25 @@ describe('the page', () => {
         expect(page.getByText(/Closing its window quits it/)).toBeVisible()
         expect(page.queryByText(/ask SAYA/i)).toBeNull()
         expect(page.queryByRole('switch')).toBeNull()
+    })
+
+    it('says closing keeps it running when that is set', async () => {
+        const reach = {
+            status: async () => ({
+                shortcutAvailable: false,
+                shortcut: null,
+                shortcutWorking: false,
+                suggested: '',
+                login: null,
+                keepRunning: true,
+            }),
+            setShortcut: vi.fn(),
+            setOpenAtLogin: vi.fn(),
+        }
+        await mount(engine(), { reminders: remindersHost().host, reach })
+        const { page } = await openPage()
+        expect(await page.findByText(/Closing its window keeps it running/)).toBeVisible()
+        expect(page.queryByText(/Closing its window quits it/)).toBeNull()
     })
 
     it('says when the list cannot be used', async () => {

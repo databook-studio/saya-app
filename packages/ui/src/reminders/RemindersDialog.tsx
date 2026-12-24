@@ -6,6 +6,7 @@ import { EmptyState, Group, Row, SettingsPage, SwitchRow } from '../settings/kit
 import { sentenceOf, waitingFirst } from './answers'
 import { NewReminder } from './NewReminder'
 import { countdown, REPEAT_WORDS, whenWords } from './words'
+import type { ReachHost } from '../settings/ReachSettings'
 import type { RemindersHost, ReminderListing, ReminderView, ReminderWish } from './types'
 
 type Props = {
@@ -15,11 +16,16 @@ type Props = {
     refresh: () => void
     /** The setting for the model; absent with an engine that has no such tool. */
     model: { allowed: boolean; onChange: (allowed: boolean) => void } | undefined
+    /** Says whether closing the window keeps SAYA running. */
+    reach: ReachHost | undefined
     onClose: () => void
 }
 
-const RUNNING =
-    'Reminders go off only while SAYA is running. Closing its window quits it: minimise or hide it instead. "Open at login" in Settings starts it again with the computer.'
+const RUNNING = 'Reminders go off only while SAYA is running.'
+const QUITS =
+    'Closing its window quits it: minimise or hide it instead, or turn on "Keep SAYA running when its window is closed" in Settings.'
+const STAYS = 'Closing its window keeps it running; Quit ends it.'
+const LOGIN = '"Open at login" in Settings starts it again with the computer.'
 const NOTIFICATIONS =
     'A due one shows a card here and a system notification. If your system has notifications for SAYA turned off, or Do Not Disturb on, only the card shows.'
 
@@ -33,11 +39,18 @@ function problemOf(listing: ReminderListing): string | undefined {
 }
 
 /** The Reminders page: what is waiting, and a form for a new one. */
-export function RemindersDialog({ host, listing, refresh, model, onClose }: Props) {
+export function RemindersDialog({ host, listing, refresh, model, reach, onClose }: Props) {
     const container = useRoot()
     const [error, setError] = useState<string>()
     // Opened without a trigger of its own: the focus goes back to what had it.
     const [opener] = useState(() => document.activeElement)
+    const [stays, setStays] = useState(false)
+    useEffect(() => {
+        void reach?.status().then(
+            status => setStays(status.keepRunning === true),
+            () => undefined
+        )
+    }, [reach])
     const waiting = waitingFirst(listing?.reminders ?? [])
     // Countdowns move while the page is open; the app holds the time.
     const counting = waiting.some(r => r.kind === 'timer')
@@ -122,7 +135,7 @@ export function RemindersDialog({ host, listing, refresh, model, onClose }: Prop
                                 />
                             </Group>
                         )}
-                        <p className="saya-help">{RUNNING}</p>
+                        <p className="saya-help">{`${RUNNING} ${stays ? STAYS : QUITS} ${LOGIN}`}</p>
                         <p className="saya-help">{NOTIFICATIONS}</p>
                     </SettingsPage>
                     <Dialog.Close className="saya-icon-btn saya-reminders-close" aria-label="Close">

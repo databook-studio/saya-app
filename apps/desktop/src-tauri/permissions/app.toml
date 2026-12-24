@@ -393,6 +393,11 @@ identifier = "allow-reminders-chat-cancel"
 description = "Stop one set in one chat, for its model."
 commands.allow = ["reminders_chat_cancel"]
 
+[[permission]]
+identifier = "allow-reach-set-keep-running"
+description = "Choose whether closing the window keeps SAYA running."
+commands.allow = ["reach_set_keep_running"]
+
 [[set]]
 identifier = "allow-app-commands"
 description = "Every command the main window may call."
@@ -471,6 +476,7 @@ permissions = [
     "allow-reach-status",
     "allow-reach-set-shortcut",
     "allow-reach-set-login",
+    "allow-reach-set-keep-running",
     "allow-chats-root",
     "allow-chat-folder-create",
     "allow-chat-folder-open",

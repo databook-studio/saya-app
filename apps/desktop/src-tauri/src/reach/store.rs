@@ -15,6 +15,10 @@ pub struct Saved {
     pub shortcut: Option<String>,
     /// Whether the tray icon was last shown.
     pub tray_shown: bool,
+    /// Closing the window hides it and leaves SAYA running.
+    pub keep_running: bool,
+    /// The user has been told, once, where SAYA goes then.
+    pub told_where: bool,
 }
 
 /// Far more than the file can need.
@@ -48,6 +52,8 @@ mod tests {
         let saved = Saved {
             shortcut: Some("Control+KeyJ".into()),
             tray_shown: true,
+            keep_running: true,
+            told_where: true,
         };
         save(&dir.path().join("made-on-first-save"), &saved).unwrap();
         assert_eq!(load(&dir.path().join("made-on-first-save")), saved);

@@ -88,6 +88,8 @@ pub fn quit<R: Runtime>(app: &AppHandle<R>) {
     if ASKING.swap(true, Ordering::SeqCst) {
         return;
     }
+    // A question nobody can see would leave Quit doing nothing.
+    crate::notify::commands::show_window(app);
     let app = app.clone();
     std::thread::spawn(move || {
         if confirm(&app, Leaving::Quit) {
@@ -97,14 +99,18 @@ pub fn quit<R: Runtime>(app: &AppHandle<R>) {
     });
 }
 
-/// Closing the app's window ends the app, so it is held back the same way.
+/// Closing the app's window ends the app, so it is held back the same way, unless SAYA is set to
+/// keep running: then the window only hides.
 pub fn on_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event
         && window.label() == main_window::LABEL
-        && running(window.app_handle()) > 0
     {
-        api.prevent_close();
-        quit(window.app_handle());
+        if crate::reach::closing::take(window) {
+            api.prevent_close();
+        } else if running(window.app_handle()) > 0 {
+            api.prevent_close();
+            quit(window.app_handle());
+        }
     }
 }
 
