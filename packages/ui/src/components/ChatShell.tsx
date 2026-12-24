@@ -30,8 +30,7 @@ import { useGitRepos } from './useGitRepos'
 import { useWorktrees } from './useWorktrees'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useSidebarModel } from './useSidebarModel'
-import { useShellReminders } from '../reminders/useShellReminders'
-import { usePrompts } from '../prompts/usePrompts'
+import { useShellExtras } from './useShellExtras'
 import { useSplit } from './useSplit'
 import { useUpdates } from '../updates/useUpdates'
 import type { ChatShellProps } from './chat-shell-props'
@@ -126,8 +125,8 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
 
     const resize = { layout, dispatch, scale: text.scale }
 
-    const reminders = useShellReminders(host, store, known, local.settings, prefs)
-    const prompts = usePrompts(host.prompts, store, root)
+    const extras = useShellExtras(host, store, state, known, local.settings, prefs, root)
+    const { reminders, prompts } = extras
     const update = useUpdates({ host, store, state, needsYou, local, openLink, container: root })
     return (
         <ShellProviders
@@ -136,6 +135,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
             saveTable={host.exportCsv}
             reminders={reminders.cards}
             prompts={prompts.value}
+            report={extras.report.open}
             settings={local.settings}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
@@ -291,8 +291,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     needsYou={needsYou.size}
                     onNewChat={dialogs.newChat}
                 />
-                {reminders.view}
-                {prompts.view}
+                {extras.view}
                 {shell.printView}
             </div>
         </ShellProviders>

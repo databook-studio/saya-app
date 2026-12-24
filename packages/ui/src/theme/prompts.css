@@ -29,3 +29,17 @@
     resize: vertical;
     max-height: 40vh;
 }
+
+/* Report a problem. */
+.saya-report textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--saya-space-xs);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: inherit;
+    resize: vertical;
+    max-height: 45vh;
+}

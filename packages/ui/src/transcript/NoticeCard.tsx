@@ -1,6 +1,7 @@
 import { AlertCircle, Info, X } from 'lucide-react'
 import { useContext } from 'react'
 import { IconButton } from '../primitives'
+import { ReportButton } from '../report/context'
 import { needsProviderSettings, type TurnReason } from '../state/turn-error'
 import { ProviderSettingsContext } from './provider-settings'
 
@@ -35,6 +36,7 @@ export function NoticeCard({ level, text, onDismiss, onRetry, reason }: Props) {
                     Open provider settings
                 </button>
             )}
+            {error && <ReportButton />}
             <IconButton
                 label="Dismiss"
                 icon={X}

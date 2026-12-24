@@ -25,6 +25,8 @@ export interface AppFacts {
     engineVersion?: string
     engineCommit?: string
     build: 'debug' | 'release'
+    /** The operating system and its version, such as "macOS 15.2 (aarch64)". */
+    system?: string
 }
 
 export interface AboutHost {

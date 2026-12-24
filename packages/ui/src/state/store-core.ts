@@ -5,6 +5,7 @@ import {
     type AcpEvent,
 } from '@saya/acp-client'
 import { cancelChildrenOf, withChild } from './children'
+import { engineKind, LOAD_KIND, turnKind } from '../report/report'
 import { classifyEngineError, errorMessage, isEngineFailure } from './engine-status'
 import { Observable } from './observable'
 import { withWorker } from './team'
@@ -102,7 +103,11 @@ export class StoreCore extends Observable<StoreState> {
     dispatch(sessionId: string, action: SessionAction, cwd = this.snapshot.workspace): void {
         const sessions = this.snapshot.sessions
         const current = sessions[sessionId] ?? emptySession(sessionId, cwd)
-        this.patch({ sessions: { ...sessions, [sessionId]: sessionReducer(current, action) } })
+        this.patch({
+            sessions: { ...sessions, [sessionId]: sessionReducer(current, action) },
+            ...(action.type === 'prompt_failed' ? { lastError: turnKind(action.reason) } : {}),
+            ...(action.type === 'load_failed' ? { lastError: LOAD_KIND } : {}),
+        })
     }
 
     /** Tells the store which chat is in view beside the active one, or none. It counts as seen. */
@@ -128,7 +133,8 @@ export class StoreCore extends Observable<StoreState> {
     }
 
     protected patch(partial: Partial<StoreState>): void {
-        this.set({ ...this.snapshot, ...partial })
+        const failed = partial.engine && engineKind(partial.engine)
+        this.set({ ...this.snapshot, ...partial, ...(failed ? { lastError: failed } : {}) })
     }
 
     protected forget(sessionId: string): void {

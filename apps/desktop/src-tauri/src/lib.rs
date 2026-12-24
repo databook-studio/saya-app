@@ -21,6 +21,7 @@ mod reminders;
 mod saya_file;
 mod shown;
 mod smoke;
+mod system;
 mod tray;
 mod updates;
 mod window_fit;

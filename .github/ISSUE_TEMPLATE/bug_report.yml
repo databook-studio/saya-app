@@ -6,7 +6,8 @@ body:
       attributes:
           value: >-
               Do not paste API keys, tokens, private file contents or other people's data. For a
-              security problem, use the private report instead.
+              security problem, use the private report instead. If SAYA made a report for you,
+              it is on your clipboard: paste it into What happened.
     - type: textarea
       id: summary
       attributes:
