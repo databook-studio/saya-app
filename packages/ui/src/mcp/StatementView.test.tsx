@@ -16,12 +16,12 @@ const program = (command: string): McpStatement => ({
 })
 
 describe('StatementView', () => {
-    it('says where a program was found only when it had to be looked for', () => {
-        const view = render(<StatementView statement={program('npx')} />)
-        expect(screen.getByText('Not found')).toBeInTheDocument()
-        view.rerender(<StatementView statement={program('/usr/bin/tool')} />)
-        expect(screen.queryByText('Found at')).not.toBeInTheDocument()
-        view.rerender(<StatementView statement={program('C:\\tools\\tool.exe')} />)
-        expect(screen.queryByText('Found at')).not.toBeInTheDocument()
+    it('shows where the engine found the program, or that it is used as written', () => {
+        const view = render(<StatementView statement={program('/usr/bin/tool')} />)
+        expect(screen.getByText('Used as written')).toBeInTheDocument()
+        view.rerender(
+            <StatementView statement={{ ...program('npx'), foundAt: '/usr/bin/npx' } as never} />
+        )
+        expect(screen.getByText('/usr/bin/npx')).toBeInTheDocument()
     })
 })

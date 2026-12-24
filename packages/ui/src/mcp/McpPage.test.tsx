@@ -40,7 +40,11 @@ function statement(entry: McpEntry): McpStatement[] {
             args: entry.args ?? [],
             folder: '/h',
             alsoPassed: ['PATH'],
-            env: [],
+            env: Object.entries(entry.env ?? {}).map(([name, ref]) => {
+                const key = 'env' in ref ? ref.env : ref.keyring
+                const own = !('env' in ref) && key.startsWith(`mcp.${entry.name}.`)
+                return { name, from: 'env' in ref ? 'env' : 'keyring', key, ownKey: own }
+            }),
             warnings: [{ field: 'args', reason: 'hidden-characters' }],
             digest: 'new',
         },
@@ -51,7 +55,6 @@ function fake(servers: McpServerRow[] = []) {
     const calls: unknown[] = []
     const api = {
         key: {},
-        max: 8,
         keys: {
             store: vi.fn(async (name: string) => void calls.push(['store', name])),
             remove: vi.fn(async (name: string) => void calls.push(['remove', name])),
@@ -174,14 +177,16 @@ describe('McpPage adding', () => {
         await fill(user)
         await user.click(screen.getByRole('button', { name: 'Continue' }))
         await screen.findByRole('heading', { name: 'Check files' })
-        expect(calls[0]).toEqual(['store', 'mcp.files.token'])
+        // The engine judges the entry before anything is stored, and again with the key there.
+        expect(calls.map(c => (c as unknown[])[0])).toEqual(['plan', 'store', 'plan'])
+        expect(calls[1]).toEqual(['store', 'mcp.files.token'])
         expect(JSON.stringify(api.plan.mock.calls)).not.toContain('secret')
         expect(document.body.innerHTML).not.toContain('secret')
         expect(
             screen.getByText('This program runs on this computer with your rights.')
         ).toBeInTheDocument()
         expect(screen.getByText(/has characters that cannot be seen/)).toBeInTheDocument()
-        expect(screen.getByText(/could not find this program/)).toBeInTheDocument()
+        expect(screen.getByText('Used as written')).toBeInTheDocument()
         expect(api.apply).not.toHaveBeenCalled()
         await user.click(screen.getByRole('button', { name: 'Test' }))
         expect(api.test).toHaveBeenCalledWith({ planId: 'plan-1', name: 'files' })
@@ -203,7 +208,7 @@ describe('McpPage adding', () => {
         expect(api.keys.remove).toHaveBeenCalledWith('mcp.files.token')
     })
 
-    it('asks before a server is given a key that is not its own', async () => {
+    it('asks before a server is given a key the statement calls not its own', async () => {
         const { api, user } = await open()
         await user.click(screen.getByRole('button', { name: 'Add a server' }))
         await type(user, 'Name', 'files')
@@ -213,17 +218,47 @@ describe('McpPage adding', () => {
         await user.selectOptions(screen.getByLabelText('Where TOKEN comes from'), 'env')
         await type(user, 'Environment variable for TOKEN', 'OPENAI_API_KEY')
         await user.click(screen.getByRole('button', { name: 'Continue' }))
-        const ask = screen.getByRole('alertdialog')
+        const ask = await screen.findByRole('alertdialog')
         expect(ask).toHaveTextContent('the environment variable OPENAI_API_KEY')
-        expect(api.plan).not.toHaveBeenCalled()
         await user.click(within(ask).getByRole('button', { name: 'Cancel' }))
-        expect(api.plan).not.toHaveBeenCalled()
+        expect(screen.queryByRole('heading', { name: 'Check files' })).not.toBeInTheDocument()
+        expect(api.test).not.toHaveBeenCalled()
+        expect(api.apply).not.toHaveBeenCalled()
         await user.click(screen.getByRole('button', { name: 'Continue' }))
-        await user.click(screen.getByRole('button', { name: 'Let it use the key' }))
-        await waitFor(() => expect(api.plan).toHaveBeenCalled())
-        expect(api.plan.mock.calls[0]![0][0]).toMatchObject({
+        await user.click(await screen.findByRole('button', { name: 'Let it use the key' }))
+        await screen.findByRole('heading', { name: 'Check files' })
+        expect(api.plan.mock.calls.at(-1)![0][0]).toMatchObject({
             env: { TOKEN: { env: 'OPENAI_API_KEY', chosen: true } },
         })
+    })
+
+    it('stores nothing for an entry the engine refuses', async () => {
+        const { api, user } = await open()
+        api.plan.mockRejectedValueOnce(new Error('name must be lowercase'))
+        await fill(user)
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        expect(await screen.findByText(/name must be lowercase/)).toBeInTheDocument()
+        expect(api.keys.store).not.toHaveBeenCalled()
+        expect(screen.getByLabelText('Value of TOKEN')).toHaveValue('sk-very-secret')
+    })
+
+    it('never stores over the key of a server already saved under the name', async () => {
+        const { api, user } = await open([SAVED])
+        const plain = api.plan.getMockImplementation()!
+        api.plan.mockImplementation(async entries => ({
+            ...(await plain(entries)),
+            changes: [{ path: 'mcp_servers.docs', before: 'program x', after: 'program y' }],
+        }))
+        await user.click(screen.getByRole('button', { name: 'Add a server' }))
+        await type(user, 'Name', 'docs')
+        await type(user, 'Program', 'npx')
+        await user.click(screen.getByRole('button', { name: 'Add a variable' }))
+        await type(user, 'Name of variable 1', 'T')
+        await type(user, 'Value of T', 'v')
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await screen.findByRole('heading', { name: 'Check docs' })
+        expect(api.keys.store).toHaveBeenCalledWith('mcp.docs.t.2', 'v')
+        expect(screen.getByText(/already saved under this name/)).toBeInTheDocument()
     })
 
     it('fills the form from a pasted description without saving anything', async () => {
@@ -240,20 +275,12 @@ describe('McpPage adding', () => {
         expect(screen.getByLabelText('Argument 1')).toHaveValue('-y')
         expect(box).toHaveValue('')
         expect(calls).toEqual([])
+        expect(screen.getByLabelText('Where TOKEN comes from')).toHaveValue('new')
         await user.click(screen.getByRole('button', { name: 'Choose…' }))
         expect(screen.getByLabelText('Program')).toHaveValue('/opt/tools/npx')
         await user.click(screen.getByRole('button', { name: 'Continue' }))
         await screen.findByRole('heading', { name: 'Check files' })
         expect(api.keys.store).toHaveBeenCalledWith('mcp.files.token', 'sk-pasted')
         expect(JSON.stringify(api.plan.mock.calls)).not.toContain('sk-pasted')
-    })
-
-    it('keeps the form and says why when the plan is refused', async () => {
-        const { api, user } = await open()
-        api.plan.mockRejectedValueOnce(new Error('an argument reads as a key'))
-        await fill(user)
-        await user.click(screen.getByRole('button', { name: 'Continue' }))
-        expect(await screen.findByText(/reads as a key/)).toBeInTheDocument()
-        expect(screen.getByLabelText('Name')).toHaveValue('files')
     })
 })

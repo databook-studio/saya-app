@@ -69,21 +69,55 @@ describe('WebSearchPage', () => {
         expect(api.keys.remove).toHaveBeenCalledWith('web_search.brave')
     })
 
-    it('takes an https address for SearXNG and no key', async () => {
+    it('leaves judging the address to the engine, and shows its refusal', async () => {
         const { api, user } = await open()
         await user.selectOptions(screen.getByLabelText('Service'), 'searxng')
-        await user.type(screen.getByLabelText('Address'), 'http://s.example/search')
-        expect(screen.getByText('Use an https address.')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+        api.plan.mockRejectedValueOnce(new Error('endpoint must be an https URL'))
+        await user.type(screen.getByLabelText('Address'), 'http://s.example/search')
+        await user.click(screen.getByRole('button', { name: 'Save' }))
+        expect(await screen.findByText(/must be an https URL/)).toBeInTheDocument()
+        expect(api.apply).not.toHaveBeenCalled()
         await user.clear(screen.getByLabelText('Address'))
         await user.type(screen.getByLabelText('Address'), 'https://s.example/search')
         await user.click(screen.getByRole('button', { name: 'Save' }))
         await waitFor(() => expect(api.apply).toHaveBeenCalled())
-        expect(api.plan).toHaveBeenCalledWith({
+        expect(api.plan).toHaveBeenLastCalledWith({
             provider: 'searxng',
             endpoint: 'https://s.example/search',
         })
         expect(api.keys.store).not.toHaveBeenCalled()
+    })
+
+    async function replace(user: ReturnType<typeof userEvent.setup>) {
+        await user.click(screen.getByRole('button', { name: 'Replace key' }))
+        await user.type(screen.getByLabelText('API key'), 'new-key')
+        await user.click(screen.getByRole('button', { name: 'Test' }))
+        await screen.findByText('It works: 3 results')
+    }
+
+    it('keeps the saved key while a replacement is only tried', async () => {
+        const { api, user, unmount } = await open(BRAVE)
+        await replace(user)
+        expect(api.keys.store).toHaveBeenCalledExactlyOnceWith('web_search.brave.2', 'new-key')
+        expect(api.plan).toHaveBeenLastCalledWith({
+            provider: 'brave',
+            keyName: 'web_search.brave.2',
+        })
+        unmount()
+        expect(api.keys.remove).toHaveBeenCalledExactlyOnceWith('web_search.brave.2')
+    })
+
+    it('deletes the old key only when the replacement is saved and the person says so', async () => {
+        const { api, user, unmount } = await open(BRAVE)
+        await replace(user)
+        await user.click(screen.getByRole('button', { name: 'Save' }))
+        const ask = await screen.findByRole('alertdialog', { name: 'Delete the old search key?' })
+        expect(api.keys.remove).not.toHaveBeenCalled()
+        await user.click(within(ask).getByRole('button', { name: 'Delete' }))
+        expect(api.keys.remove).toHaveBeenCalledExactlyOnceWith('web_search.brave')
+        unmount()
+        expect(api.keys.remove).toHaveBeenCalledTimes(1)
     })
 
     it('removes after asking, and asks separately about the key', async () => {

@@ -5,19 +5,21 @@ import { SettingsPage, StepFooter } from '../settings/kit'
 import { StatementView } from './StatementView'
 import { TestOutcome } from './TestOutcome'
 import type { McpConfig } from './types'
-import { missing, NOT_FOUND } from './words'
 
 type Props = {
     api: McpConfig
     name: string
     plan: SetupPlan
+    /** The plan writes over a saved server, though this was an add. */
+    replaces?: boolean
     onBack(): void
     onSaved(): void
     onTested(digest: string, result: McpTestResult): void
 }
 
 /** Step two: what would happen, before anything is started or saved. */
-export function ServerReview({ api, name, plan, onBack, onSaved, onTested }: Props) {
+export function ServerReview(props: Props) {
+    const { api, name, plan, replaces, onBack, onSaved, onTested } = props
     const [busy, setBusy] = useState<'test' | 'save'>()
     const [result, setResult] = useState<McpTestResult>()
     const [failure, setFailure] = useState<string>()
@@ -64,9 +66,9 @@ export function ServerReview({ api, name, plan, onBack, onSaved, onTested }: Pro
             }
         >
             {statement && <StatementView statement={statement} />}
-            {statement && missing(statement) && (
-                <p className="saya-banner" role="alert" data-level="warning">
-                    {NOT_FOUND}
+            {replaces && (
+                <p className="saya-banner" role="status" data-level="warning">
+                    A server is already saved under this name. Saving replaces it.
                 </p>
             )}
             {result && <TestOutcome result={result} />}

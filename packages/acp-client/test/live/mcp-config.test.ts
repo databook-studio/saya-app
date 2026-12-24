@@ -63,12 +63,33 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
         expect(tried.ok).toBe(false)
     })
 
+    it('is the one that refuses a name, an address and a key not given by choice', async ({
+        skip,
+    }) => {
+        if (!can) skip()
+        const { setup } = engine.client.saya
+        const refused = (entry: object) => expect(setup.plan({ mcp: [entry as never] })).rejects
+        await refused({ name: 'My Docs', command: 'x' }).toThrow(/lowercase/)
+        await refused({ name: 'a', url: 'http://example.com' }).toThrow(/https/)
+        await refused({ name: 'a', command: 'x', env: { T: { env: 'HOME' } } }).toThrow(/chosen/)
+        // What the app's review says "replaces" from.
+        const entry = { name: 'twice', command: process.execPath, args: [server] }
+        await setup.apply((await setup.plan({ mcp: [entry] })).planId)
+        const again = await setup.plan({ mcp: [{ ...entry, args: [] }] })
+        expect(again.changes).toContainEqual(
+            expect.objectContaining({ path: 'mcp_servers.twice', before: expect.anything() })
+        )
+        await setup.apply((await setup.plan({ mcp: [{ name: 'twice', remove: true }] })).planId)
+    })
+
     it('saves a search service and reports one it cannot reach', async ({ skip }) => {
         if (!can) skip()
         const { setup } = engine.client.saya
         const plan = await setup.plan({
             webSearch: { provider: 'searxng', endpoint: 'https://127.0.0.1:9/search' },
         })
+        // What the app's native question for a search service is worded from.
+        expect(plan.changes.map(c => c.path)).toContain('web_search.endpoint')
         expect(await setup.testWebSearch(plan.planId)).toMatchObject({ ok: false })
         await setup.apply(plan.planId)
         expect((await setup.status()).webSearch).toMatchObject({

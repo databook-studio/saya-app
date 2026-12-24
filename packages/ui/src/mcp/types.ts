@@ -5,7 +5,6 @@ import type { ProviderKeys } from '../setup/types'
 export interface McpConfig {
     /** One per engine client: test results are remembered under it. */
     key: object
-    max: number
     keys: ProviderKeys
     list(cwd?: string): Promise<McpList>
     test(request: McpTestRequest): Promise<McpTestResult>

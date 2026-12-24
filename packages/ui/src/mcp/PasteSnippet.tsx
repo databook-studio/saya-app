@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Disclosure } from '../settings/kit'
-import { parseSnippet, type Snippet } from './model'
+import { parseSnippet, type Snippet } from './snippet'
 
 type Read = Exclude<Snippet, { error: string }>
 

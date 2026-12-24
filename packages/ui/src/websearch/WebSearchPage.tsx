@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { SetupStatus, WebSearchChange, WebSearchStatus, WebSearchTest } from '@saya/acp-client'
 import { describe } from '../panel/useLoad'
 import { ConfirmDialog } from '../primitives'
 import { keyStoreName } from '../providers/key-store'
-import { useKeyInput } from '../providers/useKeyInput'
 import { SelectRow, SettingsPage, StatusText } from '../settings/kit'
 import type { WebSearchConfig } from './types'
-
-/** The one place the search key is kept; the app gives no other key to a search service. */
-export const SEARCH_KEY = 'web_search.brave'
+import { useSearchKey } from './useSearchKey'
 
 const NAMES: Record<string, string> = { brave: 'Brave Search', searxng: 'SearXNG' }
 
@@ -21,15 +18,6 @@ export const goesTo = (service: Service): string =>
           ? 'When SAYA searches the web, your search words go to the server at this address.'
           : 'With no search service, SAYA cannot search the web.'
 
-const httpsOk = (text: string) => {
-    try {
-        const url = new URL(text)
-        return url.protocol === 'https:' && !url.username && !url.password && !url.search
-    } catch {
-        return false
-    }
-}
-
 export function WebSearchPage({ api }: { api: WebSearchConfig }) {
     const [current, setCurrent] = useState<WebSearchStatus | null>()
     const [service, setService] = useState<Service>('')
@@ -39,10 +27,8 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
     const [result, setResult] = useState<WebSearchTest>()
     const [failure, setFailure] = useState<string>()
     const [note, setNote] = useState<string>()
-    const [asking, setAsking] = useState<'remove' | 'key'>()
-    const [keyRef, input] = useKeyInput(api.keys, SEARCH_KEY)
-    /** A key stored here for a service that is not saved: taken back if it never is. */
-    const fresh = useRef(false)
+    /** `key`: a stored key nothing reads any more, offered for deletion. */
+    const [asking, setAsking] = useState<'remove' | { key: string; old: boolean }>()
 
     const show = useCallback(({ webSearch }: SetupStatus) => {
         setCurrent(webSearch ?? null)
@@ -57,38 +43,26 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
     useEffect(() => {
         void load()
     }, [load])
-    useEffect(
-        () => () => {
-            if (fresh.current) void api.keys.remove(SEARCH_KEY).catch(() => undefined)
-        },
-        [api]
-    )
-
-    const stored = current?.key?.name === SEARCH_KEY && current.key.resolves === true
-    const [kept, setKept] = useState(false)
-    const haveKey = stored || kept
+    const key = useSearchKey(api.keys, current)
+    const { ref: keyRef, input } = key
+    const haveKey = key.have
     const field = service === 'brave' && (!haveKey || replacing)
+    // Only that there is something to plan: the engine judges it.
     const ready =
         service === 'brave'
             ? haveKey || input.hasKey
-            : service === 'searxng' && httpsOk(address.trim())
+            : service === 'searxng' && address.trim() !== ''
     const locked = current?.editable === false
 
     /** Stores a typed key, then plans the change. Nothing is written by a plan. */
     const planned = async () => {
+        let change: WebSearchChange = { provider: 'searxng', endpoint: address.trim() }
         if (service === 'brave') {
-            const done = await input.flush()
-            if (done === 'failed') return undefined
-            if (done === 'stored') {
-                fresh.current = !stored
-                setKept(true)
-                setReplacing(false)
-            }
+            const keyName = await key.flush()
+            if (keyName === undefined) return undefined
+            setReplacing(false)
+            change = { provider: 'brave', keyName }
         }
-        const change: WebSearchChange =
-            service === 'brave'
-                ? { provider: 'brave', keyName: SEARCH_KEY }
-                : { provider: 'searxng', endpoint: address.trim() }
         return (await api.plan(change)).planId
     }
 
@@ -101,7 +75,8 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
             if (what === 'remove') {
                 const { planId } = await api.plan({ remove: true })
                 await api.apply(planId)
-                if (stored || kept) setAsking('key')
+                const left = key.left()
+                if (left) setAsking({ key: left, old: false })
                 setNote('Web search is removed. New chats cannot search the web.')
                 return await load()
             }
@@ -109,7 +84,8 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
             if (planId === undefined) return
             if (what === 'test') return setResult(await api.test(planId))
             await api.apply(planId)
-            fresh.current = false
+            const replaced = key.saved()
+            if (replaced) setAsking({ key: replaced, old: true })
             setNote('Saved. New chats search with it; open chats keep their setting.')
             await load()
         } catch (e) {
@@ -119,12 +95,10 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
         }
     }
 
-    const forgetKey = async () => {
+    const forgetKey = async (name: string) => {
         setAsking(undefined)
         try {
-            await api.keys.remove(SEARCH_KEY)
-            fresh.current = false
-            setKept(false)
+            await key.forget(name)
         } catch {
             setFailure('The stored key could not be deleted.')
         }
@@ -185,9 +159,6 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
                                 value={address}
                                 onChange={e => setAddress(e.target.value)}
                             />
-                            {address !== '' && !httpsOk(address.trim()) && (
-                                <p className="saya-help">Use an https address.</p>
-                            )}
                         </div>
                     )}
                     {field && (
@@ -279,14 +250,14 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
                     onCancel={() => setAsking(undefined)}
                 />
             )}
-            {asking === 'key' && (
+            {typeof asking === 'object' && (
                 <ConfirmDialog
-                    title="Delete the search key too?"
-                    description={`It is kept in ${keyStoreName()}.`}
-                    detail={SEARCH_KEY}
+                    title={asking.old ? 'Delete the old search key?' : 'Delete the search key too?'}
+                    description={`Nothing reads it now. It is kept in ${keyStoreName()}.`}
+                    detail={asking.key}
                     confirmLabel="Delete"
                     danger
-                    onConfirm={() => void forgetKey()}
+                    onConfirm={() => void forgetKey(asking.key)}
                     onCancel={() => setAsking(undefined)}
                 />
             )}

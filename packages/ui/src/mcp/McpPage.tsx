@@ -6,7 +6,7 @@ import { ConfirmDialog } from '../primitives'
 import { keyStoreName } from '../providers/key-store'
 import { EmptyState, Group, SettingsPage } from '../settings/kit'
 import { systemOf } from '../utils/platform'
-import { draftOf, emptyDraft, entryOf, keyName, row, type Draft } from './model'
+import { draftOf, emptyDraft, entryOf, named, notItsOwn, type Draft } from './model'
 import { ServerForm } from './ServerForm'
 import { ServerReview } from './ServerReview'
 import { ServerRow } from './ServerRow'
@@ -16,7 +16,7 @@ import type { McpConfig } from './types'
 const tested = new WeakMap<object, Map<string, McpTestResult>>()
 
 type View = { at: 'list' } | { at: 'form' } | { at: 'review'; plan: SetupPlan }
-type Asking = { remove: McpServerRow } | { keys: string[] }
+type Asking = { remove: McpServerRow } | { keys: string[] } | { lend: string[] }
 
 type Props = {
     api: McpConfig
@@ -68,27 +68,31 @@ export function McpPage({ api, cwd, children }: Props) {
         setView({ at: 'list' })
     }
 
-    /** Stores what was typed, then asks the engine what the server would be. */
-    const review = async () => {
+    /**
+     * The engine judges the entry first, with keys by name only. A key that is not the server's
+     * own gets its own question; only then are typed values stored, and the plan made again.
+     */
+    const review = async (lent = false) => {
+        setAsking(undefined)
         setBusy('plan')
         setFailure(undefined)
         try {
-            const saved = list?.servers.find(s => s.name === draft.original)
-            const had = saved ? draftOf(saved).keys.map(k => k.ref) : []
-            let next = draft
-            for (const k of draft.keys.filter(k => k.source === 'new')) {
-                // Never over a key the saved server uses: that one stays until Save.
-                let name = keyName(draft.name, k.name.trim())
-                for (let n = 2; had.includes(name); n++)
-                    name = keyName(draft.name, `${k.name.trim()}.${n}`)
-                await api.keys.store(name, values.current.get(k.id) ?? '')
-                values.current.delete(k.id)
+            const saved = list?.servers.find(s => s.name === draft.name && s.layer !== 'project')
+            const { next, store } = named(draft, saved ? draftOf(saved).keys.map(k => k.ref) : [])
+            const plan = () => api.plan([entryOf(next, systemOf())])
+            let planned = await plan()
+            const others = notItsOwn(planned.mcp?.[0])
+            if (others.length > 0 && !lent) return setAsking({ lend: others })
+            for (const { id, name } of store) {
+                await api.keys.store(name, values.current.get(id) ?? '')
                 fresh.current.add(name)
-                const kept = { ...row(k.name, 'keep', name), id: k.id }
-                next = { ...next, keys: next.keys.map(o => (o.id === k.id ? kept : o)) }
-                setDraft(next)
             }
-            setView({ at: 'review', plan: await api.plan([entryOf(next, systemOf())]) })
+            if (store.length > 0) {
+                for (const { id } of store) values.current.delete(id)
+                setDraft(next)
+                planned = await plan()
+            }
+            setView({ at: 'review', plan: planned })
         } catch (e) {
             setFailure(describe(e))
         } finally {
@@ -136,20 +140,30 @@ export function McpPage({ api, cwd, children }: Props) {
         }
     }
 
-    const taken = (list?.servers ?? []).filter(s => s.layer !== 'project').map(s => s.name)
     if (view.at === 'form')
         return (
-            <ServerForm
-                api={api}
-                draft={draft}
-                onDraft={setDraft}
-                valuesRef={values}
-                taken={taken}
-                busy={busy === 'plan'}
-                failure={failure}
-                onCancel={close}
-                onContinue={() => void review()}
-            />
+            <>
+                <ServerForm
+                    api={api}
+                    draft={draft}
+                    onDraft={setDraft}
+                    valuesRef={values}
+                    busy={busy === 'plan'}
+                    failure={failure}
+                    onCancel={close}
+                    onContinue={() => void review()}
+                />
+                {asking && 'lend' in asking && (
+                    <ConfirmDialog
+                        title="Give this server a key that is not its own?"
+                        description={`${draft.name} will be able to read it. The same key may be used for other things.`}
+                        detail={asking.lend.join('\n')}
+                        confirmLabel="Let it use the key"
+                        onConfirm={() => void review(true)}
+                        onCancel={() => setAsking(undefined)}
+                    />
+                )}
+            </>
         )
     if (view.at === 'review')
         return (
@@ -157,6 +171,12 @@ export function McpPage({ api, cwd, children }: Props) {
                 api={api}
                 name={draft.name}
                 plan={view.plan}
+                replaces={
+                    !draft.original &&
+                    view.plan.changes.some(
+                        c => c.path === `mcp_servers.${draft.name}` && c.before !== undefined
+                    )
+                }
                 onBack={() => setView({ at: 'form' })}
                 onSaved={() => {
                     fresh.current.clear()
@@ -175,7 +195,6 @@ export function McpPage({ api, cwd, children }: Props) {
             />
         )
 
-    const full = taken.length >= api.max
     return (
         <SettingsPage title="MCP servers" description="Extra tools from servers you set up.">
             {failure && (
@@ -224,12 +243,10 @@ export function McpPage({ api, cwd, children }: Props) {
                         type="button"
                         className="saya-btn"
                         data-variant="primary"
-                        disabled={full}
                         onClick={() => open(emptyDraft())}
                     >
                         Add a server
                     </button>
-                    {full && <span className="saya-help">{`At most ${api.max} servers.`}</span>}
                 </div>
             )}
             {children}

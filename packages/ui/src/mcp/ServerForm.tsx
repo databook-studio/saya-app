@@ -1,9 +1,8 @@
 import { X } from 'lucide-react'
 import { useState, type RefObject } from 'react'
-import { ConfirmDialog } from '../primitives'
 import { SettingsPage, StepFooter } from '../settings/kit'
 import { KeyRows } from './KeyRows'
-import { borrowed, problemWith, type Draft } from './model'
+import { incomplete, type Draft } from './model'
 import { PasteSnippet } from './PasteSnippet'
 import type { McpConfig } from './types'
 
@@ -12,7 +11,6 @@ type Props = {
     draft: Draft
     onDraft(draft: Draft): void
     valuesRef: RefObject<Map<number, string>>
-    taken: readonly string[]
     busy: boolean
     failure: string | undefined
     onCancel(): void
@@ -21,24 +19,16 @@ type Props = {
 
 /** Step one: how the server is reached. Nothing is started or saved here. */
 export function ServerForm(props: Props) {
-    const { api, draft, onDraft, valuesRef, taken, busy, failure } = props
+    const { api, draft, onDraft, valuesRef, busy, failure } = props
     const [problem, setProblem] = useState<string>()
-    const [asking, setAsking] = useState<string[]>([])
     /** Pasted values replace what the fields hold, so they are built again. */
     const [filled, setFilled] = useState(0)
     const set = (patch: Partial<Draft>) => onDraft({ ...draft, ...patch })
 
     const submit = () => {
-        const wrong =
-            problemWith(draft, taken) ??
-            draft.keys
-                .filter(k => k.source === 'new' && !valuesRef.current.get(k.id))
-                .map(k => `Give a value for ${k.name}.`)[0]
+        const wrong = incomplete(draft, valuesRef.current)
         setProblem(wrong)
-        if (wrong) return
-        const others = borrowed(draft)
-        if (others.length > 0) return setAsking(others)
-        props.onContinue()
+        if (!wrong) props.onContinue()
     }
     const choose = async () => {
         const path = await api.pickProgram?.()
@@ -191,19 +181,6 @@ export function ServerForm(props: Props) {
                 <p className="saya-banner" role="alert" data-level="error">
                     {problem ?? failure}
                 </p>
-            )}
-            {asking.length > 0 && (
-                <ConfirmDialog
-                    title="Give this server a key that is not its own?"
-                    description={`${draft.name || 'This server'} will be able to read it. The same key may be used for other things.`}
-                    detail={asking.join('\n')}
-                    confirmLabel="Let it use the key"
-                    onConfirm={() => {
-                        setAsking([])
-                        props.onContinue()
-                    }}
-                    onCancel={() => setAsking([])}
-                />
             )}
         </SettingsPage>
     )

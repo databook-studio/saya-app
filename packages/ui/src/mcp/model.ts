@@ -1,4 +1,4 @@
-import type { McpEntry, McpKeyRef, McpServerRow } from '@saya/acp-client'
+import type { McpEntry, McpKeyRef, McpServerRow, McpStatement } from '@saya/acp-client'
 import type { System } from '../utils/platform'
 
 /**
@@ -72,42 +72,35 @@ export function keyName(server: string, field: string): string {
     return full.length <= 64 ? full : `${full.slice(0, 55)}-${mark(field)}`
 }
 
-const NAME = /^[a-z0-9_-]{1,32}$/
-const localHost = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/
-
-function addressProblem(text: string): string | undefined {
-    let url: URL
-    try {
-        url = new URL(text)
-    } catch {
-        return 'Enter the web address, starting with https://.'
-    }
-    if (url.username || url.password || url.search)
-        return 'Leave user names, passwords and “?” parts out of the address. Use a header for a key.'
-    if (url.protocol === 'https:' || (url.protocol === 'http:' && localHost.test(url.hostname)))
-        return undefined
-    return 'Use an https address. Plain http is only for a server on this computer.'
-}
-
-/** What must be put right before anything is stored or planned. */
-export function problemWith(draft: Draft, taken: readonly string[]): string | undefined {
-    if (!NAME.test(draft.name) || draft.name.includes('__'))
-        return 'Give it a name of up to 32 lowercase letters, digits, “_” or “-”.'
-    if (draft.name !== draft.original && taken.includes(draft.name))
-        return 'There is already a server with this name.'
-    if (draft.kind === 'program' && !draft.command.trim()) return 'Enter the program to run.'
-    if (draft.kind === 'web') {
-        const problem = addressProblem(draft.url.trim())
-        if (problem) return problem
-    }
+/**
+ * What would be lost or empty before the engine could see it. Everything else (names, commands,
+ * addresses, key references) is judged by the engine's plan, and its refusal is shown.
+ */
+export function incomplete(draft: Draft, values: ReadonlyMap<number, string>): string | undefined {
     const names = draft.keys.map(k => k.name.trim())
-    if (names.some(n => !n)) return 'Give every key a name.'
     if (new Set(names).size !== names.length) return 'The same key name is used twice.'
-    if (draft.keys.some(k => k.source === 'env' && !k.ref.trim()))
-        return 'Enter the name of the environment variable.'
-    return undefined
+    const empty = draft.keys.find(k => k.source === 'new' && !values.get(k.id))
+    return empty ? `Give a value for ${empty.name.trim() || 'the key'}.` : undefined
 }
 
+/**
+ * Names for the typed values, none over a key the saved server reads (that one stays until
+ * Save). `next` is the draft once they are stored.
+ */
+export function named(draft: Draft, used: readonly string[]) {
+    const store: { id: number; name: string }[] = []
+    const keys = draft.keys.map(k => {
+        if (k.source !== 'new') return k
+        let name = keyName(draft.name, k.name.trim())
+        for (let n = 2; used.includes(name); n++)
+            name = keyName(draft.name, `${k.name.trim()}.${n}`)
+        store.push({ id: k.id, name })
+        return { ...row(k.name, 'keep', name), id: k.id }
+    })
+    return { next: { ...draft, keys }, store }
+}
+
+// The engine looks a bare name up as a `.exe` only; these ship as `.cmd` on Windows.
 const WINDOWS_SHIMS = new Set(['npx', 'npm', 'pnpm', 'yarn'])
 
 function reference(server: string, k: KeyRow): McpKeyRef {
@@ -134,73 +127,11 @@ export function entryOf(draft: Draft, system: System): McpEntry {
     }
 }
 
-/** The keys that are not the server's own, in words: each needs its own yes. */
-export function borrowed(draft: Draft): string[] {
-    return draft.keys
-        .filter(k => k.source === 'env' || (k.source === 'keep' && !k.own))
-        .map(k =>
-            k.source === 'env' || k.from === 'env'
-                ? `the environment variable ${k.ref.trim()}`
-                : `the stored key ${k.ref}`
-        )
-}
-
-export type Snippet =
-    { draft: Draft; values: Map<number, string>; others: number } | { error: string }
-
-const isMap = (v: unknown): v is Record<string, unknown> =>
-    typeof v === 'object' && v !== null && !Array.isArray(v)
-const isServer = (v: unknown): v is Record<string, unknown> =>
-    isMap(v) && (typeof v.command === 'string' || typeof v.url === 'string')
-
-const UNREADABLE = 'This is not a server description SAYA can read. It needs a command or a url.'
-
-/** Reads the usual JSON description of a server. It only fills the form; nothing is saved. */
-export function parseSnippet(text: string): Snippet {
-    let value: unknown
-    try {
-        value = JSON.parse(text)
-    } catch {
-        return { error: 'That is not complete JSON. Copy the whole block, braces included.' }
-    }
-    if (!isMap(value)) return { error: UNREADABLE }
-    const table = isMap(value.mcpServers)
-        ? value.mcpServers
-        : isServer(value)
-          ? { '': value }
-          : value
-    const found = Object.entries(table).filter((e): e is [string, Record<string, unknown>] =>
-        isServer(e[1])
-    )
-    const first = found[0]
-    if (!first) return { error: UNREADABLE }
-    const [called, server] = first
-    const web = typeof server.command !== 'string'
-    const values = new Map<number, string>()
-    const given = web ? server.headers : server.env
-    const keys = Object.entries(isMap(given) ? given : {}).map(([name, v]) => {
-        const variable = /^\$\{(?:env:)?([A-Za-z_][A-Za-z0-9_]*)\}$/.exec(String(v))
-        if (variable) return row(name, 'env', variable[1]!)
-        const added = row(name, 'new')
-        values.set(added.id, String(v))
-        return added
-    })
-    const name = called
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, '-')
-        .replace(/__+/g, '_')
-        .slice(0, 32)
-    return {
-        draft: {
-            ...emptyDraft(),
-            name,
-            kind: web ? 'web' : 'program',
-            command: web ? '' : String(server.command),
-            args: !web && Array.isArray(server.args) ? server.args.map(String) : [],
-            url: web ? String(server.url) : '',
-            keys,
-        },
-        values,
-        others: found.length - 1,
-    }
+/** The keys the engine's statement says are not the server's own: each needs its own yes. */
+export function notItsOwn(statement: McpStatement | undefined): string[] {
+    if (!statement) return []
+    const rows = statement.kind === 'program' ? statement.env : statement.headers
+    return rows
+        .filter(k => !k.ownKey)
+        .map(k => `${k.from === 'env' ? 'the environment variable' : 'the stored key'} ${k.key}`)
 }

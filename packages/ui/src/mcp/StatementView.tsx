@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { McpStatement } from '@saya/acp-client'
-import { keyText, reachText, warningText, missing } from './words'
+import { keyText, reachText, warningText } from './words'
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
@@ -52,11 +52,9 @@ export function StatementView({ statement: s }: { statement: McpStatement }) {
                         <Fact label="Program">
                             <code>{s.command}</code>
                         </Fact>
-                        {(s.foundAt || missing(s)) && (
-                            <Fact label="Found at">
-                                {s.foundAt ? <code>{s.foundAt}</code> : 'Not found'}
-                            </Fact>
-                        )}
+                        <Fact label="Found at">
+                            {s.foundAt ? <code>{s.foundAt}</code> : 'Used as written'}
+                        </Fact>
                         <Fact label="Arguments">
                             <Lines lines={s.args} />
                         </Fact>

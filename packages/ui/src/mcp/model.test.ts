@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { McpServerRow } from '@saya/acp-client'
-import {
-    borrowed,
-    draftOf,
-    emptyDraft,
-    entryOf,
-    keyName,
-    parseSnippet,
-    problemWith,
-    row,
-} from './model'
+import { draftOf, emptyDraft, entryOf, keyName, incomplete, notItsOwn, row } from './model'
+import { parseSnippet } from './snippet'
 
 const draft = () => ({ ...emptyDraft(), name: 'docs', command: 'npx', args: ['-y', 'docs', ''] })
 
@@ -24,24 +16,20 @@ describe('keyName', () => {
     })
 })
 
-describe('problemWith', () => {
-    it('says what is missing or not allowed, before anything is stored', () => {
-        expect(problemWith(draft(), [])).toBeUndefined()
-        expect(problemWith({ ...draft(), name: 'My Docs' }, [])).toMatch(/lowercase/)
-        expect(problemWith({ ...draft(), name: 'a__b' }, [])).toMatch(/lowercase/)
-        expect(problemWith(draft(), ['docs'])).toMatch(/already/)
-        expect(problemWith({ ...draft(), command: ' ' }, [])).toMatch(/program/)
-        expect(problemWith({ ...draft(), kind: 'web', url: 'http://example.com' }, [])).toMatch(
-            /https/
-        )
-        expect(
-            problemWith({ ...draft(), kind: 'web', url: 'http://127.0.0.1:8/mcp' }, [])
-        ).toBeUndefined()
-        expect(problemWith({ ...draft(), keys: [row('', 'new')] }, [])).toMatch(/name/)
-        expect(problemWith({ ...draft(), keys: [row('T', 'new'), row('T', 'new')] }, [])).toMatch(
-            /twice/
-        )
-        expect(problemWith({ ...draft(), keys: [row('T', 'env', '')] }, [])).toMatch(/environment/)
+describe('incomplete', () => {
+    it('speaks only of what would be lost before the engine could see it', () => {
+        const values = new Map<number, string>()
+        const d = draft()
+        expect(incomplete(d, values)).toBeUndefined()
+        // Names, commands and addresses are the engine's to judge.
+        expect(incomplete({ ...d, name: 'My Docs', command: '' }, values)).toBeUndefined()
+        expect(incomplete({ ...d, kind: 'web', url: 'ftp://x' }, values)).toBeUndefined()
+        const twice = [row('T', 'env', 'A'), row('T', 'env', 'B')]
+        expect(incomplete({ ...d, keys: twice }, values)).toMatch(/twice/)
+        const typed = row('TOKEN', 'new')
+        expect(incomplete({ ...d, keys: [typed] }, values)).toMatch(/value for TOKEN/)
+        values.set(typed.id, 'x')
+        expect(incomplete({ ...d, keys: [typed] }, values)).toBeUndefined()
     })
 })
 
@@ -79,22 +67,27 @@ describe('entryOf', () => {
     })
 })
 
-describe('borrowed', () => {
-    it('names every key that is not the server’s own', () => {
-        const d = {
-            ...draft(),
-            keys: [
-                row('A', 'new'),
-                row('B', 'env', 'HOME_TOKEN'),
-                row('C', 'keep', 'mcp.docs.c', { from: 'keyring', own: true }),
-                row('D', 'keep', 'anthropic', { from: 'keyring', own: false }),
+describe('notItsOwn', () => {
+    it('names the keys the engine’s statement says are not the server’s own', () => {
+        const key = (from: string, name: string, ownKey: boolean) => ({
+            name: 'N',
+            from,
+            key: name,
+            ownKey,
+        })
+        const statement = {
+            kind: 'program' as const,
+            env: [
+                key('env', 'HOME_TOKEN', false),
+                key('keyring', 'mcp.docs.c', true),
+                key('keyring', 'anthropic', false),
             ],
         }
-        expect(borrowed(d)).toEqual([
+        expect(notItsOwn(statement as never)).toEqual([
             'the environment variable HOME_TOKEN',
             'the stored key anthropic',
         ])
-        expect(borrowed(draft())).toEqual([])
+        expect(notItsOwn(undefined)).toEqual([])
     })
 })
 
@@ -135,16 +128,17 @@ describe('parseSnippet', () => {
         const out = parseSnippet(text)
         if ('error' in out) throw new Error(out.error)
         expect(out.draft).toMatchObject({
-            name: 'my-tool',
+            name: 'My Tool',
             kind: 'program',
             command: 'npx',
             args: ['-y', 'x', '3'],
         })
         expect(out.draft.keys.map(k => [k.name, k.source, k.ref])).toEqual([
             ['TOKEN', 'new', ''],
-            ['REF', 'env', 'HOME_TOKEN'],
+            ['REF', 'new', ''],
         ])
         expect(out.values.get(out.draft.keys[0]!.id)).toBe('sk-secret')
+        expect(out.values.get(out.draft.keys[1]!.id)).toBe('${HOME_TOKEN}')
         expect(JSON.stringify(out.draft)).not.toContain('sk-secret')
         expect(out.others).toBe(1)
     })
