@@ -2,14 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { ChatHost } from '../components/types'
 import type { StoreState } from '../state/types'
 import { hostError } from '../state/worktrees'
+import { printReady } from './print-ready'
 import { PrintView } from './PrintView'
-
-/** Waits until the copy's pictures and fonts are in, or they would print blank. */
-async function ready(): Promise<void> {
-    const pictures = Array.from(document.querySelectorAll<HTMLImageElement>('.saya-print img'))
-    await Promise.all(pictures.map(img => img.decode?.().catch(() => undefined)))
-    await document.fonts?.ready
-}
 
 /**
  * Keeps the printed copy of one chat and asks the host to print it. The copy stays until another
@@ -28,7 +22,7 @@ export function usePrintChat(
     )
     useEffect(() => {
         if (!asked) return
-        void ready()
+        void printReady()
             .then(() => host.printPage?.())
             .catch(error => onError(hostError(error)))
     }, [asked, host, onError])

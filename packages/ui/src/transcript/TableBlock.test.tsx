@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { Markdown } from './Markdown'
@@ -30,6 +30,18 @@ describe('a table in an answer', () => {
             '\uFEFFitem,price\r\n"tea, loose",-5\r\na,\'=1+1\r\n'
         )
         expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('saves a formula as it was written', async () => {
+        const save = vi.fn(async (_name: string, _text: string) => true)
+        const view = render(
+            <SaveTable.Provider value={save}>
+                <Markdown text={'| f |\n| - |\n| $x^2$ |'} onOpenLink={() => undefined} />
+            </SaveTable.Provider>
+        )
+        await waitFor(() => expect(view.container.querySelector('.katex')).not.toBeNull())
+        await userEvent.click(button()!)
+        expect(save.mock.calls[0]![1]).toBe('\uFEFFf\r\n$x^2$\r\n')
     })
 
     it('says so when the file could not be saved', async () => {

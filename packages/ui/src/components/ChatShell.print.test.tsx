@@ -24,7 +24,7 @@ describe('ChatShell: saving a chat as PDF', () => {
         await userEvent.type(await box(), 'look here{Enter}')
         await rowMenu()
         const item = await screen.findByRole('menuitem', { name: /Save as PDF…/ })
-        expect(item).toHaveTextContent('Messages, code, tables, pictures sent this session')
+        expect(item).toHaveTextContent('Messages, code, tables, recent pictures you sent')
         await userEvent.click(item)
         await waitFor(() => expect(printPage).toHaveBeenCalledTimes(1))
         expect(seen[0]).toContain('look here')

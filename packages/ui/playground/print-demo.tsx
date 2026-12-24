@@ -1,4 +1,8 @@
+import { useEffect } from 'react'
+import { printReady } from '../src/export/print-ready'
 import { PrintView } from '../src/export/PrintView'
+import { Markdown } from '../src/transcript/Markdown'
+import { SaveTable } from '../src/transcript/save-table'
 import { emptySession } from '../src/state/session-view'
 import type { SessionView } from '../src/state/types'
 
@@ -7,6 +11,12 @@ const PICTURE = `data:image/svg+xml;utf8,${encodeURIComponent(
 )}`
 
 const ANSWER = `## Plan
+
+The share is \\(p = a / (a + b)\\), priced from $5 to $10, and
+
+$$
+\\sum_{i=1}^{n} \\frac{x_i^2}{\\sqrt{n}} \\le \\left( \\int_0^1 f(t)\\,dt \\right)
+$$
 
 Here is the order of work, with a long line of code that has to wrap on paper and a table.
 
@@ -46,4 +56,17 @@ const session: SessionView = {
 }
 
 /** `?demo=print`: the printed copy of a long chat, for looking at it on paper. */
-export const PrintDemo = () => <PrintView title="Turn these dates into a plan" session={session} />
+export function PrintDemo() {
+    // The same wait the app does before printing.
+    useEffect(() => void printReady(), [])
+    return <PrintView title="Turn these dates into a plan" session={session} />
+}
+
+/** `?demo=answer`: one answer on screen, with its table and formulas. */
+export const AnswerDemo = () => (
+    <div className="saya-root" style={{ display: 'block', overflow: 'auto', padding: '2rem' }}>
+        <SaveTable.Provider value={async () => true}>
+            <Markdown text={ANSWER} onOpenLink={() => undefined} />
+        </SaveTable.Provider>
+    </div>
+)

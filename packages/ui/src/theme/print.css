@@ -67,6 +67,10 @@
         overflow: visible;
     }
 
+    .saya-print .katex-display {
+        overflow: visible;
+    }
+
     .saya-print :is(th, td) {
         overflow-wrap: anywhere;
     }

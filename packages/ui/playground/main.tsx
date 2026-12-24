@@ -1,7 +1,7 @@
 import { AcpClient, createMemoryPair } from '@saya/acp-client'
 import { StrictMode, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { PrintDemo } from './print-demo'
+import { AnswerDemo, PrintDemo } from './print-demo'
 import { ChatShell, SetupGate, storeFor } from '../src'
 import type { GatePhase, PaneId, ProviderKeys } from '../src'
 import { searchFakeFiles } from '../src/dev/fake-files'
@@ -171,50 +171,54 @@ void store.start(noFolder ? '' : FOLDER).then(async () => {
     else if (demo !== 'empty' && demo !== 'newchat' && !noFolder) await store.openSession('past-1')
 })
 
-createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-        {demo === 'print' && <PrintDemo />}
-        <FirstRun>
-            <ChatShell
-                client={client}
-                workspace={noFolder ? undefined : FOLDER}
-                initialPane={initialPane as PaneId | 'launcher' | undefined}
-                host={{
-                    openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
-                    exportCsv: async () => true,
-                    printPage: async () => undefined,
-                    pickWorkspace: async () => '/work/other',
-                    ...(withoutFolder ? { chatFolders: chats } : {}),
-                    revealPath: () => undefined,
-                    gitBranch: async () => 'main',
-                    instructionFiles: async () => ['AGENTS.md'],
-                    searchFiles: async (_cwd, query, limit) => searchFakeFiles(query, limit),
-                    openInEditor: () => undefined,
-                    files: fakeFiles,
-                    git: createFakeGit(),
-                    ship: createFakeShip(),
-                    worktrees: createFakeWorktrees(),
-                    terminal,
-                    preview: fakePreview(),
-                    engine: fakeEngineHost(),
-                    providerKeys,
-                    settings:
-                        firstLaunch || withoutFolder
-                            ? memoryStore({ restoreLastChat: false })
-                            : localStore('saya-playground:settings'),
-                    banner: { label: 'Relaunch to update', onAction: () => undefined },
-                    metadata:
-                        firstLaunch || withoutFolder
-                            ? memoryStore({ restoreLastChat: false })
-                            : localStore('saya-playground:chats'),
-                    memory: withoutFolder
-                        ? memoryStore({ recent: [FOLDER, SITE] })
-                        : firstLaunch
-                          ? memoryStore()
-                          : localStore('saya-playground:memory'),
-                    ...browserAlerts(),
-                }}
-            />
-        </FirstRun>
-    </StrictMode>
-)
+if (demo === 'answer') {
+    document.documentElement.dataset.theme = params.get('theme') ?? 'light'
+    createRoot(document.getElementById('root')!).render(<AnswerDemo />)
+} else
+    createRoot(document.getElementById('root')!).render(
+        <StrictMode>
+            {demo === 'print' && <PrintDemo />}
+            <FirstRun>
+                <ChatShell
+                    client={client}
+                    workspace={noFolder ? undefined : FOLDER}
+                    initialPane={initialPane as PaneId | 'launcher' | undefined}
+                    host={{
+                        openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
+                        exportCsv: async () => true,
+                        printPage: async () => undefined,
+                        pickWorkspace: async () => '/work/other',
+                        ...(withoutFolder ? { chatFolders: chats } : {}),
+                        revealPath: () => undefined,
+                        gitBranch: async () => 'main',
+                        instructionFiles: async () => ['AGENTS.md'],
+                        searchFiles: async (_cwd, query, limit) => searchFakeFiles(query, limit),
+                        openInEditor: () => undefined,
+                        files: fakeFiles,
+                        git: createFakeGit(),
+                        ship: createFakeShip(),
+                        worktrees: createFakeWorktrees(),
+                        terminal,
+                        preview: fakePreview(),
+                        engine: fakeEngineHost(),
+                        providerKeys,
+                        settings:
+                            firstLaunch || withoutFolder
+                                ? memoryStore({ restoreLastChat: false })
+                                : localStore('saya-playground:settings'),
+                        banner: { label: 'Relaunch to update', onAction: () => undefined },
+                        metadata:
+                            firstLaunch || withoutFolder
+                                ? memoryStore({ restoreLastChat: false })
+                                : localStore('saya-playground:chats'),
+                        memory: withoutFolder
+                            ? memoryStore({ recent: [FOLDER, SITE] })
+                            : firstLaunch
+                              ? memoryStore()
+                              : localStore('saya-playground:memory'),
+                        ...browserAlerts(),
+                    }}
+                />
+            </FirstRun>
+        </StrictMode>
+    )

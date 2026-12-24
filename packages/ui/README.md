@@ -299,3 +299,9 @@ to run a live turn that stops at an approval card (`/help` gives a short answer)
 - `?theme=dark|light` forces a theme.
 
 Nothing there is real: no engine, no keys, invented paths.
+
+## Formulas
+
+`$…$`, `$$…$$`, `\(…\)` and `\[…\]` in an answer are drawn as formulas; code, addresses and prices
+are left as written. The drawing code and its fonts load with the first formula. Build with
+`woff2Only()` from `woff2-only.mjs`, which ships one font format and keeps fonts out of `data:` URLs.

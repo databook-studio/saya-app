@@ -12,6 +12,7 @@ import type {
 import { blockText } from './content'
 import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
+import { trimPictures } from './kept-pictures'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
 import { addUsage } from './totals'
@@ -105,6 +106,7 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
             })
             return {
                 ...next,
+                items: action.pictures?.length ? trimPictures(next.items) : next.items,
                 turn: { status: 'running' },
                 failedPrompt: undefined,
                 ...(view.busy ? { busy: { ...view.busy, active: false } } : {}),

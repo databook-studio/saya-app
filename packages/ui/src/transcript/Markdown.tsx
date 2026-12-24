@@ -1,6 +1,8 @@
 import { memo, useMemo, type ComponentProps } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { Formula } from '../math/Formula'
+import { remarkFormulas } from '../math/remark-formulas'
 import { CodeBlock } from './CodeBlock'
 import { TableBlock } from './TableBlock'
 
@@ -33,6 +35,7 @@ export const Markdown = memo(function Markdown({ text, onOpenLink }: Props) {
             img: Image,
             pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
             table: TableBlock,
+            span: Span,
         }),
         [onOpenLink]
     )
@@ -50,8 +53,16 @@ export const Markdown = memo(function Markdown({ text, onOpenLink }: Props) {
     )
 })
 
-const REMARK = [remarkGfm]
+const REMARK = [remarkGfm, remarkFormulas]
 const safeUrl = (url: string): string => safeHttpsUrl(url) ?? ''
+
+/** The only spans with a formula's source are the ones made from the text above. */
+function Span({ node: _, ...props }: ComponentProps<'span'> & { node?: unknown }) {
+    const data = props as typeof props & Record<`data-${string}`, string | undefined>
+    const tex = data['data-tex']
+    if (tex === undefined) return <span {...props} />
+    return <Formula tex={tex} source={data['data-source']!} display={!!data['data-display']} />
+}
 
 function Image({ alt, src }: ComponentProps<'img'>) {
     return (

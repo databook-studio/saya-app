@@ -48,7 +48,7 @@ export function SessionRowItem({ row, active, disabled, canClose, showFolder, ac
             ? [
                   {
                       label: 'Save as PDF…',
-                      note: 'Messages, code, tables, pictures sent this session. Steps as one line.',
+                      note: 'Messages, code, tables, recent pictures you sent. Steps as one line.',
                       onSelect: () => actions.onPrint?.(id),
                   },
               ]

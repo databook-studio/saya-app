@@ -2,9 +2,17 @@ import { useContext, useRef, useState, type ComponentProps } from 'react'
 import { toCsv } from '../export/csv'
 import { SaveTable } from './save-table'
 
-/** The words of each cell, as shown. */
+/** A cell's words as shown, with a formula as it was written rather than as it was drawn. */
+function wordsOf(cell: HTMLTableCellElement): string {
+    const copy = cell.cloneNode(true) as HTMLTableCellElement
+    copy.querySelectorAll('[data-source]').forEach(math =>
+        math.replaceWith(math.getAttribute('data-source')!)
+    )
+    return copy.textContent?.trim() ?? ''
+}
+
 const rowsOf = (table: HTMLTableElement) =>
-    Array.from(table.rows, row => Array.from(row.cells, cell => cell.textContent?.trim() ?? ''))
+    Array.from(table.rows, row => Array.from(row.cells, wordsOf))
 
 /** A table in its own scrolling block, with a quiet way to keep it as a file. */
 export function TableBlock({ children }: ComponentProps<'table'>) {
