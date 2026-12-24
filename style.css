@@ -213,3 +213,20 @@ figure .shot img {
 figcaption {
     text-align: center;
 }
+
+/* "For code" and "For everything else": side by side where there is room. */
+.sides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    column-gap: 2rem;
+}
+
+/* A prompt to copy: it wraps, so nothing is hidden on a narrow screen. */
+pre.prompt {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+article {
+    margin-bottom: 2.5rem;
+}

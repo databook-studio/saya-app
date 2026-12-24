@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+        />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light dark" />
+        <title>SAYA examples</title>
+        <meta
+            name="description"
+            content="Eight worked examples for SAYA, for code and everyday work, with the words to type."
+        />
+        <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+        <link rel="icon" type="image/png" sizes="64x64" href="icon.png" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="SAYA examples" />
+        <meta
+            property="og:description"
+            content="What to type, what SAYA does, what it asks you and what you end up with."
+        />
+        <meta property="og:url" content="https://saya.databookstudio.com/examples.html" />
+        <meta property="og:image" content="https://saya.databookstudio.com/social.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+            property="og:image:alt"
+            content="The SAYA logo and the words: a desktop agent for code and everyday work, on lavender"
+        />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <a class="skip" href="#main">Skip to the content</a>
+        <header>
+            <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32" /> SAYA</a>
+            <nav aria-label="Pages">
+                <ul>
+                    <li><a href="./">Download</a></li>
+                    <li><a href="examples.html" aria-current="page">Examples</a></li>
+                    <li><a href="help.html">Help</a></li>
+                    <li><a href="privacy.html">Privacy</a></li>
+                </ul>
+            </nav>
+        </header>
+        <main id="main">
+            <h1>Examples</h1>
+            <p class="lead">
+                Open a folder, choose a mode, and type what you want in your own words. These are
+                places to start. What a model does with them differs from one model to the next, so
+                read what it asks before you allow it.
+            </p>
+            <nav aria-label="On this page" class="toc">
+                <ul>
+                    <li><a href="#code">For code</a></li>
+                    <li><a href="#everyday">For everything else</a></li>
+                </ul>
+            </nav>
+
+            <h2 id="code">For code</h2>
+            <article aria-labelledby="fix">
+                <h3 id="fix">Fix a failing test</h3>
+                <p>Type:</p>
+                <pre
+                    class="prompt"
+                    tabindex="0"
+                    aria-label="What to type: Fix a failing test"
+                ><code>The date test is failing. Find out why and fix it.</code></pre>
+                <dl>
+                    <dt>SAYA</dt>
+                    <dd>Runs the test, reads the code, changes it and runs the test again.</dd>
+                    <dt>It asks you</dt>
+                    <dd>In Ask mode, before each command and each file change.</dd>
+                    <dt>You end up with</dt>
+                    <dd>The change as a diff, and the test run that shows it.</dd>
+                </dl>
+                <figure>
+                    <picture class="shot">
+                        <source
+                            media="(prefers-color-scheme: dark)"
+                            srcset="images/test-dark.webp"
+                        />
+                        <img
+                            src="images/test-light.webp"
+                            width="1280"
+                            height="860"
+                            loading="lazy"
+                            alt="A chat in SAYA: a test run that fails, a one-line change to a date function shown as a diff, and the test run passing."
+                        />
+                    </picture>
+                    <figcaption>A failing test, the change, and the test passing.</figcaption>
+                </figure>
+            </article>
+            <article aria-labelledby="plan">
+                <h3 id="plan">Plan, then build</h3>
+                <p>Choose <strong>Plan</strong> mode under the message box, then type:</p>
+                <pre
+                    class="prompt"
+                    tabindex="0"
+                    aria-label="What to type: Plan, then build"
+                ><code>Add a dark theme to the settings page. Plan it first.</code></pre>
+                <dl>
+                    <dt>SAYA</dt>
+                    <dd>
+                        In Plan mode it reads the page and writes a plan. Nothing changes until you
+                        approve it.
+                    </dd>
+                    <dt>It asks you</dt>
+                    <dd>
+                        To approve the plan or keep planning, then, in Ask mode, before each change.
+                    </dd>
+                    <dt>You end up with</dt>
+                    <dd>
+                        The change, which you can look at in the preview beside the chat if your
+                        project serves its page on your computer.
+                    </dd>
+                </dl>
+                <figure>
+                    <picture class="shot">
+                        <source
+                            media="(prefers-color-scheme: dark)"
+                            srcset="images/plan-dark.webp"
+                        />
+                        <img
+                            src="images/plan-light.webp"
+                            width="900"
+                            height="700"
+                            loading="lazy"
+                            alt="A plan in SAYA for adding a dark theme, in three steps, with the buttons Approve plan and Keep planning."
+                        />
+                    </picture>
+                    <figcaption>A plan waits for your approval.</figcaption>
+                </figure>
+            </article>
+            <article aria-labelledby="two">
+                <h3 id="two">Two things at once</h3>
+                <p>Type:</p>
+                <pre
+                    class="prompt"
+                    tabindex="0"
+                    aria-label="What to type: Two things at once"
+                ><code>Use two workers in the background: one writes tests for the shopping list, the other documents it in the README.</code></pre>
+                <dl>
+                    <dt>SAYA</dt>
+                    <dd>
+                        Starts two workers. In a Git project, each one that writes has its own copy,
+                        made from your last commit.
+                    </dd>
+                    <dt>It asks you</dt>
+                    <dd>
+                        What the workers need approved, and again before a worker's changes are
+                        applied to your folder.
+                    </dd>
+                    <dt>You end up with</dt>
+                    <dd>Two sets of changes to review in the Team panel, and to apply or leave.</dd>
+                </dl>
+            </article>
+            <article aria-labelledby="pr">
+                <h3 id="pr">From change to pull request</h3>
+                <p>Type:</p>
+                <pre
+                    class="prompt"
+                    tabindex="0"
+                    aria-label="What to type: From change to pull request"
+                ><code>Write a commit message for what is staged.</code></pre>
+                <dl>
+                    <dt>SAYA</dt>
+                    <dd>
+                        Reads the staged changes and suggests a message. You stage, commit, push and
+                        open the pull request with the buttons in the Changes panel.
+                    </dd>
+                    <dt>It asks you</dt>
+                    <dd>
+                        Before the command that reads the changes, if one is needed, and before a
+                        push or a pull request.
+                    </dd>
+                    <dt>You end up with</dt>
+                    <dd>
+                        A commit and a pull request on GitHub. This needs Git, and the GitHub CLI
+                        signed in.
+                    </dd>
+                </dl>
+                <figure>
+                    <picture class="shot">
+                        <source media="(prefers-color-scheme: dark)" srcset="images/pr-dark.webp" />
+                        <img
+                            src="images/pr-light.webp"
+                            width="1280"
+                            height="800"
+                            loading="lazy"
+                            alt="SAYA with a suggested commit message in the chat and, beside it, the Changes panel with two staged files, Commit, Push branch and Create PR."
+                        />
+                    </picture>
+                    <figcaption>The message in the chat, the buttons beside it.</figcaption>
+                </figure>
+            </article>
+
+            <h2 id="everyday">For everything else</h2>
+            <article aria-labelledby="summary">
+                <h3 id="summary">Sum up notes and a budget</h3>
+                <p>Type:</p>
+                <pre
+                    class="prompt"
+                    tabindex="0"
+                    aria-label="What to type: Sum up notes and a budget"
+                ><code>Turn notes.md and budget.csv into a one-page summary I can read before Sunday.</code></pre>
+                <dl>
+                    <dt>SAYA</dt>
+                    <dd>Reads both files and writes summary.md.</dd>
+                    <dt>It asks you</dt>
+                    <dd>In Ask mode, before it writes the file.</dd>
+                    <dt>You end up with</dt>
+                    <dd>A summary in your folder and a short version in the chat.</dd>
+                </dl>
+                <figure>
+                    <picture class="shot">
+                        <source
+                            media="(prefers-color-scheme: dark)"
+                            srcset="images/chat-dark.webp"
+                        />
+                        <img
+                            src="images/chat-light.webp"
+                            width="1280"
+                            height="880"
+                            loading="lazy"
+                            alt="SAYA with a list of chats on the left and, in the open one, an answer that sums up household notes and a budget as a short list and a table."
+                        />
+                    </picture>
+                    <figcaption>The short version in the chat.</figcaption>
+                </figure>
+                <figure>
+                    <picture class="shot">
+                        <source
+                            media="(prefers-color-scheme: dark)"
+                            srcset="images/changes-dark.webp"
+                        />
+                        <img
+                            src="images/changes-light.webp"
+                            width="1280"
+                            height="880"
+                            loading="lazy"
+                            alt="A chat in SAYA with the Changes panel open beside it, showing summary.md as a new file with its contents marked as added."
+                        />
+                    </picture>
+                    <figcaption>
+                        In a folder that is a Git repository, Changes shows what differs, beside the
+                        chat.
+                    </figcaption>
+                </figure>
+            </article>
+            <article aria-labelledby="add">
+                <h3 id="add">Add to a document</h3>
+                <p>Type:</p>
+                <pre
+                    class="prompt"
+                    tabindex="0"
+                    aria-label="What to type: Add to a document"
+                ><code>Add a shopping list for painting the hall to summary.md.</code></pre>
+                <dl>
+                    <dt>SAYA</dt>
+                    <dd>Writes the new lines at the end of the file.</dd>
+                    <dt>It asks you</dt>
+                    <dd>In Ask mode, it shows the lines first and waits.</dd>
+                    <dt>You end up with</dt>
+                    <dd>The same file with your list in it.</dd>
+                </dl>
+                <figure>
+                    <picture class="shot">
+                        <source
+                            media="(prefers-color-scheme: dark)"
+                            srcset="images/ask-dark.webp"
+                        />
+                        <img
+                            src="images/ask-light.webp"
+                            width="900"
+                            height="700"
+                            loading="lazy"
+                            alt="An approval card in SAYA showing the lines it wants to add to summary.md, with the buttons Allow once and Reject."
+                        />
+                    </picture>
+                    <figcaption>The new lines, waiting for your yes.</figcaption>
+                </figure>
+            </article>
+            <article aria-labelledby="tidy">
+                <h3 id="tidy">Tidy a folder</h3>
+                <p>Choose <strong>Plan</strong> mode under the message box, then type:</p>
+                <pre
+                    class="prompt"
+                    tabindex="0"
+                    aria-label="What to type: Tidy a folder"
+                ><code>Sort the files in this folder into folders by kind, and start each meeting note's name with its date. Show me your plan first.</code></pre>
+                <dl>
+                    <dt>SAYA</dt>
+                    <dd>
+                        In Plan mode it looks through the folder and lists what it would move and
+                        rename.
+                    </dd>
+                    <dt>It asks you</dt>
+                    <dd>
+                        To approve the plan, then before each command that moves or renames. Going
+                        back to an earlier message does not undo what a command did, so keep a copy.
+                    </dd>
+                    <dt>You end up with</dt>
+                    <dd>The folder sorted the way you approved.</dd>
+                </dl>
+            </article>
+            <article aria-labelledby="pages">
+                <h3 id="pages">Compare two web pages</h3>
+                <p>Type:</p>
+                <pre
+                    class="prompt"
+                    tabindex="0"
+                    aria-label="What to type: Compare two web pages"
+                ><code>Read these two pages and tell me how they differ: [address of the first] [address of the second]</code></pre>
+                <dl>
+                    <dt>SAYA</dt>
+                    <dd>
+                        Fetches the two pages and compares them. It reads pages at https addresses.
+                        Searching the web needs a search service set up in the settings file.
+                    </dd>
+                    <dt>It asks you</dt>
+                    <dd>In Ask mode, before it fetches each page.</dd>
+                    <dt>You end up with</dt>
+                    <dd>A comparison in the chat, which you can ask it to save as a file.</dd>
+                </dl>
+            </article>
+        </main>
+        <footer>
+            <p>
+                SAYA is published by DataBook Studio.
+                <a href="https://github.com/databook-studio/saya-app">Source code</a>, under the
+                Apache License 2.0.
+            </p>
+        </footer>
+    </body>
+</html>
