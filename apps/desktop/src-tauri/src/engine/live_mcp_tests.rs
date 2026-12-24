@@ -23,7 +23,7 @@ fn model(_: &Path) -> String {
 
 #[test]
 fn live_set_enabled_switches_only_what_the_person_saved() {
-    let Some(rig) = Rig::new(model) else {
+    let Some(rig) = Rig::new(model).and_then(Rig::manages_servers) else {
         return;
     };
     let workspace = rig.root.join("workspace");

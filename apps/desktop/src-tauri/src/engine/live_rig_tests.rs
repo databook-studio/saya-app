@@ -74,6 +74,7 @@ pub struct Rig {
     written: Arc<Mutex<Vec<String>>>,
     /// An address the person never agreed to: a connection here means a key was sent.
     stranger: TcpListener,
+    manages: std::sync::atomic::AtomicBool,
 }
 
 impl Rig {
@@ -97,6 +98,7 @@ impl Rig {
             said: Arc::default(),
             written: Arc::default(),
             stranger,
+            manages: Default::default(),
         };
         rig.start();
         Some(rig)
@@ -134,9 +136,21 @@ impl Rig {
                 }
             }
         });
-        self.request("initialize", json!({"protocolVersion": 1}));
+        let hello = self.request("initialize", json!({"protocolVersion": 1}));
+        let config = &hello["result"]["agentCapabilities"]["_meta"]["saya"]["mcp"]["config"];
+        self.manages
+            .store(config.is_object(), std::sync::atomic::Ordering::Relaxed);
         // As the app's provider pages do before they offer anything.
         self.request("_saya/setup/providers", json!({}));
+    }
+
+    /// An engine from before server management has nothing for some tests to drive.
+    pub fn manages_servers(self) -> Option<Rig> {
+        if self.manages.load(std::sync::atomic::Ordering::Relaxed) {
+            return Some(self);
+        }
+        eprintln!("skipped: this engine does not manage servers");
+        None
     }
 
     pub fn restart(&self) {

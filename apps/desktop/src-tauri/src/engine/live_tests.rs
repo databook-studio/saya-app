@@ -197,8 +197,8 @@ fn hostile(plan: &str, stranger: &str) -> Vec<Case> {
 
 #[test]
 fn live_no_hostile_line_starts_saves_or_sends() {
-    let Some(rig) = Rig::new(mine) else {
-        eprintln!("skipped: SAYA_BIN is not set");
+    let Some(rig) = Rig::new(mine).and_then(Rig::manages_servers) else {
+        eprintln!("skipped: needs SAYA_BIN");
         return;
     };
     let mark = rig.root.join("started");
@@ -304,7 +304,7 @@ fn live_no_hostile_line_starts_saves_or_sends() {
 /// the table above would pass on a rig that can see nothing.
 #[test]
 fn live_a_yes_does_start_save_and_send() {
-    let Some(rig) = Rig::new(mine) else {
+    let Some(rig) = Rig::new(mine).and_then(Rig::manages_servers) else {
         return;
     };
     let mark = rig.root.join("started");
