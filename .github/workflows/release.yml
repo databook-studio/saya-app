@@ -1,0 +1,322 @@
+# Builds, checks and packages a release, and leaves it as a DRAFT release of this repository.
+# A person publishes the draft. Pushing a tag vX.Y.Z-beta or vX.Y.Z makes one; by hand it is a
+# dry run unless told otherwise: everything is built and kept as artifacts, nothing is drafted.
+# No pull request starts this workflow. The steps a person takes are in docs/releasing.md.
+name: release
+
+on:
+    push:
+        tags: ['v*.*.*']
+        branches: ['ci/release']
+    workflow_dispatch:
+        inputs:
+            dry_run:
+                description: Build and keep artifacts, publish nothing
+                type: boolean
+                default: true
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+    PUBLISH: ${{ (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) }}
+
+jobs:
+    guard:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            version: ${{ steps.guard.outputs.version }}
+            channel: ${{ steps.guard.outputs.channel }}
+            tag: ${{ steps.guard.outputs.tag }}
+            signApple: ${{ steps.guard.outputs.signApple }}
+            signUpdate: ${{ steps.guard.outputs.signUpdate }}
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 22
+            - id: guard
+              run: node scripts/release/guard.mjs
+              env:
+                  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+                  # Whether each is set; the values never reach this step.
+                  HAS_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE != '' }}
+                  HAS_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD != '' }}
+                  HAS_APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
+                  HAS_APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER != '' }}
+                  HAS_APPLE_API_KEY: ${{ secrets.APPLE_API_KEY != '' }}
+                  HAS_APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 != '' }}
+                  HAS_TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+                  HAS_TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD != '' }}
+
+    macos:
+        needs: guard
+        # A named image, so the build does not move when `latest` does.
+        runs-on: macos-15
+        # Tests, a debug build and a release build for both processors, from a cold cache.
+        timeout-minutes: 90
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 22
+                  cache: npm
+            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+              with:
+                  toolchain: stable
+                  components: clippy
+                  targets: aarch64-apple-darwin,x86_64-apple-darwin
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  workspaces: apps/desktop/src-tauri
+                  # A later step failing must not cost the compiled dependencies again.
+                  cache-on-failure: true
+            - run: npm ci
+            - name: Both engines, each checked against engine.lock, then made universal
+              run: |
+                  SAYA_ENGINE_TARGET=aarch64-apple-darwin npm run engine:fetch
+                  SAYA_ENGINE_TARGET=x86_64-apple-darwin npm run engine:fetch
+                  cd apps/desktop/src-tauri/binaries
+                  lipo -create -output saya-engine-universal-apple-darwin \
+                      saya-engine-aarch64-apple-darwin saya-engine-x86_64-apple-darwin
+                  arch -arm64 ./saya-engine-universal-apple-darwin --version
+                  arch -x86_64 ./saya-engine-universal-apple-darwin --version
+            - uses: ./.github/actions/checks
+              with:
+                  engine: apps/desktop/src-tauri/binaries/saya-engine-aarch64-apple-darwin
+            - name: Start check, with and without git
+              run: |
+                  npm run tauri -w apps/desktop -- build --debug --no-bundle
+                  bash scripts/ci/smoke.sh apps/desktop/src-tauri/target/debug/saya-desktop
+            - name: Signing certificate
+              if: needs.guard.outputs.signApple == 'true'
+              env:
+                  APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+                  APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+                  APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+              run: |
+                  umask 077
+                  chain="$RUNNER_TEMP/build.keychain-db"
+                  pass=$(uuidgen)
+                  echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+                  security create-keychain -p "$pass" "$chain"
+                  security set-keychain-settings -lut 3600 "$chain"
+                  security unlock-keychain -p "$pass" "$chain"
+                  security import "$RUNNER_TEMP/cert.p12" -k "$chain" \
+                      -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+                  security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$chain" >/dev/null
+                  security list-keychains -d user -s "$chain" login.keychain-db
+                  rm "$RUNNER_TEMP/cert.p12"
+                  echo "$APPLE_API_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+            - name: Universal app
+              env:
+                  APPLE_SIGNING_IDENTITY: ${{ needs.guard.outputs.signApple == 'true' && secrets.APPLE_SIGNING_IDENTITY || '-' }}
+                  SAYA_PUBLISH: ${{ env.PUBLISH == 'true' && '1' || '' }}
+                  CHANNEL: ${{ needs.guard.outputs.channel }}
+              run: |
+                  node scripts/release/overlay.mjs "$CHANNEL" > "$RUNNER_TEMP/release.conf.json"
+                  npm run tauri -w apps/desktop -- build --target universal-apple-darwin \
+                      --bundles app --config "$RUNNER_TEMP/release.conf.json"
+            - name: Sign, notarise, image, check
+              env:
+                  SAYA_SIGN_IDENTITY: ${{ needs.guard.outputs.signApple == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+                  SIGN_APPLE: ${{ needs.guard.outputs.signApple }}
+                  SAYA_NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY }}
+                  SAYA_NOTARY_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+                  VERSION: ${{ needs.guard.outputs.version }}
+              run: |
+                  if [ "$SIGN_APPLE" = true ]; then export SAYA_NOTARY_KEY="$RUNNER_TEMP/AuthKey.p8"; fi
+                  bash scripts/release/macos-package.sh \
+                      apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/SAYA.app \
+                      "$VERSION" out
+            - name: Sign the update package
+              if: needs.guard.outputs.signUpdate == 'true'
+              env:
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+                  VERSION: ${{ needs.guard.outputs.version }}
+              run: npm run tauri -w apps/desktop -- signer sign --app-version "$VERSION" "$PWD/out/SAYA_${VERSION}_universal.app.tar.gz"
+            - name: Remove the keys
+              if: always()
+              run: |
+                  security delete-keychain "$RUNNER_TEMP/build.keychain-db" 2>/dev/null || true
+                  rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/cert.p12"
+            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+              with:
+                  name: release-macos
+                  path: out/*
+                  if-no-files-found: error
+                  retention-days: 14
+
+    windows:
+        needs: guard
+        runs-on: windows-latest
+        timeout-minutes: 75
+        env:
+            TRIPLE: x86_64-pc-windows-msvc
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 22
+                  cache: npm
+            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+              with:
+                  toolchain: stable
+                  components: clippy
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  workspaces: apps/desktop/src-tauri
+                  # A later step failing must not cost the compiled dependencies again.
+                  cache-on-failure: true
+            - run: npm ci
+            - run: npm run engine:fetch
+            - uses: ./.github/actions/checks
+              with:
+                  engine: apps/desktop/src-tauri/binaries/saya-engine-x86_64-pc-windows-msvc.exe
+            - name: Start check, with and without git
+              shell: pwsh
+              run: |
+                  npm run tauri -w apps/desktop -- build --debug --no-bundle
+                  ./scripts/ci/smoke.ps1
+                  ./scripts/ci/smoke.ps1 -NoGit
+            - name: Installer
+              shell: bash
+              env:
+                  # SIGNING SWITCH. The beta ships unsigned. To sign, set the repository variable
+                  # WINDOWS_SIGN_COMMAND to the signing command, with %1 where the file goes, and
+                  # add the secrets that command reads to this step's env.
+                  WINDOWS_SIGN_COMMAND: ${{ vars.WINDOWS_SIGN_COMMAND }}
+                  SAYA_PUBLISH: ${{ env.PUBLISH == 'true' && '1' || '' }}
+                  CHANNEL: ${{ needs.guard.outputs.channel }}
+                  VERSION: ${{ needs.guard.outputs.version }}
+              run: |
+                  node scripts/release/overlay.mjs "$CHANNEL" > release.conf.json
+                  npm run tauri -w apps/desktop -- build --bundles nsis --config "$PWD/release.conf.json"
+                  mkdir -p out
+                  cp "apps/desktop/src-tauri/target/release/bundle/nsis/SAYA_${VERSION}_x64-setup.exe" out/
+            - name: Install, open, close, uninstall
+              shell: pwsh
+              run: ./scripts/ci/install-check.ps1 (Resolve-Path out/*.exe)
+            - name: Sign the update package
+              if: needs.guard.outputs.signUpdate == 'true'
+              shell: bash
+              env:
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+                  VERSION: ${{ needs.guard.outputs.version }}
+              run: npm run tauri -w apps/desktop -- signer sign --app-version "$VERSION" "$(cygpath -w "$PWD/out/SAYA_${VERSION}_x64-setup.exe")"
+            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+              with:
+                  name: release-windows
+                  path: out/*
+                  if-no-files-found: error
+                  retention-days: 14
+
+    linux:
+        needs: guard
+        runs-on: ubuntu-22.04
+        timeout-minutes: 45
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+            - name: System libraries
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+                      patchelf libfuse2 xvfb
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 22
+                  cache: npm
+            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+              with:
+                  toolchain: stable
+                  components: clippy
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  workspaces: apps/desktop/src-tauri
+                  # A later step failing must not cost the compiled dependencies again.
+                  cache-on-failure: true
+            - run: npm ci
+            - run: npm run engine:fetch
+            - uses: ./.github/actions/checks
+              with:
+                  engine: apps/desktop/src-tauri/binaries/saya-engine-x86_64-unknown-linux-gnu
+            - name: Start check, with and without git
+              run: |
+                  npm run tauri -w apps/desktop -- build --debug --no-bundle
+                  xvfb-run -a bash scripts/ci/smoke.sh apps/desktop/src-tauri/target/debug/saya-desktop
+            - name: AppImage, built and started (kept, not published in the first beta)
+              run: |
+                  npm run tauri -w apps/desktop -- build --bundles appimage
+                  image=$(ls "$PWD"/apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage)
+                  APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a bash scripts/ci/stays-up.sh "$image"
+            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+              with:
+                  name: linux-appimage
+                  path: apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+                  if-no-files-found: error
+                  retention-days: 14
+
+    draft:
+        name: checksums and draft
+        needs: [guard, macos, windows, linux]
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        # The one job that may write: it creates the draft release.
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 22
+            - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+              with:
+                  pattern: release-*
+                  merge-multiple: true
+                  path: out
+            - name: Update feed and checksums over the final files
+              env:
+                  SIGN_UPDATE: ${{ needs.guard.outputs.signUpdate }}
+                  VERSION: ${{ needs.guard.outputs.version }}
+                  TAG: ${{ needs.guard.outputs.tag }}
+              run: |
+                  if [ "$SIGN_UPDATE" = true ]; then
+                      node scripts/release/latest-json.mjs out "$VERSION" "$TAG" "$GITHUB_REPOSITORY"
+                  fi
+                  (cd out && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .)
+                  cat out/SHA256SUMS
+            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+              with:
+                  name: final
+                  path: out/*
+                  retention-days: 14
+            - name: Draft release
+              if: env.PUBLISH == 'true'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ needs.guard.outputs.tag }}
+                  VERSION: ${{ needs.guard.outputs.version }}
+                  CHANNEL: ${{ needs.guard.outputs.channel }}
+              run: |
+                  kind=()
+                  if [ "$CHANNEL" = beta ]; then kind=(--prerelease); fi
+                  gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag "${kind[@]}" \
+                      --title "SAYA $VERSION${kind:+ beta}" \
+                      --notes "Write here what changed, then publish." out/*

@@ -1,0 +1,252 @@
+/* Right panel: header with tab chip, launcher list, and the Changes / Tasks / Activity panes. */
+.saya-panel-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    height: var(--saya-bar-height);
+    padding: 0 var(--saya-space-sm);
+}
+
+.saya-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    min-width: 0;
+    height: var(--saya-control-md);
+    padding: 0 var(--saya-space-xs) 0 var(--saya-space-md);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-hover);
+    font-size: var(--saya-text-base);
+}
+
+.saya-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-chip .saya-icon-btn {
+    width: 1.375rem;
+    height: 1.375rem;
+}
+
+.saya-panel-body {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.saya-launcher {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    margin: 0;
+    padding: var(--saya-space-xl) var(--saya-space-lg) 18vh;
+    list-style: none;
+}
+
+.saya-launch-row {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-md);
+    width: 100%;
+    height: var(--saya-row-height);
+    padding: 0 var(--saya-space-sm);
+    border: 0;
+    border-radius: var(--saya-radius-row);
+    background: transparent;
+    color: var(--saya-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.saya-launch-row:hover {
+    background: var(--saya-bg-hover);
+}
+
+.saya-pane-head {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    padding: 0 var(--saya-space-md) var(--saya-space-sm);
+}
+
+.saya-pane-head h2 {
+    margin: 0;
+    font-size: var(--saya-text-base);
+    font-weight: 500;
+}
+
+.saya-pane-content {
+    padding: 0 var(--saya-space-lg) var(--saya-space-xl);
+}
+
+.saya-pane-content h3 {
+    margin: var(--saya-space-lg) 0 var(--saya-space-sm);
+    font-size: var(--saya-text-base);
+    font-weight: 600;
+}
+
+.saya-file {
+    margin-bottom: var(--saya-space-md);
+}
+
+.saya-file-head {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    min-width: 0;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-file-head .saya-mono {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-plan-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-plan-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--saya-space-sm);
+    padding: var(--saya-space-xs) 0;
+}
+
+.saya-plan-entry svg {
+    flex: none;
+    margin-top: 0.25rem;
+}
+
+.saya-plan-entry[data-status='completed'] {
+    color: var(--saya-text-secondary);
+}
+
+.saya-plan-entry[data-status='completed'] svg {
+    color: var(--saya-success);
+}
+
+.saya-activity {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-activity > li {
+    margin-bottom: var(--saya-space-xs);
+}
+
+/* Preview pane: an address bar over the area where the host paints a local page. */
+.saya-pane-preview {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0 var(--saya-space-md) var(--saya-space-md);
+}
+
+.saya-panel-body:has(.saya-pane-preview) {
+    display: flex;
+    flex-direction: column;
+    overflow-y: hidden;
+}
+
+.saya-preview {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    min-height: 0;
+}
+
+.saya-preview-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+}
+
+.saya-preview-url {
+    flex: 1;
+    min-width: 0;
+    height: var(--saya-control-md);
+    padding: 0 var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: inherit;
+    font-size: var(--saya-text-base);
+}
+
+.saya-preview-note {
+    margin: 0;
+    color: var(--saya-error);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-preview-view {
+    flex: 1;
+    min-height: 0;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    background: var(--saya-bg-primary);
+}
+
+.saya-jobs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-job {
+    display: grid;
+    gap: var(--saya-space-xs);
+    padding: var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+}
+
+.saya-job-command {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-job-meta {
+    display: flex;
+    gap: var(--saya-space-md);
+    color: var(--saya-text-secondary);
+    font-size: 0.9em;
+}
+
+.saya-job[data-status='running'] .saya-job-meta span:first-child {
+    color: var(--saya-accent);
+}
+
+.saya-job-actions {
+    display: flex;
+    gap: var(--saya-space-sm);
+}
+
+.saya-job-text {
+    max-height: 60vh;
+    margin: 0;
+    padding: var(--saya-space-md);
+    overflow: auto;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    white-space: pre-wrap;
+    word-break: break-word;
+}

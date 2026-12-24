@@ -1,0 +1,424 @@
+/* Composer: attachment tray, text area, send/stop, footer pickers and the context ring. */
+.saya-composer-wrap {
+    flex: none;
+    width: 100%;
+    max-width: calc(var(--saya-column) + 2 * var(--saya-space-xl));
+    margin: 0 auto;
+    padding: 0 var(--saya-space-xl) var(--saya-space-sm);
+}
+
+.saya-composer {
+    position: relative;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-card);
+    background: var(--saya-bg-primary);
+}
+
+.saya-composer:focus-within {
+    border-color: var(--saya-text-tertiary);
+}
+
+.saya-composer-row {
+    display: flex;
+    /* At a large text size in a narrow pane the model and Send move under the text. */
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--saya-space-xs);
+    padding: var(--saya-space-sm);
+}
+
+.saya-input {
+    flex: 1;
+    min-width: 0;
+    max-height: 12.5rem;
+    padding: 0.3125rem var(--saya-space-xs);
+    border: 0;
+    background: transparent;
+    color: var(--saya-text-primary);
+    font: inherit;
+    font-size: var(--saya-text-prose);
+    line-height: 1.5;
+    resize: none;
+    outline: none;
+}
+
+.saya-input::placeholder {
+    color: var(--saya-text-placeholder);
+}
+
+.saya-input:focus-visible {
+    outline: none;
+}
+
+/* Model and effort sit in the input row: the text keeps a usable width, the model name gives way. */
+.saya-composer-row .saya-input {
+    flex: 1 1 9rem;
+    min-width: 9rem;
+}
+
+.saya-model-control {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding-bottom: 0.1875rem;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+/* A narrow window gives the text and the effort less room before anything can overlap Send. */
+@media (max-width: 640px) {
+    .saya-composer-row .saya-input {
+        flex-basis: 4rem;
+        min-width: 4rem;
+    }
+
+    .saya-model-control .saya-picker select {
+        max-width: 5.5rem;
+        text-overflow: ellipsis;
+    }
+}
+
+.saya-model-control .saya-picker {
+    min-width: 0;
+}
+
+.saya-model-control .saya-picker-button {
+    min-width: 3.5rem;
+    max-width: min(13.75rem, 28vw);
+}
+
+.saya-send {
+    flex: none;
+    margin-left: auto;
+    width: var(--saya-control-md);
+    height: var(--saya-control-md);
+    padding: 0;
+    border-radius: var(--saya-radius-pill);
+}
+
+.saya-composer-hint {
+    margin: 0;
+    padding: 0 var(--saya-space-lg) var(--saya-space-sm);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-composer-hint[data-level='error'] {
+    color: var(--saya-error);
+}
+
+.saya-suggest {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--saya-space-xs));
+    left: 0;
+    z-index: var(--saya-z-dropdown);
+    max-height: 15rem;
+    margin: 0;
+    padding: var(--saya-space-xs);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    background: var(--saya-bg-elevated);
+    box-shadow: var(--saya-shadow);
+    list-style: none;
+    overflow-y: auto;
+}
+
+.saya-suggest-item {
+    display: flex;
+    gap: var(--saya-space-md);
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    border-radius: var(--saya-radius-md);
+    cursor: pointer;
+}
+
+.saya-suggest-item[data-active='true'] {
+    background: var(--saya-bg-hover);
+}
+
+.saya-suggest-meta {
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-sm);
+    margin: 0;
+    padding: var(--saya-space-md) var(--saya-space-md) 0;
+    list-style: none;
+}
+
+.saya-thumb {
+    position: relative;
+    width: 5rem;
+    height: 5rem;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    background: var(--saya-bg-secondary);
+    overflow: hidden;
+}
+
+.saya-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.saya-thumb .saya-icon-btn {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-bg-primary);
+}
+
+.saya-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-xs) var(--saya-space-md);
+    min-height: 2rem;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-footer-gap {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* A chat's folder when it cannot be changed: named like the other buttons, but inert. */
+.saya-picker-button[data-readonly='true'] {
+    cursor: default;
+}
+
+.saya-picker {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.saya-picker select {
+    padding: 2px 1.125rem 2px var(--saya-space-xs);
+    border: 0;
+    border-radius: var(--saya-radius-md);
+    background: transparent;
+    color: var(--saya-text-secondary);
+    font: inherit;
+    cursor: pointer;
+    appearance: none;
+}
+
+.saya-picker select:hover:not(:disabled) {
+    background: var(--saya-bg-hover);
+    color: var(--saya-text-primary);
+}
+
+.saya-picker svg {
+    position: absolute;
+    right: 0.25rem;
+    pointer-events: none;
+}
+
+.saya-ring {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--saya-control-sm);
+    height: var(--saya-control-sm);
+    padding: 0;
+    border: 0;
+    border-radius: var(--saya-radius-pill);
+    background: transparent;
+    color: var(--saya-text-secondary);
+    cursor: pointer;
+}
+
+.saya-ring:hover {
+    background: var(--saya-bg-hover);
+}
+
+.saya-ring[data-level='high'] {
+    color: var(--saya-warning);
+}
+
+.saya-queue,
+.saya-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-xs);
+    margin: 0;
+    padding: var(--saya-space-sm) var(--saya-space-md) 0;
+    list-style: none;
+}
+
+.saya-queue {
+    flex-direction: column;
+    flex-wrap: nowrap;
+}
+
+.saya-queue-item,
+.saya-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    min-width: 0;
+    padding: 0 var(--saya-space-xs) 0 var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-bg-secondary);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-queue-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-queue-item .saya-icon-btn,
+.saya-chip .saya-icon-btn {
+    width: 1.375rem;
+    height: 1.375rem;
+}
+
+.saya-suggest-primary {
+    flex: none;
+}
+
+.saya-suggest-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-helper-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-md);
+    margin: var(--saya-space-md);
+    padding: var(--saya-space-md) var(--saya-space-lg);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-secondary);
+    color: var(--saya-text-secondary);
+}
+
+/* The model picker: a button with the model's name that opens a searchable list. */
+.saya-picker-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 13.75rem;
+    padding: 2px var(--saya-space-xs);
+    border: 0;
+    border-radius: var(--saya-radius-md);
+    background: transparent;
+    color: var(--saya-text-secondary);
+    font: inherit;
+    cursor: pointer;
+}
+
+.saya-picker-button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-picker-button:hover:not(:disabled) {
+    background: var(--saya-bg-hover);
+    color: var(--saya-text-primary);
+}
+
+.saya-model-popover {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    width: 26.25rem;
+}
+
+.saya-model-list-pop {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+.saya-model-group-name {
+    margin: var(--saya-space-xs) 0 !important;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm) !important;
+}
+
+.saya-model-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: var(--saya-radius-md);
+}
+
+.saya-model-row[data-active] {
+    background: var(--saya-bg-hover);
+}
+
+.saya-model-row[data-hidden] {
+    opacity: 0.6;
+}
+
+.saya-model-option {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    min-width: 0;
+    padding: var(--saya-space-xs);
+    cursor: pointer;
+}
+
+.saya-model-option[aria-disabled='true'] {
+    color: var(--saya-text-tertiary);
+    cursor: default;
+}
+
+.saya-model-check {
+    display: inline-flex;
+    width: 0.875rem;
+}
+
+.saya-model-name {
+    overflow-wrap: anywhere;
+}
+
+.saya-model-act {
+    display: inline-flex;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: var(--saya-radius-md);
+    background: transparent;
+    color: var(--saya-text-secondary);
+    cursor: pointer;
+}
+
+.saya-model-act:hover,
+.saya-model-act[aria-pressed='true'] {
+    color: var(--saya-text-primary);
+}
+
+.saya-chip-size {
+    color: var(--saya-text-secondary);
+    white-space: nowrap;
+}

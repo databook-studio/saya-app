@@ -1,0 +1,149 @@
+import { useState } from 'react'
+import type { ModelProfile, ProviderPreset, SetupPlanRequest } from '@saya/acp-client'
+import { AddressField, addressOk } from '../providers/AddressField'
+import { kindOf } from '../providers/model'
+import { ModelPicker } from '../providers/ModelPicker'
+import { useModels } from '../providers/useModels'
+import { keyNameFor } from '../setup/key-name'
+import { isV2, type SetupApiPhased } from '../setup/types'
+import { connectedProviders, descriptionProblem, nameProblem, upsertRequest } from './profile-model'
+
+export type ModelsPrefill = { provider: string; model: string; baseUrl?: string }
+
+type Props = {
+    api: SetupApiPhased
+    providers: readonly ProviderPreset[]
+    /** Every profile name in use; the one being edited is allowed again. */
+    taken: readonly string[]
+    edit?: ModelProfile | undefined
+    prefill?: ModelsPrefill | undefined
+    onReview(request: SetupPlanRequest): void
+    onCancel(): void
+}
+
+/** A new profile or an edit: provider (one that is connected), model with its facts, name, description. */
+export function ProfileForm({ api, providers, taken, edit, prefill, onReview, onCancel }: Props) {
+    const start = prefill ?? edit
+    const [providerId, setProviderId] = useState(start?.provider ?? '')
+    const [model, setModel] = useState(start?.model ?? '')
+    const [address, setAddress] = useState(start?.baseUrl ?? '')
+    const [name, setName] = useState(edit?.name ?? '')
+    const [description, setDescription] = useState(edit?.description ?? '')
+    const offered = connectedProviders(providers)
+    const choices = providers.find(p => p.id === providerId && !offered.includes(p))
+        ? [...offered, providers.find(p => p.id === providerId)!]
+        : offered
+    const provider = providers.find(p => p.id === providerId)
+    const keyName = provider?.connection?.keyStored ? keyNameFor(provider.id) : undefined
+    const required =
+        provider !== undefined && (provider.needsBaseUrl || kindOf(provider) === 'compatible')
+    const baseUrl =
+        address.trim() !== '' && addressOk(address.trim(), required) ? address.trim() : undefined
+    const v2 = isV2(api) ? api : undefined
+    const models = useModels(provider ? v2 : undefined, providerId, baseUrl, keyName)
+    const others = taken.filter(n => n !== edit?.name)
+    const nameIssue = edit ? undefined : nameProblem(name, others)
+    const descIssue = descriptionProblem(description)
+    const ready =
+        provider !== undefined &&
+        model.trim() !== '' &&
+        addressOk(address.trim(), required) &&
+        nameProblem(name, others) === undefined &&
+        descIssue === undefined
+    const choose = (id: string) => {
+        setProviderId(id)
+        const next = providers.find(p => p.id === id)
+        setModel(next?.defaultModel ?? next?.models?.[0] ?? '')
+        setAddress('')
+    }
+    return (
+        <div className="saya-provider-detail">
+            <h3 className="saya-section-title">{edit ? `Edit ${edit.name}` : 'New profile'}</h3>
+            <div className="saya-setup-field">
+                <label htmlFor="saya-profile-provider">Provider</label>
+                <select
+                    id="saya-profile-provider"
+                    className="saya-input"
+                    value={providerId}
+                    onChange={event => choose(event.target.value)}
+                >
+                    <option value="" disabled>
+                        Choose a provider
+                    </option>
+                    {choices.map(p => (
+                        <option key={p.id} value={p.id}>
+                            {p.name}
+                        </option>
+                    ))}
+                </select>
+                <p className="saya-field-hint">
+                    Only providers you have connected. Connect one on the Providers page.
+                </p>
+            </div>
+            {provider && (
+                <>
+                    <AddressField
+                        provider={provider}
+                        value={address}
+                        onChange={setAddress}
+                        required={required}
+                    />
+                    <ModelPicker
+                        provider={provider}
+                        model={model}
+                        onModel={setModel}
+                        models={v2 ? models : undefined}
+                    />
+                </>
+            )}
+            <div className="saya-setup-field">
+                <label htmlFor="saya-profile-name">Profile name</label>
+                <input
+                    id="saya-profile-name"
+                    className="saya-input"
+                    value={name}
+                    disabled={edit !== undefined}
+                    spellCheck={false}
+                    onChange={event => setName(event.target.value)}
+                />
+                {name !== '' && nameIssue && <p className="saya-field-hint">{nameIssue}</p>}
+            </div>
+            <div className="saya-setup-field">
+                <label htmlFor="saya-profile-description">Description</label>
+                <input
+                    id="saya-profile-description"
+                    className="saya-input"
+                    value={description}
+                    onChange={event => setDescription(event.target.value)}
+                />
+                {descIssue && <p className="saya-field-hint">{descIssue}</p>}
+            </div>
+            <div className="saya-field-actions">
+                <button
+                    type="button"
+                    className="saya-btn"
+                    data-variant="primary"
+                    disabled={!ready}
+                    onClick={() =>
+                        provider &&
+                        onReview(
+                            upsertRequest({
+                                name,
+                                provider,
+                                model,
+                                baseUrl: baseUrl ?? '',
+                                description,
+                                keyName: edit?.provider === provider.id ? edit.keyName : undefined,
+                            })
+                        )
+                    }
+                >
+                    Review the change
+                </button>
+                <button type="button" className="saya-btn" data-variant="ghost" onClick={onCancel}>
+                    Cancel
+                </button>
+            </div>
+        </div>
+    )
+}

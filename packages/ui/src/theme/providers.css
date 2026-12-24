@@ -1,0 +1,136 @@
+/* The provider gallery, provider page and model list (Settings > Providers, first-run setup). */
+.saya-provider-gallery,
+.saya-provider-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-md);
+}
+
+.saya-provider-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+}
+
+.saya-provider-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-model-list {
+    max-height: 16.25rem;
+    overflow-y: auto;
+}
+
+.saya-provider-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    width: 100%;
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md, 0.5rem);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+button.saya-provider-row {
+    cursor: pointer;
+}
+
+button.saya-provider-row:hover,
+button.saya-provider-row[aria-pressed='true'] {
+    background: var(--saya-bg-secondary);
+}
+
+.saya-provider-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-provider-listhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+}
+
+.saya-provider-hosts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+}
+
+.saya-provider-hosts li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+}
+
+/* Fields on these pages are boxed; the composer's own input stays borderless. */
+.saya-provider-gallery > .saya-input,
+.saya-setup-field .saya-input,
+.saya-provider-detail > .saya-input {
+    padding: 0.375rem var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: 0.375rem;
+    background: var(--saya-bg-primary);
+}
+
+/* A required question carries a mark after its label; the input itself says `required`. */
+label[data-required]::after {
+    content: ' *';
+    color: var(--saya-text-secondary);
+}
+
+.saya-cloud-fields {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.saya-provider-advanced {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+}
+
+.saya-setting-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-setting-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--saya-space-xs) var(--saya-space-sm);
+}
+
+.saya-setting-row .saya-field-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+/* A long badge (a variable name) wraps in a narrow or large-text window. */
+.saya-provider-row .saya-badge {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}

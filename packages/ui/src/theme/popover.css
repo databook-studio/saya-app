@@ -1,0 +1,122 @@
+/* Environment and context popover. */
+.saya-popover {
+    z-index: var(--saya-z-popover);
+    width: 22.5rem;
+    max-width: calc(100vw - 2 * var(--saya-space-lg));
+    padding: var(--saya-space-md) var(--saya-space-lg) var(--saya-space-lg);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-card);
+    background: var(--saya-bg-elevated);
+    box-shadow: var(--saya-shadow);
+}
+
+.saya-popover h3 {
+    margin: var(--saya-space-sm) 0;
+    font-size: var(--saya-text-base);
+    font-weight: 500;
+}
+
+.saya-popover-row {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-md);
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--saya-text-primary);
+    font: inherit;
+    text-align: left;
+}
+
+.saya-popover-row .saya-mono {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-popover-row:disabled {
+    color: var(--saya-text-tertiary);
+}
+
+.saya-popover hr {
+    margin: var(--saya-space-md) 0;
+    border: 0;
+    border-top: 1px solid var(--saya-border);
+}
+
+.saya-meter-line {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: var(--saya-space-sm);
+}
+
+.saya-meter-bar {
+    display: block;
+    height: 0.25rem;
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-bg-active);
+    overflow: hidden;
+}
+
+.saya-meter-fill {
+    display: block;
+    height: 100%;
+    background: var(--saya-accent);
+}
+
+.saya-meter[data-level='high'] .saya-meter-fill {
+    background: var(--saya-warning);
+}
+
+.saya-popover .saya-empty {
+    margin: var(--saya-space-xs) 0 0;
+}
+
+.saya-popover-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-popover-list .saya-popover-row {
+    justify-content: space-between;
+}
+
+.saya-popover-skill {
+    display: flex;
+    align-items: baseline;
+    gap: var(--saya-space-md);
+    padding: var(--saya-space-xs) 0;
+}
+
+.saya-popover-aside {
+    min-width: 0;
+    margin-left: auto;
+    overflow: hidden;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+p.saya-popover-row {
+    margin: 0;
+}
+
+.saya-usage {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--saya-space-xs) var(--saya-space-lg);
+    margin: 0;
+}
+
+.saya-usage dt {
+    color: var(--saya-text-secondary);
+}
+
+.saya-usage dd {
+    margin: 0;
+    text-align: right;
+}

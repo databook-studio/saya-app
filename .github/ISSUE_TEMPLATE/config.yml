@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+    - name: Report a security vulnerability
+      url: https://github.com/databook-studio/saya-app/security/advisories/new
+      about: Privately, not as a public issue.
+    - name: A problem in the agent or the command line
+      url: https://github.com/databook-studio/saya-cli/issues
+      about: The engine has its own repository.

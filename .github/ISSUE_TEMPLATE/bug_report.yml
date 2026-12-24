@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a problem you can reproduce in the SAYA app
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: >-
+              Do not paste API keys, tokens, private file contents or other people's data. For a
+              security problem, use the private report instead.
+    - type: textarea
+      id: summary
+      attributes:
+          label: What happened
+          description: What you did, what you expected, and what you saw.
+      validations:
+          required: true
+    - type: input
+      id: version
+      attributes:
+          label: App version and engine version
+          description: Settings > About.
+      validations:
+          required: true
+    - type: input
+      id: os
+      attributes:
+          label: Operating system and processor
+      validations:
+          required: true
+    - type: input
+      id: provider
+      attributes:
+          label: Provider and model (never a key)
+    - type: textarea
+      id: diagnostics
+      attributes:
+          label: Diagnostics
+          description: From Settings > Engine. Read them and remove anything private first.
+          render: text

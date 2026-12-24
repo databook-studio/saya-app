@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+        />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light dark" />
+        <title>SAYA help</title>
+        <meta
+            name="description"
+            content="Install SAYA, add a provider key, open a folder, understand the permission modes, and find your files."
+        />
+        <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+        <link rel="icon" type="image/png" sizes="64x64" href="icon.png" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="SAYA help" />
+        <meta property="og:description" content="How to install SAYA, add a model and use it." />
+        <meta property="og:url" content="https://saya.databookstudio.com/help.html" />
+        <meta property="og:image" content="https://saya.databookstudio.com/social.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+            property="og:image:alt"
+            content="The SAYA logo, white rings and the word SAYA, on lavender"
+        />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <a class="skip" href="#main">Skip to the content</a>
+        <header>
+            <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32" /> SAYA</a>
+            <nav aria-label="Pages">
+                <ul>
+                    <li><a href="./">Download</a></li>
+                    <li><a href="help.html" aria-current="page">Help</a></li>
+                    <li><a href="privacy.html">Privacy</a></li>
+                </ul>
+            </nav>
+        </header>
+        <main id="main">
+            <h1>Help</h1>
+            <nav aria-label="On this page" class="toc">
+                <ul>
+                    <li><a href="#install">Install</a></li>
+                    <li><a href="#start">First start</a></li>
+                    <li><a href="#keys">Add a provider key</a></li>
+                    <li><a href="#folder">Open a folder</a></li>
+                    <li><a href="#modes">Permission modes</a></li>
+                    <li><a href="#approve">Approving a command</a></li>
+                    <li><a href="#worktrees">Chats in their own copy of a project</a></li>
+                    <li><a href="#updates">Updates</a></li>
+                    <li><a href="#uninstall">Uninstalling</a></li>
+                    <li><a href="#files">Where your files are</a></li>
+                    <li><a href="#limits">Limits of the beta</a></li>
+                    <li><a href="#report">Report a problem</a></li>
+                </ul>
+            </nav>
+
+            <h2 id="install">Install</h2>
+            <p>Get the file from the <a href="./#download">download section</a>.</p>
+            <h3>Mac</h3>
+            <p>
+                Open the <code>.dmg</code> file and drag SAYA onto the Applications folder. Then
+                open SAYA from Applications.
+            </p>
+            <h3>Windows</h3>
+            <p>
+                Run the <code>.exe</code> file. Because the beta is not code-signed, Windows says
+                "Windows protected your PC": choose <strong>More info</strong>, then
+                <strong>Run anyway</strong>. SAYA is installed for your own user account. If your
+                computer lacks Microsoft's WebView2 component, the installer downloads it from
+                Microsoft.
+            </p>
+            <h3>Git and GitHub (optional)</h3>
+            <p>
+                Seeing changes, and working in copies of a project, need
+                <a href="https://git-scm.com">Git</a>. Pull requests need the
+                <a href="https://cli.github.com">GitHub CLI</a>, signed in. Everything else works
+                without them.
+            </p>
+
+            <h2 id="start">First start</h2>
+            <p>
+                SAYA first asks you to choose a model provider, and lets you test the connection.
+                You can skip this and come back to it in Settings. To open Settings, use the menu in
+                the sidebar.
+            </p>
+
+            <h2 id="keys">Add a provider key</h2>
+            <p>A key is what a provider gives you so that programs can use your account.</p>
+            <ol>
+                <li>Open <strong>Settings</strong>, then <strong>Providers</strong>.</li>
+                <li>
+                    Choose your provider. SAYA can open the page where the provider hands out keys.
+                </li>
+                <li>Paste the key, and choose <strong>Use this provider</strong>.</li>
+            </ol>
+            <p>
+                The key is kept in your computer's key store: Keychain on a Mac, Credential Manager
+                on Windows. Models that run on your own computer need no key. Azure, Amazon Bedrock
+                and Google Vertex AI can use sign-in details already set up on your computer.
+            </p>
+
+            <h2 id="folder">Open a folder</h2>
+            <p>
+                SAYA works in one folder per chat. Choose <strong>Open folder…</strong> in the
+                sidebar's menu, or start a new chat in a folder you used before. A folder can hold
+                instructions for SAYA, such as a file named <code>AGENTS.md</code>. Open folders
+                from people you trust, and read what an approval asks before you allow it.
+            </p>
+
+            <h2 id="modes">Permission modes</h2>
+            <p>You pick the mode for each chat, next to the message box.</p>
+            <dl>
+                <dt>Ask (the usual one)</dt>
+                <dd>
+                    SAYA asks before it changes a file, runs a command, fetches a web page or uses a
+                    tool from an MCP server. A few commands that only look, such as listing files,
+                    may run without asking.
+                </dd>
+                <dt>Accept edits</dt>
+                <dd>
+                    Changes to files in the folder happen without asking, except to Git's own
+                    settings. Otherwise it asks as in Ask. On a Mac, a command that SAYA runs in a
+                    sandbox, which can only write inside the folder, runs without asking.
+                </dd>
+                <dt>Read only</dt>
+                <dd>
+                    SAYA changes no files and fetches no web pages. On a Mac it can run commands in
+                    a sandbox that cannot write. On Windows it runs no commands.
+                </dd>
+                <dt>Plan</dt>
+                <dd>
+                    Like Read only, and at the end SAYA shows you its plan for approval before doing
+                    the work.
+                </dd>
+                <dt>Bypass permissions</dt>
+                <dd>
+                    <strong>SAYA does not ask.</strong> It is not offered until you turn on "Allow
+                    Bypass permissions in chats" under Settings, Permissions. Use it only where a
+                    mistake can do no harm. Commands you have blocked in your settings stay blocked.
+                </dd>
+            </dl>
+
+            <h2 id="approve">Approving a command</h2>
+            <p>When SAYA needs a yes, it shows what it wants to do and waits.</p>
+            <ul>
+                <li><strong>Allow once</strong>: this time only.</li>
+                <li>
+                    <strong>Allow for this session</strong> (or
+                    <strong>Allow for this chat</strong>): also similar requests later in the same
+                    chat. It is offered only for some requests.
+                </li>
+                <li><strong>Reject</strong>: it does not happen.</li>
+            </ul>
+            <p>
+                A command you allow runs on your computer with your rights: it can do what you can
+                do. On Windows there is no sandbox.
+            </p>
+
+            <h2 id="worktrees">Chats in their own copy of a project</h2>
+            <p>
+                In a Git project, a chat can work in a separate copy, called a worktree, so that
+                your own files stay as they are. Choose "New chat in … in a worktree", or "Work in a
+                new worktree" from the branch menu.
+            </p>
+            <ul>
+                <li>
+                    The copy starts from your last commit. Changes you have not committed are not in
+                    it.
+                </li>
+                <li>
+                    It gets its own branch, with a name starting <code>saya/</code>. The project's
+                    Git hooks are not run when SAYA makes it.
+                </li>
+                <li>
+                    It is kept in SAYA's data folder, under <code>worktrees</code> (see
+                    <a href="#files">where your files are</a>).
+                </li>
+                <li>
+                    <strong>Remove worktree…</strong> in the chat's menu removes it, and tells you
+                    first if it holds work that is saved nowhere else.
+                </li>
+            </ul>
+
+            <h2 id="updates">Updates</h2>
+            <p>
+                SAYA looks for a newer version when it starts and once a day. Nothing is downloaded
+                or installed until you choose to. Restarting to update waits for chats that are
+                working, and asks you if a terminal is running a program. You can turn the check off
+                under Settings, About.
+            </p>
+
+            <h2 id="uninstall">Uninstalling</h2>
+            <h3>Mac</h3>
+            <p>
+                Quit SAYA and drag it from Applications to the Bin. Your settings, chats, copies of
+                projects and keys stay. To remove them too, first save any work in
+                <code>worktrees</code>, then delete the folders listed below, and the entries named
+                <code>saya</code> in Keychain Access.
+            </p>
+            <h3>Windows</h3>
+            <p>
+                Uninstall SAYA from the Windows list of installed apps. Nothing of yours is removed
+                unless you tick <strong>Delete settings, drafts and browser data</strong>. Even then
+                your chats, your keys and the copies of projects under <code>worktrees</code> stay,
+                and the uninstaller tells you where the copies are.
+            </p>
+
+            <h2 id="files">Where your files are</h2>
+            <p>
+                Your projects stay where you keep them. SAYA's own files are here. If you also use
+                the SAYA command-line tool, the two share the settings and chats.
+            </p>
+            <h3>Mac</h3>
+            <dl>
+                <dt>App settings, drafts and project copies (<code>worktrees</code>)</dt>
+                <dd><code>~/Library/Application Support/com.databookstudio.saya</code></dd>
+                <dt>Provider and agent settings</dt>
+                <dd><code>~/.config/saya</code></dd>
+                <dt>Chats</dt>
+                <dd><code>~/.local/share/saya</code></dd>
+                <dt>What SAYA remembers</dt>
+                <dd><code>~/Library/Application Support/saya</code></dd>
+            </dl>
+            <h3>Windows</h3>
+            <dl>
+                <dt>App settings, drafts and project copies (<code>worktrees</code>)</dt>
+                <dd><code>%APPDATA%\com.databookstudio.saya</code></dd>
+                <dt>Provider and agent settings, chats and what SAYA remembers</dt>
+                <dd><code>%APPDATA%\saya</code></dd>
+                <dt>The program</dt>
+                <dd><code>%LOCALAPPDATA%\SAYA</code></dd>
+            </dl>
+
+            <h2 id="limits">Limits of the beta</h2>
+            <ul>
+                <li>No Linux download yet.</li>
+                <li>
+                    The Windows installer is not code-signed, and Windows has no sandbox for
+                    commands.
+                </li>
+                <li>
+                    <strong>Delete</strong> on a chat removes it from the list. The record stays on
+                    your computer, with your other chats.
+                </li>
+                <li>
+                    Quitting from the Mac's Dock, logging out or shutting down ends programs in
+                    SAYA's terminals without asking.
+                </li>
+                <li>The page preview shows only pages served from your own computer.</li>
+                <li>SAYA has no database features.</li>
+            </ul>
+
+            <h2 id="report">Report a problem</h2>
+            <p>
+                <a href="https://github.com/databook-studio/saya-app/issues"
+                    >Open an issue on GitHub</a
+                >. Say which version (Settings, About), which system, what you did and what
+                happened. Issues are public: leave out keys, passwords and private content.
+            </p>
+            <p>
+                <strong>A security problem</strong> goes in private:
+                <a href="https://github.com/databook-studio/saya-app/security/advisories/new"
+                    >report a vulnerability</a
+                >. Do not open a public issue for it.
+            </p>
+        </main>
+        <footer>
+            <p>
+                SAYA is published by DataBook Studio.
+                <a href="https://github.com/databook-studio/saya-app">Source code</a>, under the
+                Apache License 2.0.
+            </p>
+        </footer>
+    </body>
+</html>

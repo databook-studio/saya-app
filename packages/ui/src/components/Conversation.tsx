@@ -1,0 +1,248 @@
+import type { FindSignal } from '../transcript/FindBar'
+import { useCallback, useState } from 'react'
+import type { ChatActions } from '../state/chat-actions'
+import type { SayaStore } from '../state/store'
+import type { SessionView, StoreState } from '../state/types'
+import { ApprovalCard } from '../transcript/ApprovalCard'
+import { EscalationCard, isEscalation } from '../transcript/EscalationCard'
+import { isPlanApproval, PlanApprovalCard } from '../transcript/PlanApprovalCard'
+import { QuestionCard } from '../transcript/QuestionCard'
+import { baseName } from '../utils/format'
+import { TeamSection } from '../team'
+import { Transcript } from '../transcript/Transcript'
+import type { ContextSlot } from '../composer/ComposerFooter'
+import type { Place } from '../composer/PlaceControls'
+import { ComposerArea } from './ComposerArea'
+import { ForgetContext } from '../transcript/forget-context'
+import { useFolderCommands } from './useFolderCommands'
+import { useForgetRemembered } from './useForgetRemembered'
+import { useMessageOps } from './useMessageOps'
+import type { Insertion } from './useReview'
+import type { ChatHost } from './types'
+import { EngineStatus } from './EngineStatus'
+import { HelperNote } from './HelperNote'
+import { WorkspaceNotice } from './WorkspaceNotice'
+import { StartScreen } from './StartScreen'
+import type { SessionAsks } from './useAttention'
+
+type Props = {
+    store: SayaStore
+    /** The composer's actions when it belongs to a chat other than the one in view. */
+    actions?: ChatActions
+    state: StoreState
+    session: SessionView | undefined
+    folder: string
+    /** What waits on the person in this chat: a question or an approval, and how many more. */
+    asks: SessionAsks
+    host?: ChatHost
+    onOpenLink: (url: string) => void
+    onShowActivity: () => void
+    /** Opens a file in the Changes pane. Absent where the chat has no such pane. */
+    onShowChange?: ((path: string) => void) | undefined
+    /** Text to add to this chat's composer (a comment from the Changes pane). */
+    insertion?: Insertion | undefined
+    /** Wraps the composer's ring with this chat's context popover. */
+    context?: ContextSlot
+    /** Present when the host can choose a folder. */
+    onChooseFolder: (() => void) | undefined
+    /** A chat's name as the sidebar shows it; used to title a fork. */
+    titleOf?: (id: string | undefined) => string
+    /** What the bar under the composer can do about folders and worktrees. */
+    place?: Place | undefined
+    /** A request to find in this chat's transcript; 0 or absent when there is none. */
+    findSignal?: FindSignal
+}
+
+/** Under the title row: engine status, a failed-action notice, the transcript and the composer. */
+export function Conversation({
+    store,
+    actions,
+    state,
+    session,
+    folder,
+    asks,
+    host,
+    onOpenLink,
+    onShowActivity,
+    onShowChange,
+    insertion,
+    context,
+    onChooseFolder,
+    titleOf,
+    place,
+    findSignal,
+}: Props) {
+    // "Edit and resend" hands text to the composer; each request has its own number.
+    const [fill, setFill] = useState<{ text: string; seq: number } | undefined>()
+    const onEdit = useCallback(
+        (text: string) => setFill(last => ({ text, seq: (last?.seq ?? 0) + 1 })),
+        []
+    )
+    // A helper's record, known from its load or from the engine's announcement before it.
+    const readOnly =
+        session?.readOnly ??
+        (session && state.children[session.sessionId]
+            ? { parentSessionId: state.children[session.sessionId]?.parentId }
+            : undefined)
+    const sender = actions ?? store
+    const onRetry = useCallback((prompt: string) => void sender.send(prompt), [sender])
+    const { ops, dialog } = useMessageOps({
+        sender,
+        session,
+        features: state.features,
+        titleOf,
+        fill: onEdit,
+    })
+    const forget = useForgetRemembered(
+        store,
+        state.features.memory && !readOnly ? session?.sessionId : undefined
+    )
+    const folderCommands = useFolderCommands(
+        store,
+        session ? '' : folder,
+        state.engine.state === 'ready'
+    )
+    if (!folder && !session) {
+        return (
+            <>
+                <EngineStatus status={state.engine} onRetry={() => void store.retry()} />
+                <StartScreen onChooseFolder={onChooseFolder} />
+            </>
+        )
+    }
+    return (
+        <>
+            <EngineStatus status={state.engine} onRetry={() => void store.retry()} />
+            {state.notice && (
+                <p className="saya-banner" role="alert" data-level="error">
+                    {state.notice}
+                    {state.openFailed && !session && (
+                        <button
+                            type="button"
+                            className="saya-btn"
+                            onClick={() => store.outbox.send('')}
+                        >
+                            Try again
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        className="saya-btn"
+                        data-variant="ghost"
+                        onClick={() => store.dismissNotice()}
+                    >
+                        Dismiss
+                    </button>
+                </p>
+            )}
+            {!session && state.worktreeFor && (
+                <p className="saya-banner" data-level="info">
+                    This chat will work in its own worktree of {baseName(state.worktreeFor)}, made
+                    when you send the first message.
+                </p>
+            )}
+            <TeamSection store={store} state={state} session={session} />
+            <ForgetContext.Provider value={forget}>
+                <Transcript
+                    session={session}
+                    folder={folder}
+                    findSignal={findSignal}
+                    onOpenLink={onOpenLink}
+                    onShowActivity={onShowActivity}
+                    onShowChange={onShowChange}
+                    onEdit={onEdit}
+                    onRetry={onRetry}
+                    opening={state.opening && !session}
+                    onRetryFailed={
+                        session?.failedPrompt && session.turn.status === 'idle' && !readOnly
+                            ? () => store.outbox.retryFailed(session.sessionId)
+                            : undefined
+                    }
+                    onReload={session && (() => void store.reload(session.sessionId))}
+                    history={ops}
+                    tailKey={asks.question ? `q${asks.question.id}` : asks.approval?.id}
+                >
+                    <Asks asks={asks} folder={folder} onOpenLink={onOpenLink} />
+                </Transcript>
+            </ForgetContext.Provider>
+            {dialog}
+            {readOnly ? (
+                <HelperNote
+                    parentId={readOnly.parentSessionId}
+                    onOpenParent={id => void store.openSession(id)}
+                />
+            ) : (
+                <>
+                    <WorkspaceNotice workspace={session?.workspace} />
+                    <ComposerArea
+                        folderCommands={folderCommands}
+                        store={actions ?? store}
+                        session={session}
+                        state={state}
+                        host={host}
+                        fill={fill}
+                        context={context}
+                        insertion={insertion}
+                        place={place}
+                    />
+                </>
+            )}
+        </>
+    )
+}
+
+/** The first thing waiting on the person, as a card at the end of the transcript. */
+function Asks({
+    asks,
+    folder,
+    onOpenLink,
+}: {
+    asks: SessionAsks
+    folder: string
+    onOpenLink: (url: string) => void
+}) {
+    const { question, approval, waiting, broker, asker } = asks
+    if (question) {
+        return (
+            <QuestionCard
+                key={`q${question.id}`}
+                question={question}
+                waiting={waiting}
+                onAnswer={(id, text) => asker.answer(id, text)}
+                onSkip={id => asker.skip(id)}
+            />
+        )
+    }
+    if (!approval) return null
+    const onChoose = (id: number, optionId: string) => broker.choose(id, optionId)
+    const onDeny = (id: number) => broker.deny(id)
+    if (isEscalation(approval.request))
+        return (
+            <EscalationCard
+                key={approval.id}
+                approval={approval}
+                waiting={waiting}
+                onChoose={onChoose}
+                onDeny={onDeny}
+            />
+        )
+    return isPlanApproval(approval.request) ? (
+        <PlanApprovalCard
+            key={approval.id}
+            approval={approval}
+            waiting={waiting}
+            onChoose={onChoose}
+            onDeny={onDeny}
+            onOpenLink={onOpenLink}
+        />
+    ) : (
+        <ApprovalCard
+            key={approval.id}
+            approval={approval}
+            waiting={waiting}
+            folder={folder}
+            onChoose={onChoose}
+            onDeny={onDeny}
+        />
+    )
+}

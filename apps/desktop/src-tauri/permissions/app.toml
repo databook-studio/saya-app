@@ -1,0 +1,377 @@
+[[permission]]
+identifier = "allow-engine-start"
+description = "Start the bundled saya engine (fixed argv: acp)."
+commands.allow = ["engine_start"]
+
+[[permission]]
+identifier = "allow-engine-send"
+description = "Write one JSON-RPC line to the engine."
+commands.allow = ["engine_send"]
+
+[[permission]]
+identifier = "allow-engine-stop"
+description = "Stop the engine."
+commands.allow = ["engine_stop"]
+
+[[permission]]
+identifier = "allow-engine-diagnostics"
+description = "Read engine lifecycle facts and the redacted stderr tail."
+commands.allow = ["engine_diagnostics"]
+
+[[permission]]
+identifier = "allow-engine-info"
+description = "Read the path and fixed arguments of the engine binary, for the settings page."
+commands.allow = ["engine_info"]
+
+[[permission]]
+identifier = "allow-provider-key-store"
+description = "Store a provider API key in the OS key store through the bundled engine (the key goes on its stdin; the app keeps no copy)."
+commands.allow = ["provider_key_store"]
+
+[[permission]]
+identifier = "allow-provider-key-delete"
+description = "Remove a stored provider API key by name through the bundled engine."
+commands.allow = ["provider_key_delete"]
+
+[[permission]]
+identifier = "allow-provider-key-page"
+description = "Open a provider's key page in the browser: the id picks an https address from a fixed table; unknown ids are refused."
+commands.allow = ["provider_key_page"]
+
+[[permission]]
+identifier = "allow-app-store-load"
+description = "Read one of the app's own saved files (chat names, recent folders, settings) from the app data folder."
+commands.allow = ["app_store_load"]
+
+[[permission]]
+identifier = "allow-app-store-save"
+description = "Replace one of the app's own saved files in the app data folder (bounded, atomic)."
+commands.allow = ["app_store_save"]
+
+[[permission]]
+identifier = "allow-app-set-badge"
+description = "Set the dock badge to the number of chats that need the user."
+commands.allow = ["app_set_badge"]
+
+[[permission]]
+identifier = "allow-smoke-config"
+description = "Dev-only: report the smoke-run folder when SAYA_APP_SMOKE is set in a debug build."
+commands.allow = ["smoke_config"]
+
+[[permission]]
+identifier = "allow-smoke-finish"
+description = "Dev-only: print the smoke report and exit; refused outside smoke mode."
+commands.allow = ["smoke_finish"]
+
+[[permission]]
+identifier = "allow-pick-workspace"
+description = "Show the native folder chooser from Rust and record the user's pick as a workspace."
+commands.allow = ["pick_workspace"]
+
+[[permission]]
+identifier = "allow-workspace-request"
+description = "Ask the user, with a native question, to open a folder the app does not know; true only if already a workspace or the user agrees."
+commands.allow = ["workspace_request"]
+
+[[permission]]
+identifier = "allow-files-list"
+description = "List one level of a workspace folder (gitignore-aware, 500 entries max)."
+commands.allow = ["files_list"]
+
+[[permission]]
+identifier = "allow-files-read"
+description = "Read one workspace file as text (1 MiB max)."
+commands.allow = ["files_read"]
+
+[[permission]]
+identifier = "allow-files-search"
+description = "Fuzzy-search workspace file names (bounded in files, results and time)."
+commands.allow = ["files_search"]
+
+[[permission]]
+identifier = "allow-notify-chat"
+description = "Show a native notification for a chat (bounded title and body); a click reports the chat id back to the app."
+commands.allow = ["notify_chat"]
+
+[[permission]]
+identifier = "allow-keep-awake"
+description = "Hold or release the keep-awake power assertion (a boolean; the helper and its arguments are fixed in Rust)."
+commands.allow = ["keep_awake"]
+
+[[permission]]
+identifier = "allow-drop-resolve"
+description = "Sort dropped absolute paths into those inside an open workspace folder (returned as relative paths) and a count of the rest; grants no access."
+commands.allow = ["drop_resolve"]
+
+[[permission]]
+identifier = "allow-export-markdown"
+description = "Save a chat as a Markdown file: the user picks the place in a native save dialog shown by Rust; the webview sends no path."
+commands.allow = ["export_markdown"]
+
+[[permission]]
+identifier = "allow-git-branch"
+description = "Read the current git branch of a workspace folder."
+commands.allow = ["git_branch"]
+
+[[permission]]
+identifier = "allow-git-status"
+description = "List working-tree changes against HEAD (read-only git, 200 files max)."
+commands.allow = ["git_status"]
+
+[[permission]]
+identifier = "allow-git-diff"
+description = "Read one file's unified diff against HEAD (512 KiB max)."
+commands.allow = ["git_diff"]
+
+[[permission]]
+identifier = "allow-instruction-files"
+description = "List which known instruction files exist in a workspace folder."
+commands.allow = ["instruction_files"]
+
+[[permission]]
+identifier = "allow-reveal-path"
+description = "Show a path inside a workspace in the system file manager."
+commands.allow = ["reveal_path"]
+
+[[permission]]
+identifier = "allow-open-in-editor"
+description = "Open a workspace file with the OS default app; only listed document, image, code and media types."
+commands.allow = ["open_in_editor"]
+
+[[permission]]
+identifier = "allow-open-saya-file"
+description = "Open MEMORY.md, the user's instructions.md or a user skill's SKILL.md, in the folders Rust works out; nothing else, no links."
+commands.allow = ["open_saya_file"]
+
+[[permission]]
+identifier = "allow-pty-open"
+description = "Open a terminal tab running the login shell in a workspace folder (no program or argv from the webview)."
+commands.allow = ["pty_open"]
+
+[[permission]]
+identifier = "allow-pty-write"
+description = "Send keystroke bytes to a terminal tab the app opened."
+commands.allow = ["pty_write"]
+
+[[permission]]
+identifier = "allow-pty-resize"
+description = "Resize a terminal tab the app opened."
+commands.allow = ["pty_resize"]
+
+[[permission]]
+identifier = "allow-pty-close"
+description = "Kill and release a terminal tab the app opened."
+commands.allow = ["pty_close"]
+
+[[permission]]
+identifier = "allow-git-trust-blocked"
+description = "Name the settings of a workspace repository that need trust before the app uses git there."
+commands.allow = ["git_trust_blocked"]
+
+[[permission]]
+identifier = "allow-git-trust-grant"
+description = "Ask the user, in a native question naming the settings, to trust a folder's Git settings."
+commands.allow = ["git_trust_grant"]
+
+[[permission]]
+identifier = "allow-git-stage"
+description = "Stage chosen files in a workspace repository (fixed argv, literal pathspecs after `--`)."
+commands.allow = ["git_stage"]
+
+[[permission]]
+identifier = "allow-git-unstage"
+description = "Unstage chosen files in a workspace repository (fixed argv, literal pathspecs)."
+commands.allow = ["git_unstage"]
+
+[[permission]]
+identifier = "allow-git-stage-all"
+description = "Stage every change under a workspace folder."
+commands.allow = ["git_stage_all"]
+
+[[permission]]
+identifier = "allow-git-commit"
+description = "Commit what is staged with the user's message; hooks are not run, nothing is pushed."
+commands.allow = ["git_commit"]
+
+[[permission]]
+identifier = "allow-git-last-commit"
+description = "Read the short sha and subject of the latest commit."
+commands.allow = ["git_last_commit"]
+
+[[permission]]
+identifier = "allow-git-new-branch"
+description = "Create and switch to a branch whose name git validated; no remote."
+commands.allow = ["git_new_branch"]
+
+[[permission]]
+identifier = "allow-git-branches"
+description = "List the local branch names of a workspace folder (read-only git, 200 max)."
+commands.allow = ["git_branches"]
+
+[[permission]]
+identifier = "allow-git-switch"
+description = "Switch to an existing local branch after git validated the name; refused when the tree has uncommitted changes; no remote, no detach."
+commands.allow = ["git_switch"]
+
+[[permission]]
+identifier = "allow-git-discard"
+description = "Restore one tracked file to HEAD after a native Rust confirmation; never deletes untracked files."
+commands.allow = ["git_discard"]
+
+[[permission]]
+identifier = "allow-git-push"
+description = "Push the current branch to origin after a native Rust confirmation naming the remote and branch; never forced."
+commands.allow = ["git_push"]
+
+[[permission]]
+identifier = "allow-pr-create"
+description = "Run gh pr create for the current branch after a native Rust confirmation; the body goes on stdin."
+commands.allow = ["pr_create"]
+
+[[permission]]
+identifier = "allow-pr-status"
+description = "Read the pull request of the folder's branch through gh (read-only)."
+commands.allow = ["pr_status"]
+
+[[permission]]
+identifier = "allow-pr-open"
+description = "Open a pull request in the default browser; only https://github.com addresses."
+commands.allow = ["pr_open"]
+
+[[permission]]
+identifier = "allow-worktree-create"
+description = "Create an isolated git worktree and branch for a chat from a workspace repository; names are built in Rust."
+commands.allow = ["worktree_create"]
+
+[[permission]]
+identifier = "allow-worktree-list"
+description = "List the worktrees the app created (read from a Rust-owned record)."
+commands.allow = ["worktree_list"]
+
+[[permission]]
+identifier = "allow-worktree-remove"
+description = "Remove an app-created worktree and its app-created branch after native Rust confirmations."
+commands.allow = ["worktree_remove"]
+
+[[permission]]
+identifier = "allow-preview-show"
+description = "Show the unprivileged preview webview over the panel (http on this computer only; the address is re-validated in Rust)."
+commands.allow = ["preview_show"]
+
+[[permission]]
+identifier = "allow-preview-bounds"
+description = "Move or resize the preview webview with its pane."
+commands.allow = ["preview_bounds"]
+
+[[permission]]
+identifier = "allow-preview-hide"
+description = "Hide the preview webview."
+commands.allow = ["preview_hide"]
+
+[[permission]]
+identifier = "allow-preview-close"
+description = "Destroy the preview webview."
+commands.allow = ["preview_close"]
+
+[[permission]]
+identifier = "allow-preview-step"
+description = "Back, forward or reload in the preview (a fixed set of three actions)."
+commands.allow = ["preview_step"]
+
+[[permission]]
+identifier = "allow-tray-set-state"
+description = "Show the menu-bar icon's state (idle, running, needs you)."
+commands.allow = ["tray_set_state"]
+
+[[permission]]
+identifier = "allow-tray-set-visible"
+description = "Show or hide the menu-bar icon (the user's setting)."
+commands.allow = ["tray_set_visible"]
+
+[[permission]]
+identifier = "allow-app-about"
+description = "Read the app version, the bundled engine's version and commit, and the build type."
+commands.allow = ["app_about"]
+
+[[permission]]
+identifier = "allow-update-check"
+description = "Ask the configured release address whether a newer version exists."
+commands.allow = ["update_check"]
+
+[[permission]]
+identifier = "allow-update-download"
+description = "Fetch the announced update and verify its signature; installs nothing."
+commands.allow = ["update_download"]
+
+[[permission]]
+identifier = "allow-update-install"
+description = "Stop the engine, install the verified update and relaunch, on the user's click."
+commands.allow = ["update_install"]
+
+[[set]]
+identifier = "allow-app-commands"
+description = "Every command the main window may call."
+permissions = [
+    "allow-engine-start",
+    "allow-engine-send",
+    "allow-engine-stop",
+    "allow-engine-diagnostics",
+    "allow-engine-info",
+    "allow-provider-key-store",
+    "allow-provider-key-delete",
+    "allow-provider-key-page",
+    "allow-app-store-load",
+    "allow-app-store-save",
+    "allow-app-set-badge",
+    "allow-pick-workspace",
+    "allow-workspace-request",
+    "allow-files-list",
+    "allow-files-read",
+    "allow-files-search",
+    "allow-export-markdown",
+    "allow-drop-resolve",
+    "allow-keep-awake",
+    "allow-tray-set-state",
+    "allow-tray-set-visible",
+    "allow-app-about",
+    "allow-update-check",
+    "allow-update-download",
+    "allow-update-install",
+    "allow-notify-chat",
+    "allow-git-branch",
+    "allow-git-status",
+    "allow-git-diff",
+    "allow-instruction-files",
+    "allow-reveal-path",
+    "allow-open-in-editor",
+    "allow-open-saya-file",
+    "allow-pty-open",
+    "allow-pty-write",
+    "allow-pty-resize",
+    "allow-pty-close",
+    "allow-git-trust-blocked",
+    "allow-git-trust-grant",
+    "allow-git-stage",
+    "allow-git-unstage",
+    "allow-git-stage-all",
+    "allow-git-commit",
+    "allow-git-last-commit",
+    "allow-git-new-branch",
+    "allow-git-branches",
+    "allow-git-switch",
+    "allow-git-discard",
+    "allow-git-push",
+    "allow-pr-create",
+    "allow-pr-status",
+    "allow-pr-open",
+    "allow-worktree-create",
+    "allow-worktree-list",
+    "allow-worktree-remove",
+    "allow-preview-show",
+    "allow-preview-bounds",
+    "allow-preview-hide",
+    "allow-preview-close",
+    "allow-preview-step",
+    "allow-smoke-config",
+    "allow-smoke-finish",
+]

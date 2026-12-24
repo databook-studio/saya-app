@@ -1,0 +1,28 @@
+{
+    "version": "0.5.11",
+    "commit": "ec80133b",
+    "build": "no-default-features",
+    "source": "saya-cli v0.5.11",
+    "targets": {
+        "aarch64-apple-darwin": {
+            "sha256": "c77436c01471478a0d7db438838de84a260fa68b04a2112c3cffc622dc580a21",
+            "archiveSha256": "02473b9b917f2b65d6a9261d5e3b45cbbb43ea0ef7d11d3c2e0b32ff6f60f34e"
+        },
+        "x86_64-apple-darwin": {
+            "sha256": "0373daf70dc71fe7ac440c2514d7a2c81d9840409a6506335a37c058a8010f90",
+            "archiveSha256": "df1e86ba35c13eed4f624e3615672219936898f7998d833eddf911a51dc37aef"
+        },
+        "x86_64-unknown-linux-gnu": {
+            "sha256": "cd57be5c3aff81098ada1e401eaf73826d87a27ece8fb790b290fb9d2343ae64",
+            "archiveSha256": "748ccc5cbf6336eec46fe2fad7c36ca2795c6572211a0b63db76deb5c7605719"
+        },
+        "aarch64-unknown-linux-gnu": {
+            "sha256": "c514392b4dec1f3c50c6fd98c1818e15d2a009ae67dd1e093c4bcf557dc5fc29",
+            "archiveSha256": "e68ba65eec35e9cf1f46a4dde34710a9164a77d86b439648abc94427d80b6cb8"
+        },
+        "x86_64-pc-windows-msvc": {
+            "sha256": "61e2218225554d24af03751d3b8db8a1d581af5e9dc62b581aa8fd0b90c477b0",
+            "archiveSha256": "643b92599f32266797c5170dd9c42e7d730f6d99aff58b9d19e041c41d35e509"
+        }
+    }
+}

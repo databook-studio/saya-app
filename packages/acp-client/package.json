@@ -1,0 +1,19 @@
+{
+    "name": "@saya/acp-client",
+    "private": true,
+    "version": "0.1.0",
+    "license": "Apache-2.0",
+    "type": "module",
+    "description": "TypeScript client for the saya engine over ACP (JSON-RPC 2.0, newline-delimited) plus Saya extensions.",
+    "sideEffects": false,
+    "exports": {
+        ".": "./src/index.ts",
+        "./node": "./src/node/index.ts"
+    },
+    "scripts": {
+        "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json",
+        "test": "vitest run --coverage",
+        "test:replay": "vitest run test/replay",
+        "test:live": "vitest run test/live"
+    }
+}

@@ -1,0 +1,107 @@
+/* The team's Messages tab, the unread count on a card, and a worker's review. */
+.saya-team-tabs {
+    display: flex;
+    gap: var(--saya-space-xs);
+    margin-bottom: var(--saya-space-sm);
+}
+
+.saya-team-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    padding: var(--saya-space-xs) var(--saya-space-md);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--saya-text-secondary);
+    font: inherit;
+    cursor: pointer;
+}
+
+.saya-team-tab[aria-selected='true'] {
+    border-bottom-color: var(--saya-accent);
+    color: var(--saya-text-primary);
+}
+
+.saya-team-unread {
+    padding: 0 var(--saya-space-sm);
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-accent-subtle);
+    color: var(--saya-accent);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-team-timeline {
+    max-height: 30vh;
+    overflow-y: auto;
+}
+
+.saya-team-messages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-team-msg {
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border-left: 0.1875rem solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-primary);
+}
+
+.saya-team-msg[data-kind='user'] {
+    border-left-color: var(--saya-accent);
+}
+
+.saya-team-msg[data-kind='lead'] {
+    border-left-color: var(--saya-text-tertiary);
+}
+
+.saya-team-msg[data-pending] {
+    opacity: 0.7;
+}
+
+.saya-team-msg[data-failed] {
+    border-left-color: var(--saya-warning);
+    opacity: 1;
+}
+
+.saya-team-msg-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+    font-size: var(--saya-text-sm);
+    color: var(--saya-text-secondary);
+}
+
+.saya-team-msg-text {
+    margin: var(--saya-space-xs) 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.saya-team-review {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    padding-top: var(--saya-space-sm);
+    border-top: 1px solid var(--saya-border);
+}
+
+.saya-team-review-files {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-team-added {
+    color: var(--saya-success);
+}
+
+.saya-team-removed {
+    color: var(--saya-error);
+}

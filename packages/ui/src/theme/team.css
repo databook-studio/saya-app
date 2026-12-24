@@ -1,0 +1,167 @@
+/* The team: a "Team (n)" button under the title, and a card per worker. */
+.saya-team {
+    flex: none;
+    padding: var(--saya-space-xs) var(--saya-space-lg);
+    border-bottom: 1px solid var(--saya-border);
+    background: var(--saya-bg-secondary);
+}
+
+.saya-team > .saya-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}
+
+.saya-team-badge {
+    padding: 0 var(--saya-space-sm);
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-warning-subtle);
+    color: var(--saya-warning);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-team-panel {
+    max-height: 40vh;
+    margin-top: var(--saya-space-sm);
+    overflow-y: auto;
+}
+
+.saya-team-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16.25rem, 1fr));
+    gap: var(--saya-space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-team-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    min-width: 0;
+    padding: var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-primary);
+}
+
+.saya-team-card[data-status='waiting_approval'] {
+    border-color: var(--saya-warning);
+}
+
+.saya-team-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--saya-space-sm);
+}
+
+.saya-team-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-team-status,
+.saya-team-time {
+    font-size: var(--saya-text-sm);
+    color: var(--saya-text-secondary);
+}
+
+.saya-team-status[data-status='waiting_approval'] {
+    color: var(--saya-warning);
+}
+
+.saya-team-status[data-status='running'] {
+    color: var(--saya-accent);
+}
+
+.saya-team-status[data-status='failed'] {
+    color: var(--saya-danger, var(--saya-warning));
+}
+
+.saya-team-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-xs);
+}
+
+.saya-team-chip {
+    padding: 0 var(--saya-space-sm);
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-bg-tertiary);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-team-chip[data-kind='skill'] {
+    background: var(--saya-accent-subtle);
+    color: var(--saya-accent);
+}
+
+.saya-team-step {
+    margin: 0;
+    font-size: var(--saya-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-team-tokens {
+    margin: 0;
+    font-size: var(--saya-text-sm);
+    color: var(--saya-text-secondary);
+}
+
+.saya-team-files {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--saya-text-sm);
+    color: var(--saya-text-secondary);
+}
+
+.saya-team-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-xs);
+}
+
+.saya-team-message {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+}
+
+.saya-team-message textarea {
+    width: 100%;
+    resize: vertical;
+}
+
+.saya-team-message-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+    font-size: var(--saya-text-sm);
+    color: var(--saya-text-secondary);
+}
+
+.saya-team-count[data-over] {
+    color: var(--saya-warning);
+    font-weight: 600;
+}
+
+.saya-team-error {
+    margin: 0;
+    color: var(--saya-warning);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-approval-from {
+    display: block;
+    margin-bottom: var(--saya-space-xs);
+    font-size: var(--saya-text-sm);
+    font-weight: 600;
+    color: var(--saya-accent);
+}

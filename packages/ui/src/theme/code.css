@@ -1,0 +1,34 @@
+/* Code colours, from the theme's tokens: each meets AA on the code backgrounds. */
+.saya-root :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag) {
+    color: var(--saya-code-keyword);
+}
+
+.saya-root :is(.hljs-string, .hljs-regexp, .hljs-symbol, .hljs-bullet) {
+    color: var(--saya-code-string);
+}
+
+.saya-root :is(.hljs-number, .hljs-meta, .hljs-link, .hljs-selector-attr) {
+    color: var(--saya-code-number);
+}
+
+.saya-root :is(.hljs-comment, .hljs-quote) {
+    color: var(--saya-code-comment);
+    font-style: italic;
+}
+
+.saya-root :is(.hljs-title, .hljs-section, .hljs-name, .hljs-selector-id, .hljs-selector-class) {
+    color: var(--saya-code-title);
+}
+
+.saya-root
+    :is(.hljs-type, .hljs-built_in, .hljs-attr, .hljs-attribute, .hljs-variable, .hljs-params) {
+    color: var(--saya-code-type);
+}
+
+.saya-root .hljs-addition {
+    background: var(--saya-diff-add);
+}
+
+.saya-root .hljs-deletion {
+    background: var(--saya-diff-del);
+}

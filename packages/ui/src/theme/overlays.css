@@ -1,0 +1,297 @@
+/* Dialogs (link confirmation, about) and the inline approval card. They mount inside the
+   shell root so the tokens apply. */
+.saya-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--saya-z-overlay);
+    background: var(--saya-backdrop);
+}
+
+.saya-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: var(--saya-z-modal);
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-md);
+    width: min(32.5rem, calc(100vw - 2 * var(--saya-space-lg)));
+    max-height: calc(100vh - 2 * var(--saya-space-lg));
+    padding: var(--saya-space-xl);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-card);
+    background: var(--saya-bg-elevated);
+    box-shadow: var(--saya-shadow);
+    transform: translate(-50%, -50%);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.saya-dialog-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.saya-dialog-desc {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-approval {
+    max-width: var(--saya-column);
+    margin: 0 auto var(--saya-space-lg);
+    padding: var(--saya-space-lg) var(--saya-space-xl);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-card);
+    background: var(--saya-bg-primary);
+}
+
+.saya-approval-title {
+    margin: 0;
+    font-size: var(--saya-text-base);
+    font-weight: 600;
+}
+
+.saya-approval-desc {
+    margin: var(--saya-space-xs) 0 var(--saya-space-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-approval-note {
+    margin: var(--saya-space-xs) 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-approval-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--saya-space-xs) var(--saya-space-md);
+    margin: 0;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-approval-facts dt {
+    color: var(--saya-text-secondary);
+}
+
+.saya-approval-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-approval-command {
+    margin: 0;
+    padding: var(--saya-space-sm);
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-secondary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.saya-approval-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-sm);
+    margin-top: var(--saya-space-md);
+}
+
+.saya-shortcuts-heading {
+    margin: 0 0 var(--saya-space-xs);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    font-weight: 600;
+}
+
+.saya-shortcut-row {
+    display: contents;
+}
+
+.saya-shortcut-row kbd {
+    font-family: var(--saya-font-mono);
+    font-size: 0.75rem;
+}
+
+/* Settings: a wider dialog with a section list beside the page. */
+.saya-settings {
+    width: min(47.5rem, calc(100vw - 2 * var(--saya-space-lg)));
+    height: min(32.5rem, calc(100vh - 2 * var(--saya-space-lg)));
+}
+
+.saya-settings-body {
+    display: flex;
+    flex: 1;
+    gap: var(--saya-space-lg);
+    min-height: 0;
+}
+
+.saya-settings-tabs {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    width: min(8.75rem, 34%);
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.saya-settings-tabs [role='tab'] {
+    flex: none;
+    height: var(--saya-control-md);
+    padding: 0 var(--saya-space-md);
+    border: 0;
+    border-radius: var(--saya-radius-row);
+    background: transparent;
+    color: var(--saya-text-secondary);
+    font: inherit;
+    font-size: var(--saya-text-base);
+    text-align: left;
+    cursor: pointer;
+}
+
+.saya-settings-tabs [role='tab'][aria-selected='true'] {
+    background: var(--saya-bg-hover);
+    color: var(--saya-text-primary);
+}
+
+/* Inside the edge, so the scrolling list does not clip it. */
+.saya-settings-tabs [role='tab']:focus-visible {
+    outline-offset: -2px;
+}
+
+.saya-settings-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--saya-space-md);
+    min-width: 0;
+    overflow-y: auto;
+}
+
+.saya-field-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-md);
+}
+
+.saya-field-label {
+    font-size: var(--saya-text-base);
+}
+
+.saya-field-hint {
+    margin: var(--saya-space-xs) 0 0;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-field-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}
+
+.saya-field-actions .saya-field-hint {
+    margin: 0;
+}
+
+.saya-diagnostics {
+    max-height: 11.25rem;
+    margin: 0;
+    padding: var(--saya-space-sm);
+    overflow: auto;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-secondary);
+    font-size: 0.75rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Rewind dialog: the scope choice and the engine's dry run of what would change. */
+.saya-rewind-scopes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+}
+
+.saya-rewind-scope {
+    display: flex;
+    gap: var(--saya-space-sm);
+    align-items: flex-start;
+}
+
+.saya-rewind-scope input:disabled + span {
+    color: var(--saya-text-secondary);
+}
+
+.saya-rewind-note {
+    margin: 0;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-rewind-files ul {
+    max-height: 10rem;
+    margin: var(--saya-space-xs) 0 0;
+    padding-left: var(--saya-space-lg);
+    overflow-y: auto;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-settings-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-settings-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-sm) var(--saya-space-md);
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+}
+
+.saya-settings-row-main {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--saya-space-sm) var(--saya-space-md);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-settings-row-error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--saya-error);
+    font-size: 0.9em;
+}
+
+.saya-approval-command {
+    max-height: 16rem;
+    overflow: auto;
+    margin: 0 0 var(--saya-space-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* In a dialog, a long address or command keeps a readable height and the dialog scrolls. */
+.saya-dialog > .saya-approval-command {
+    flex-shrink: 0;
+    max-height: min(16rem, 30vh);
+}

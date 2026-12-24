@@ -1,0 +1,124 @@
+# Builds, tests and starts the app on Windows, and keeps the installer. Runs for every pull
+# request, by hand, or by a push to ci/windows. It reads no secret and may write nothing.
+name: windows
+
+on:
+    pull_request:
+    workflow_dispatch:
+    push:
+        branches: ['ci/windows']
+
+permissions:
+    contents: read
+
+concurrency:
+    group: windows-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    TRIPLE: x86_64-pc-windows-msvc
+
+jobs:
+    build:
+        name: build and start
+        runs-on: windows-latest
+        timeout-minutes: 50
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 22
+                  cache: npm
+            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+              with:
+                  toolchain: stable
+                  components: clippy
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  workspaces: apps/desktop/src-tauri
+            - run: npm ci
+            - name: Engine (the release engine.lock names)
+              run: npm run engine:fetch
+            - name: Build (debug) and start check
+              shell: pwsh
+              run: |
+                  npm run tauri -w apps/desktop -- build --debug --no-bundle
+                  ./scripts/ci/smoke.ps1
+            - name: Start and open a folder without git
+              shell: pwsh
+              run: ./scripts/ci/smoke.ps1 -NoGit
+            - name: Installer
+              run: npm run tauri -w apps/desktop -- build --bundles nsis
+            - name: Install, open, look, close
+              shell: pwsh
+              run: ./scripts/ci/look.ps1
+            - name: Uninstall, keeping a chat worktree
+              shell: pwsh
+              run: |
+                  $setup = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+                  ./scripts/ci/install-check.ps1 $setup.FullName
+            - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+              if: always()
+              with:
+                  name: saya-windows
+                  path: |
+                      look/*
+                      apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+                  retention-days: 14
+
+    test:
+        name: tests
+        runs-on: windows-latest
+        timeout-minutes: 50
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+              with:
+                  node-version: 22
+                  cache: npm
+            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+              with:
+                  toolchain: stable
+                  components: clippy
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+              with:
+                  workspaces: apps/desktop/src-tauri
+            - run: npm ci
+            - name: Engine (the release engine.lock names)
+              run: npm run engine:fetch
+            - name: App checks
+              if: success() || failure()
+              run: npm run validate
+            - name: Frontend for the Rust build
+              if: success() || failure()
+              run: npm run build -w apps/desktop
+            - name: Rust tests
+              if: success() || failure()
+              working-directory: apps/desktop/src-tauri
+              run: cargo test --locked --no-fail-fast
+            - name: Rust lint
+              if: success() || failure()
+              working-directory: apps/desktop/src-tauri
+              run: cargo clippy --locked --all-targets -- -D warnings
+            - name: The client against the real engine
+              if: success() || failure()
+              shell: pwsh
+              run: |
+                  $env:SAYA_BIN = (Resolve-Path "apps/desktop/src-tauri/binaries/saya-engine-$env:TRIPLE.exe").Path
+                  npm run test:live --workspace '@saya/acp-client'
+                  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+                  npm run test:live --workspace '@saya/ui'
+            - name: The client against the real engine, without git
+              if: success() || failure()
+              shell: pwsh
+              env:
+                  SAYA_LIVE_NO_GIT: '1'
+              run: |
+                  $env:SAYA_BIN = (Resolve-Path "apps/desktop/src-tauri/binaries/saya-engine-$env:TRIPLE.exe").Path
+                  npm run test:live --workspace '@saya/acp-client'
+                  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+                  npm run test:live --workspace '@saya/ui'

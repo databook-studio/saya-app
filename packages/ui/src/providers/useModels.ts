@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react'
+import type { SetupModels } from '@saya/acp-client'
+import { useLoad, type Loaded } from '../panel/useLoad'
+import type { SetupApiV2 } from '../setup/types'
+
+/** Waits for typing to pause, so an address being typed is not asked about on every key. */
+function useSettled<T>(value: T, ms: number): T {
+    const [settled, setSettled] = useState(value)
+    useEffect(() => {
+        const timer = setTimeout(() => setSettled(value), ms)
+        return () => clearTimeout(timer)
+    }, [value, ms])
+    return settled
+}
+
+/**
+ * The provider's models, merged by the engine with what the catalogue knows. `refresh` asks the
+ * provider again instead of the engine's ten-minute cache. The key is named, never sent.
+ */
+export function useModels(
+    api: SetupApiV2 | undefined,
+    provider: string,
+    baseUrl: string | undefined,
+    keyName: string | undefined
+): Loaded<SetupModels | undefined> & { refresh: () => void } {
+    const [forced, setForced] = useState(0)
+    const url = useSettled(baseUrl, 500)
+    const loaded = useLoad<SetupModels | undefined>(
+        async () => {
+            if (!api) return undefined
+            const request: Parameters<SetupApiV2['models']>[0] = { provider }
+            if (url !== undefined) request.baseUrl = url
+            if (keyName !== undefined) request.keyName = keyName
+            if (forced > 0) request.refresh = true
+            return api.models(request)
+        },
+        `${provider}|${url ?? ''}|${keyName ?? ''}`,
+        forced
+    )
+    return { ...loaded, refresh: () => setForced(n => n + 1) }
+}

@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+# Conventional commits: <type>(<scope>): <subject>
+commit_regex='^(feat|fix|docs|style|refactor|perf|test|chore|ci|build)(\([a-z-]+\))?: .{1,100}$'
+first_line=$(head -n 1 "$1")
+
+if ! echo "$first_line" | grep -qE "$commit_regex"; then
+  echo "Invalid commit message. Format: <type>(<scope>): <subject>"
+  echo "Types: feat fix docs style refactor perf test chore ci build"
+  exit 1
+fi
+
+if grep -qiE '^co-authored-by:|generated with' "$1"; then
+  echo "Attribution trailers are not allowed in this repository."
+  exit 1
+fi

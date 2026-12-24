@@ -1,0 +1,270 @@
+/* Tool activity: compact one-line rows that expand to output or a diff. */
+.saya-tool {
+    min-width: 0;
+}
+
+.saya-tool-head {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    width: 100%;
+    min-height: 1.75rem;
+    padding: 2px var(--saya-space-sm);
+    border: 0;
+    border-radius: var(--saya-radius-row);
+    background: transparent;
+    color: var(--saya-text-secondary);
+    font: inherit;
+    font-size: var(--saya-text-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.saya-tool-head:hover {
+    background: var(--saya-bg-hover);
+}
+
+.saya-tool-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--saya-text-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-tool-status {
+    display: inline-flex;
+    flex: none;
+}
+
+.saya-tool[data-status='completed'] .saya-tool-status {
+    color: var(--saya-success);
+}
+
+.saya-tool[data-status='failed'] .saya-tool-status {
+    color: var(--saya-error);
+}
+
+.saya-counts {
+    display: inline-flex;
+    gap: var(--saya-space-xs);
+    font-family: var(--saya-font-mono);
+    font-size: 0.75rem;
+}
+
+.saya-counts [data-tone='add'] {
+    color: var(--saya-success);
+}
+
+.saya-counts [data-tone='del'] {
+    color: var(--saya-error);
+}
+
+.saya-tool-detail {
+    position: relative;
+    margin: var(--saya-space-xs) 0 var(--saya-space-sm);
+    padding-left: var(--saya-space-sm);
+}
+
+.saya-tool-detail .saya-code {
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+.saya-tool-open {
+    position: absolute;
+    top: var(--saya-space-sm);
+    right: var(--saya-space-sm);
+    width: var(--saya-control-sm);
+    height: var(--saya-control-sm);
+    background: var(--saya-bg-primary);
+}
+
+.saya-tool-locations {
+    margin: 0 0 var(--saya-space-xs);
+    padding: 0;
+    color: var(--saya-text-secondary);
+    font-size: 0.75rem;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.saya-tool-args {
+    margin-top: var(--saya-space-sm);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-tool-args summary {
+    color: var(--saya-text-secondary);
+    cursor: pointer;
+}
+
+.saya-tool-args .saya-code {
+    max-height: 16rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.saya-diff {
+    margin: var(--saya-space-sm) 0 0;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    overflow: hidden;
+}
+
+.saya-diff-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    padding: var(--saya-space-xs) var(--saya-space-md);
+    border-bottom: 1px solid var(--saya-border);
+    background: var(--saya-bg-secondary);
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.saya-diff-body {
+    max-height: 24rem;
+    overflow: auto;
+    font-family: var(--saya-font-mono);
+    font-size: 0.75rem;
+}
+
+.saya-diff-row {
+    display: flex;
+    min-width: max-content;
+}
+
+.saya-diff-row[data-kind='add'] {
+    background: var(--saya-diff-add);
+}
+
+.saya-diff-row[data-kind='del'] {
+    background: var(--saya-diff-del);
+}
+
+.saya-diff-no {
+    flex: none;
+    width: 4ch;
+    padding-right: var(--saya-space-sm);
+    color: var(--saya-text-secondary);
+    text-align: right;
+    user-select: none;
+}
+
+.saya-diff-mark {
+    flex: none;
+    width: 2ch;
+    user-select: none;
+}
+
+.saya-diff-text {
+    white-space: pre;
+}
+
+/* In an approval nothing of a change runs off the side. */
+.saya-approval .saya-diff-row {
+    min-width: 0;
+}
+
+.saya-approval .saya-diff-text {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.saya-diff-gap {
+    padding: 2px var(--saya-space-sm);
+    background: var(--saya-bg-secondary);
+    color: var(--saya-text-secondary);
+    font-family: var(--saya-font-sans);
+    font-style: italic;
+}
+
+.saya-tool-group-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    padding: var(--saya-space-xs) 0 var(--saya-space-xs) var(--saya-space-lg);
+}
+
+.saya-inline-diff {
+    margin: var(--saya-space-xs) 0 var(--saya-space-sm);
+    padding-left: var(--saya-space-sm);
+}
+
+.saya-inline-diff-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--saya-text-secondary);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.saya-inline-diff-toggle:hover {
+    color: var(--saya-text-primary);
+}
+
+.saya-diff-cut {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    margin: 0;
+    padding: var(--saya-space-xs) var(--saya-space-md);
+    border-top: 1px solid var(--saya-border);
+    color: var(--saya-text-secondary);
+    font-size: 0.75rem;
+}
+
+.saya-turn-changes {
+    margin: var(--saya-space-sm) 0;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    overflow: hidden;
+}
+
+.saya-turn-changes-title {
+    margin: 0;
+    padding: var(--saya-space-xs) var(--saya-space-md);
+    border-bottom: 1px solid var(--saya-border);
+    color: var(--saya-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.saya-turn-changes ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-turn-changes-file {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-md);
+    padding: var(--saya-space-xs) var(--saya-space-md);
+    border: 0;
+    background: none;
+    color: var(--saya-text-primary);
+    font-size: 0.75rem;
+    text-align: left;
+}
+
+button.saya-turn-changes-file {
+    cursor: pointer;
+}
+
+button.saya-turn-changes-file:hover {
+    background: var(--saya-bg-hover);
+}

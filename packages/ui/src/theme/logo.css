@@ -1,0 +1,41 @@
+/* The logo as a background picture: decoration, with a drawing for each theme. */
+.saya-logo {
+    display: block;
+    flex-shrink: 0;
+    background: center / contain no-repeat;
+}
+
+.saya-logo[data-shape='stacked'] {
+    width: 6.5625rem;
+    height: 7.8125rem;
+    background-image: url('./logo/stacked-light.svg');
+}
+
+.saya-logo[data-shape='horizontal'] {
+    align-self: flex-start;
+    width: 9.8125rem;
+    height: 3.125rem;
+    background-image: url('./logo/horizontal-light.svg');
+}
+
+.saya-root[data-theme='dark'] .saya-logo[data-shape='stacked'],
+:where([data-theme='dark']) .saya-root .saya-logo[data-shape='stacked'] {
+    background-image: url('./logo/stacked-dark.svg');
+}
+
+.saya-root[data-theme='dark'] .saya-logo[data-shape='horizontal'],
+:where([data-theme='dark']) .saya-root .saya-logo[data-shape='horizontal'] {
+    background-image: url('./logo/horizontal-dark.svg');
+}
+
+@media (prefers-color-scheme: dark) {
+    .saya-root:not([data-theme='light']):not(:where([data-theme='light'] .saya-root))
+        .saya-logo[data-shape='stacked'] {
+        background-image: url('./logo/stacked-dark.svg');
+    }
+
+    .saya-root:not([data-theme='light']):not(:where([data-theme='light'] .saya-root))
+        .saya-logo[data-shape='horizontal'] {
+        background-image: url('./logo/horizontal-dark.svg');
+    }
+}

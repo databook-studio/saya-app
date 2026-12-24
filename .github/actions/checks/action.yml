@@ -1,0 +1,30 @@
+# The same checks on every platform, against the pinned engine already in place.
+name: checks
+description: App checks, Rust tests and lint, and the client against the real engine, with and without git.
+inputs:
+    engine:
+        description: Path to the engine this platform runs.
+        required: true
+runs:
+    using: composite
+    steps:
+        - shell: bash
+          run: npm run validate
+        - shell: bash
+          run: npm run build -w apps/desktop
+        - shell: bash
+          working-directory: apps/desktop/src-tauri
+          run: cargo test --locked --no-fail-fast
+        - shell: bash
+          working-directory: apps/desktop/src-tauri
+          run: cargo clippy --locked --all-targets -- -D warnings
+        - shell: bash
+          env:
+              ENGINE: ${{ inputs.engine }}
+          run: |
+              export SAYA_BIN="$PWD/$ENGINE"
+              if command -v cygpath >/dev/null; then SAYA_BIN=$(cygpath -w "$SAYA_BIN"); fi
+              for no_git in '' 1; do
+                  SAYA_LIVE_NO_GIT=$no_git npm run test:live --workspace '@saya/acp-client'
+                  SAYA_LIVE_NO_GIT=$no_git npm run test:live --workspace '@saya/ui'
+              done

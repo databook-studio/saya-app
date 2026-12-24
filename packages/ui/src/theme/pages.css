@@ -1,0 +1,97 @@
+/* The Skills page and the settings pages that show engine files. */
+.saya-pages-dialog {
+    width: min(40rem, calc(100vw - 2 * var(--saya-space-lg)));
+    max-height: calc(100vh - 2 * var(--saya-space-lg));
+}
+
+.saya-pages-scroll {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.saya-pages-tag {
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-file-actions {
+    display: inline-flex;
+    flex: none;
+    gap: var(--saya-space-xs);
+}
+
+.saya-suggest-group {
+    display: block;
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-suggest ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-pages-editor {
+    width: 100%;
+    min-height: 10rem;
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font-family: var(--saya-font-mono);
+    font-size: var(--saya-text-sm);
+    resize: vertical;
+}
+
+.saya-pages-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}
+
+.saya-pages-line {
+    flex: 1;
+    min-width: 0;
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: inherit;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+}
+
+.saya-remembered {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    margin: 0;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-settings-rows + .saya-pages-actions {
+    margin-top: var(--saya-space-sm);
+}
+
+.saya-session-snippet {
+    flex-basis: 100%;
+    overflow: hidden;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-session:has(.saya-session-snippet) {
+    height: auto;
+}
+
+.saya-session-open:has(.saya-session-snippet) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    min-height: var(--saya-row-height);
+    padding-block: var(--saya-space-xs);
+}

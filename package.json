@@ -1,0 +1,54 @@
+{
+    "name": "saya-app",
+    "private": true,
+    "version": "0.1.0",
+    "license": "Apache-2.0",
+    "type": "module",
+    "description": "SAYA desktop app: an everyday agent over a bundled saya engine. No database support.",
+    "engines": {
+        "node": ">=22"
+    },
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "scripts": {
+        "lint": "eslint . --max-warnings 0",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "typecheck": "npm run typecheck --workspaces --if-present",
+        "type-check": "npm run typecheck",
+        "test": "npm run test:scripts && npm run test --workspaces --if-present",
+        "test:replay": "npm run test:replay --workspaces --if-present",
+        "engine:fetch": "node scripts/engine-fetch.mjs",
+        "validate": "npm run lint && npm run typecheck && npm run format:check && npm run check:permissions && npm test",
+        "prepare": "husky",
+        "test:scripts": "vitest run",
+        "check:permissions": "node scripts/check-permissions.mjs"
+    },
+    "lint-staged": {
+        "*.{ts,tsx,js,mjs}": [
+            "eslint --fix --max-warnings 0",
+            "prettier --write"
+        ],
+        "*.{json,css,md,yml,yaml}": [
+            "prettier --write"
+        ]
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.39.4",
+        "@types/node": "^25.2.3",
+        "@vitest/coverage-v8": "^3.2.4",
+        "eslint": "^9.39.4",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-plugin-jsx-a11y": "^6.10.2",
+        "eslint-plugin-react-hooks": "^7.1.1",
+        "globals": "^17.6.0",
+        "husky": "^9.1.7",
+        "lint-staged": "^17.0.7",
+        "prettier": "^3.8.4",
+        "typescript": "^5.9.3",
+        "typescript-eslint": "^8.61.1",
+        "vitest": "^3.2.4"
+    }
+}

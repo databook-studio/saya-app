@@ -1,0 +1,59 @@
+/* Find in chat: a small bar over the top of the conversation, and how matches are marked. */
+.saya-find {
+    position: absolute;
+    top: var(--saya-space-sm);
+    right: var(--saya-space-lg);
+    z-index: var(--saya-z-toolbar);
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    max-width: calc(100% - 2 * var(--saya-space-lg));
+    padding: var(--saya-space-xs);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-elevated);
+    box-shadow: var(--saya-shadow);
+}
+
+.saya-find-input {
+    width: 16em;
+    min-width: 0;
+    height: var(--saya-control-md);
+    padding: 0 var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: inherit;
+    font-size: var(--saya-text-sm);
+}
+
+/* One cross only: the bar's own close button. */
+.saya-find-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.saya-find-count {
+    min-width: 6em;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    white-space: nowrap;
+}
+
+::highlight(saya-find) {
+    background-color: var(--saya-warning-subtle);
+}
+
+::highlight(saya-find-current) {
+    background-color: var(--saya-accent);
+    color: var(--saya-on-accent);
+}
+
+/* Where the webview has no highlight API, the block holding a match is outlined. */
+.saya-find-hit {
+    outline: 1px dashed var(--saya-warning);
+}
+
+.saya-find-current {
+    outline: 2px solid var(--saya-accent);
+}

@@ -1,0 +1,379 @@
+/* Conversation: a centred column, user bubbles, unbubbled assistant text, notice cards. */
+.saya-transcript-wrap {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.saya-transcript {
+    flex: 1;
+    min-width: 0;
+    padding: var(--saya-space-lg) var(--saya-space-xl) var(--saya-space-xl);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.saya-row {
+    max-width: var(--saya-column);
+    min-width: 0;
+    margin: 0 auto var(--saya-space-lg);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 3rem;
+}
+
+.saya-row-tool {
+    margin-bottom: var(--saya-space-xs);
+}
+
+.saya-row-user {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--saya-space-xs);
+}
+
+.saya-user-bubble {
+    max-width: 80%;
+    padding: var(--saya-space-sm) var(--saya-space-lg);
+    border-radius: var(--saya-radius-card);
+    background: var(--saya-bg-tertiary);
+}
+
+.saya-user-text {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.saya-user-images {
+    margin: 0;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-hero {
+    max-width: var(--saya-column);
+    margin: 18vh auto 0;
+    text-align: center;
+}
+
+.saya-hero h2 {
+    margin: 0 0 var(--saya-space-xs);
+    font-size: 1.375rem;
+    font-weight: 600;
+}
+
+.saya-hero p {
+    margin: 0;
+    color: var(--saya-text-secondary);
+}
+
+.saya-working {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    max-width: var(--saya-column);
+    margin: 0 auto;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-jump {
+    position: absolute;
+    right: var(--saya-space-lg);
+    bottom: var(--saya-space-md);
+    z-index: var(--saya-z-sticky);
+    border: 1px solid var(--saya-border);
+    background: var(--saya-bg-primary);
+}
+
+.saya-thought {
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-thought summary {
+    cursor: pointer;
+}
+
+.saya-thought-text {
+    margin: var(--saya-space-sm) 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.saya-card {
+    position: relative;
+    padding: var(--saya-space-lg) var(--saya-space-xl);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-card);
+    background: var(--saya-bg-primary);
+    overflow-wrap: anywhere;
+}
+
+.saya-card[data-level='error'] {
+    border-color: var(--saya-error);
+}
+
+.saya-card-body {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--saya-space-sm);
+    margin: 0;
+    padding-right: var(--saya-space-xl);
+    color: var(--saya-text-secondary);
+}
+
+.saya-card[data-level='error'] .saya-card-body {
+    color: var(--saya-error);
+}
+
+.saya-card-close {
+    position: absolute;
+    top: var(--saya-space-sm);
+    right: var(--saya-space-sm);
+    width: var(--saya-control-sm);
+    height: var(--saya-control-sm);
+}
+
+.saya-md {
+    min-width: 0;
+    font-size: var(--saya-text-prose);
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.saya-md > :first-child {
+    margin-top: 0;
+}
+
+.saya-md > :last-child {
+    margin-bottom: 0;
+}
+
+.saya-md p,
+.saya-md ul,
+.saya-md ol {
+    margin: var(--saya-space-sm) 0;
+}
+
+.saya-md ul,
+.saya-md ol {
+    padding-left: var(--saya-space-xl);
+}
+
+.saya-md li {
+    margin: var(--saya-space-xs) 0;
+}
+
+.saya-md h1,
+.saya-md h2,
+.saya-md h3,
+.saya-md h4 {
+    margin: var(--saya-space-lg) 0 var(--saya-space-xs);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.saya-md h1 {
+    font-size: 1.3em;
+}
+
+.saya-md h2 {
+    font-size: 1.15em;
+}
+
+.saya-md h3,
+.saya-md h4 {
+    font-size: 1em;
+}
+
+.saya-md a {
+    color: var(--saya-accent);
+    overflow-wrap: anywhere;
+}
+
+.saya-md-image {
+    color: var(--saya-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.saya-md code {
+    padding: 1px 0.3125rem;
+    border-radius: var(--saya-radius-sm);
+    background: var(--saya-bg-tertiary);
+    font-family: var(--saya-font-mono);
+    font-size: 0.88em;
+}
+
+.saya-md-table {
+    margin: var(--saya-space-md) 0;
+    overflow-x: auto;
+}
+
+.saya-md-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.saya-md-table th,
+.saya-md-table td {
+    padding: var(--saya-space-sm) var(--saya-space-sm);
+    border-bottom: 1px solid var(--saya-border);
+    text-align: left;
+}
+
+.saya-md-table th {
+    font-weight: 600;
+}
+
+.saya-codeblock {
+    margin: var(--saya-space-md) 0;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    background: var(--saya-bg-primary);
+    overflow: hidden;
+}
+
+.saya-codeblock-head {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    border-bottom: 1px solid var(--saya-border);
+    background: var(--saya-bg-secondary);
+}
+
+.saya-codeblock-lang {
+    margin-right: auto;
+    padding-left: var(--saya-space-sm);
+    align-self: center;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-code {
+    margin: 0;
+    padding: var(--saya-space-md) var(--saya-space-lg);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    background: var(--saya-bg-primary);
+    font-family: var(--saya-font-mono);
+    font-size: var(--saya-text-sm);
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre;
+}
+
+.saya-codeblock .saya-code {
+    border: 0;
+    border-radius: 0;
+}
+
+.saya-code code {
+    padding: 0;
+    background: transparent;
+    font-size: inherit;
+}
+
+.saya-copy {
+    min-height: var(--saya-control-sm);
+    padding: 0 var(--saya-space-sm);
+    background: var(--saya-bg-secondary);
+    color: var(--saya-text-secondary);
+    font-size: 0.75rem;
+}
+
+.saya-thought summary,
+.saya-plan summary {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    cursor: pointer;
+    list-style: none;
+}
+
+.saya-thought summary::-webkit-details-marker,
+.saya-plan summary::-webkit-details-marker {
+    display: none;
+}
+
+.saya-thought[open] .saya-thought-chevron,
+.saya-plan[open] .saya-thought-chevron {
+    transform: rotate(90deg);
+}
+
+.saya-thought-time {
+    color: var(--saya-text-tertiary);
+}
+
+.saya-plan {
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-plan-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    margin: var(--saya-space-sm) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-plan-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--saya-space-sm);
+}
+
+.saya-plan-list svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+.saya-plan-list li[data-status='completed'] {
+    color: var(--saya-text-tertiary);
+    text-decoration: line-through;
+}
+
+.saya-plan-list li[data-status='in_progress'] {
+    color: var(--saya-text-primary);
+}
+
+.saya-turn-footer {
+    margin-top: 0;
+    margin-bottom: var(--saya-space-lg);
+    color: var(--saya-text-tertiary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-row-agent {
+    position: relative;
+}
+
+.saya-msg-actions {
+    display: flex;
+    gap: var(--saya-space-xs);
+    margin-top: var(--saya-space-xs);
+    opacity: 0;
+    transition: opacity 120ms;
+}
+
+.saya-msg-actions[data-align='end'] {
+    justify-content: flex-end;
+}
+
+.saya-row:hover .saya-msg-actions,
+.saya-msg-actions:focus-within {
+    opacity: 1;
+}
+
+.saya-retry {
+    color: var(--saya-text-secondary);
+}
+
+.saya-retry::before {
+    content: '· ';
+}

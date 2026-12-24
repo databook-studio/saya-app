@@ -1,0 +1,58 @@
+import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
+import type { ChatActions } from '../state/chat-actions'
+import { sessionTitle } from '../state/selectors'
+import type { EngineFeatures, SessionView } from '../state/types'
+import type { MessageOps } from '../transcript/message-ops'
+import { RewindDialog } from './RewindDialog'
+
+type Args = {
+    sender: ChatActions
+    session: SessionView | undefined
+    features: EngineFeatures
+    /** The chat's name as the sidebar shows it (a rename counts). */
+    titleOf?: ((id: string | undefined) => string) | undefined
+    /** Puts text in this chat's composer for editing. */
+    fill: (text: string) => void
+}
+
+/**
+ * Rewind and fork for the messages of one chat, and the dialog that confirms a rewind. Each
+ * operation exists only when the engine advertised it.
+ */
+export function useMessageOps({ sender, session, features, titleOf, fill }: Args): {
+    ops: MessageOps | undefined
+    dialog: ReactNode
+} {
+    const [pending, setPending] = useState<{ target: string; text: string } | undefined>()
+    const scopes = features.rewind
+    const canFork = features.fork === true
+    const beforeFirst = features.rewindFirst
+    const id = session?.sessionId
+    const parent = titleOf ? titleOf(id) : sessionTitle(session)
+    const ops = useMemo<MessageOps | undefined>(() => {
+        if (!scopes && !canFork) return undefined
+        return {
+            ...(scopes ? { rewind: setPending } : {}),
+            ...(beforeFirst ? { beforeFirst } : {}),
+            ...(canFork
+                ? { fork: (messageId: string) => void sender.fork(messageId, parent) }
+                : {}),
+        }
+    }, [scopes, beforeFirst, canFork, sender, parent])
+    const dialog =
+        pending && scopes ? (
+            <RewindDialog
+                key={pending.target}
+                scopes={scopes}
+                onRewind={(scope, dryRun) => sender.rewind(pending.target, scope, dryRun)}
+                onDone={scope => {
+                    // The conversation went back: the message is yours to edit and send again.
+                    if (scope !== 'files') fill(pending.text)
+                    setPending(undefined)
+                }}
+                onClose={() => setPending(undefined)}
+            />
+        ) : null
+    return { ops, dialog }
+}

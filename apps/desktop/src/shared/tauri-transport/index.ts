@@ -1,0 +1,5 @@
+export { TauriTransport, EngineExitedError, describeExit } from './TauriTransport'
+export type { EngineExit } from './TauriTransport'
+export { createTauriEnginePort } from './tauri-engine-port'
+export { EngineCommandError } from './engine-port'
+export type { EngineDiagnostics, EngineEvent, EnginePort } from './engine-port'

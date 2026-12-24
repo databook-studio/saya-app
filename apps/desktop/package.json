@@ -1,0 +1,36 @@
+{
+    "name": "@saya/desktop",
+    "private": true,
+    "version": "0.1.0",
+    "license": "Apache-2.0",
+    "type": "module",
+    "description": "The SAYA desktop app: a Tauri shell and React frontend over the bundled saya engine.",
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc -p tsconfig.json && vite build",
+        "tauri": "tauri",
+        "typecheck": "tsc -p tsconfig.json",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@saya/acp-client": "*",
+        "@saya/ui": "*",
+        "@tauri-apps/api": "^2.10.1",
+        "@tauri-apps/plugin-notification": "^2.8.1",
+        "@tauri-apps/plugin-opener": "^2.5.0",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0"
+    },
+    "devDependencies": {
+        "@tauri-apps/cli": "^2.10.0",
+        "@testing-library/dom": "^10.4.1",
+        "@testing-library/jest-dom": "^6.6.3",
+        "@testing-library/react": "^16.2.0",
+        "@testing-library/user-event": "^14.6.1",
+        "@types/react": "^19.2.14",
+        "@types/react-dom": "^19.2.3",
+        "@vitejs/plugin-react": "^5.2.0",
+        "jsdom": "^26.0.0",
+        "vite": "^7.3.8"
+    }
+}

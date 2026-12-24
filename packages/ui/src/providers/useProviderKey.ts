@@ -1,0 +1,97 @@
+import { useState } from 'react'
+import type { ProviderPreset } from '@saya/acp-client'
+import type { ProviderKeys } from '../setup/types'
+import { keyOptional } from './model'
+import { useKeyInput } from './useKeyInput'
+
+type Input = {
+    keys: ProviderKeys
+    provider: ProviderPreset
+    keyName: string | undefined
+    /** A key was stored or removed: the connection facts changed. */
+    onKeysChanged(): void
+    /** Overrides whether the key is optional (a cloud route decides by its sign-in mode). */
+    optional?: boolean | undefined
+}
+
+/** The provider's key on its page: stored, from the environment or typed, and what to do with it. */
+export function useProviderKey({
+    keys,
+    provider,
+    keyName,
+    onKeysChanged,
+    optional: override,
+}: Input) {
+    const optional = override ?? keyOptional(provider)
+    const env = provider.connection?.envKey === true
+    const [stored, setStored] = useState(provider.connection?.keyStored === true)
+    /** A key was stored on this page, so a check that rejects it can offer to take it back. */
+    const [fresh, setFresh] = useState(false)
+    const [replacing, setReplacing] = useState(false)
+    const [wantsKey, setWantsKey] = useState(false)
+    const [asking, setAsking] = useState(false)
+    const [failure, setFailure] = useState<string>()
+    const [keyRef, input] = useKeyInput(keys, keyName)
+
+    /** Stores a typed key. The name the request carries is the one the key now lives under. */
+    const settle = async (): Promise<string | undefined | 'failed'> => {
+        const done = await input.flush()
+        if (done === 'failed') return 'failed'
+        if (done === 'stored') {
+            setStored(true)
+            setFresh(true)
+            setReplacing(false)
+            onKeysChanged()
+        }
+        return done === 'stored' || stored ? keyName : undefined
+    }
+
+    const remove = async () => {
+        setAsking(false)
+        setFailure(undefined)
+        try {
+            if (keyName) await keys.remove(keyName)
+            setStored(false)
+            setFresh(false)
+            onKeysChanged()
+        } catch {
+            setFailure('The stored key could not be removed.')
+        }
+    }
+
+    const openPage = async () => {
+        setFailure(undefined)
+        try {
+            await keys.openKeyPage?.(provider.id)
+        } catch {
+            setFailure('The key page could not be opened.')
+        }
+    }
+
+    return {
+        optional,
+        env,
+        stored,
+        fresh,
+        replacing,
+        setReplacing,
+        wantsKey,
+        setWantsKey,
+        asking,
+        setAsking,
+        failure,
+        keyRef,
+        input,
+        settle,
+        remove,
+        openPage,
+        /** The field is shown: replacing, or no key yet and one is wanted. */
+        showField: replacing || (!stored && !env && (!optional || wantsKey)),
+        /** A key is in place, or none is needed. */
+        ready: optional || stored || env || input.hasKey,
+        /** The key store entry requests name, when a key is stored. */
+        named: stored && keyName !== undefined ? keyName : undefined,
+    }
+}
+
+export type ProviderKey = ReturnType<typeof useProviderKey>

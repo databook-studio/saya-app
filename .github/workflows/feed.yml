@@ -1,0 +1,71 @@
+# Publishing a release moves the update feed on saya.databookstudio.com (docs/releasing.md): a beta
+# release writes the beta feed, a full release writes both, and a feed never moves back to an
+# older version. It writes the gh-pages branch only, and fetches nothing else of the repository.
+# A release published by a workflow's own token starts nothing: a person publishes the draft.
+name: update feed
+
+on:
+    release:
+        types: [published]
+
+permissions:
+    contents: write
+
+concurrency:
+    group: feed
+    cancel-in-progress: false
+    # The site workflow shares this line. By default only one run may wait and a newer one
+    # replaces it, which would drop a release's feed update.
+    queue: max
+
+jobs:
+    feed:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Write the feed and the release page
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ github.event.release.tag_name }}
+                  PRERELEASE: ${{ github.event.release.prerelease }}
+                  PAGE: ${{ github.event.release.html_url }}
+                  REPO: ${{ github.repository }}
+              run: |
+                  [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta)?$ ]] || { echo "not an app release: $TAG"; exit 0; }
+                  gh release download "$TAG" --repo "$REPO" --pattern latest.json --dir feed
+                  version=$(jq -er .version feed/latest.json)
+                  git init -q site
+                  cd site
+                  git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+                  # 0: the site branch is there. 2: not yet. Anything else: stop.
+                  found=0
+                  git ls-remote --exit-code --heads origin gh-pages >/dev/null || found=$?
+                  case $found in
+                      0)
+                          git fetch -q --depth=1 origin gh-pages
+                          git switch -q -C gh-pages FETCH_HEAD
+                          ;;
+                      2) git switch -q --orphan gh-pages ;;
+                      *) exit "$found" ;;
+                  esac
+                  echo saya.databookstudio.com > CNAME
+                  touch .nojekyll
+                  channels=(beta)
+                  [ "$PRERELEASE" = true ] || channels+=(stable)
+                  for channel in "${channels[@]}"; do
+                      file="updates/$channel/latest.json"
+                      if [ -f "$file" ]; then
+                          newest=$(printf '%s\n%s\n' "$(jq -r .version "$file")" "$version" | sort -V | tail -1)
+                          [ "$newest" = "$version" ] || { echo "$channel already offers $newest"; continue; }
+                      fi
+                      mkdir -p "updates/$channel"
+                      cp ../feed/latest.json "$file"
+                  done
+                  mkdir -p "releases/$TAG"
+                  printf '<!doctype html><meta charset="utf-8"><title>SAYA %s</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">What changed in SAYA %s</a>\n' \
+                      "$version" "$PAGE" "$PAGE" "$version" > "releases/$TAG/index.html"
+                  git add -A
+                  if git diff --cached --quiet; then exit 0; fi
+                  git -c user.name=release -c user.email=release@users.noreply.github.com \
+                      commit -qm "feed: $TAG"
+                  git push -q origin gh-pages

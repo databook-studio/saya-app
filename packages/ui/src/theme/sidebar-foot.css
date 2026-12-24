@@ -1,0 +1,72 @@
+/* Left sidebar foot: update banner and the profile row. */
+.saya-sidebar-foot {
+    flex: none;
+    padding: var(--saya-space-sm);
+    border-top: 1px solid var(--saya-border);
+}
+
+.saya-side-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+    width: 100%;
+    margin-bottom: var(--saya-space-sm);
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: inherit;
+    font-size: var(--saya-text-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.saya-profile {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 var(--saya-space-sm);
+    border: 0;
+    border-radius: var(--saya-radius-row);
+    background: transparent;
+    color: var(--saya-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.saya-profile:hover,
+.saya-profile[aria-expanded='true'] {
+    background: var(--saya-bg-hover);
+}
+
+.saya-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--saya-radius-pill);
+    background: var(--saya-primary);
+    color: var(--saya-on-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.saya-profile-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-profile-name small {
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}

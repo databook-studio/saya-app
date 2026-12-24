@@ -1,0 +1,192 @@
+/* Workspace panes: file tree, file viewer, git patch, terminal tabs. */
+.saya-tree {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-tree-row {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    width: 100%;
+    min-height: var(--saya-control-md);
+    padding: 0 var(--saya-space-sm);
+    border: 0;
+    border-radius: var(--saya-radius-sm);
+    background: transparent;
+    color: var(--saya-text-primary);
+    font: inherit;
+    font-size: var(--saya-text-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.saya-tree-row:hover,
+.saya-tree-row[aria-pressed='true'] {
+    background: var(--saya-bg-hover);
+}
+
+.saya-tree-gap {
+    flex: none;
+    width: 0.875rem;
+}
+
+.saya-tree-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-viewer {
+    min-width: 0;
+}
+
+.saya-code-view {
+    margin: var(--saya-space-sm) 0;
+    padding: var(--saya-space-sm) 0;
+    overflow-x: auto;
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-secondary);
+    font-family: var(--saya-font-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.saya-code-line {
+    display: flex;
+    min-width: max-content;
+    white-space: pre;
+}
+
+.saya-code-no {
+    flex: none;
+    width: 5ch;
+    padding-right: var(--saya-space-sm);
+    color: var(--saya-text-tertiary);
+    text-align: right;
+    user-select: none;
+}
+
+.saya-patch-line {
+    position: relative;
+    min-width: max-content;
+    padding: 0 var(--saya-space-sm);
+    white-space: pre;
+}
+
+.saya-patch[data-commentable] .saya-patch-line {
+    padding-left: 1.625rem;
+}
+
+.saya-patch-comment {
+    position: absolute;
+    left: 0.25rem;
+    top: 2px;
+    display: inline-flex;
+    padding: 1px;
+    border: 0;
+    border-radius: var(--saya-radius-sm);
+    background: var(--saya-bg-hover);
+    color: var(--saya-text-secondary);
+    opacity: 0;
+    cursor: pointer;
+}
+
+.saya-patch-line:hover .saya-patch-comment,
+.saya-patch-comment:focus-visible {
+    opacity: 1;
+}
+
+.saya-line-comment {
+    display: grid;
+    gap: var(--saya-space-xs);
+    margin: var(--saya-space-xs) var(--saya-space-sm);
+    font-family: var(--saya-font-sans);
+}
+
+.saya-line-comment-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--saya-space-sm);
+}
+
+.saya-patch-line[data-kind='add'] {
+    background: var(--saya-diff-add);
+}
+
+.saya-patch-line[data-kind='del'] {
+    background: var(--saya-diff-del);
+}
+
+.saya-patch-line[data-kind='hunk'] {
+    color: var(--saya-info);
+}
+
+.saya-pane-terminal {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: var(--saya-space-sm);
+}
+
+.saya-panel-body:has(.saya-pane-terminal:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    overflow-y: hidden;
+}
+
+.saya-pane-terminal[hidden],
+.saya-terminal[hidden] {
+    display: none;
+}
+
+.saya-terminal {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.saya-term-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    margin-bottom: var(--saya-space-sm);
+}
+
+.saya-term-tab {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--saya-radius-row);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-term-tab[data-active='true'] {
+    background: var(--saya-bg-hover);
+}
+
+.saya-term-tab button[role='tab'] {
+    padding: 0 var(--saya-space-sm);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.saya-xterm {
+    flex: 1;
+    min-height: 12.5rem;
+    padding: var(--saya-space-xs);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-primary);
+}
+
+.saya-xterm[hidden] {
+    display: none;
+}

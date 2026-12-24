@@ -1,0 +1,80 @@
+/* The model popover's "This chat" section: one row per phase, the active one marked. */
+.saya-this-chat {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    border-top: 1px solid var(--saya-border);
+    padding-top: var(--saya-space-sm);
+}
+
+.saya-this-chat .saya-btn {
+    justify-content: flex-start;
+}
+
+.saya-this-chat .saya-btn[data-active='true'] {
+    background: var(--saya-bg-secondary);
+    color: var(--saya-text-primary);
+}
+
+.saya-this-chat-option[aria-selected='true'] {
+    background: var(--saya-bg-hover);
+}
+
+/* Settings > Models: one profile per row, its facts on a line, its actions below. */
+.saya-profile-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md, 0.5rem);
+}
+
+.saya-profile-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}
+
+/* Settings > Models: review, the fallback list and the stronger model. */
+.saya-review-action {
+    flex: none;
+}
+
+.saya-fallback-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    margin: 0 0 var(--saya-space-sm);
+    padding: 0;
+    list-style: none;
+}
+
+.saya-fallback-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md, 0.5rem);
+}
+
+.saya-fallback-actions {
+    display: flex;
+    gap: var(--saya-space-xs);
+}
+
+.saya-check {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    margin-top: var(--saya-space-sm);
+}
+
+.saya-this-chat .saya-field-hint {
+    margin: 0;
+    padding: 0.25rem var(--saya-space-sm);
+}

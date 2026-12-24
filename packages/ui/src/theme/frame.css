@@ -1,0 +1,255 @@
+/* The three-pane frame: sidebar | centre | right panel, hairline borders, no shadows. */
+.saya-root {
+    display: grid;
+    grid-template-columns:
+        min(calc(var(--saya-sidebar-w, 260px) * var(--saya-scale, 1)), 28%) minmax(0, 1fr)
+        min(calc(var(--saya-panel-w, 400px) * var(--saya-scale, 1)), 36%);
+    overflow: hidden;
+}
+
+.saya-root[data-sidebar='closed'] {
+    grid-template-columns: 0 minmax(0, 1fr) min(
+            calc(var(--saya-panel-w, 400px) * var(--saya-scale, 1)),
+            36%
+        );
+}
+
+.saya-root[data-panel='closed'] {
+    grid-template-columns:
+        min(calc(var(--saya-sidebar-w, 260px) * var(--saya-scale, 1)), 28%)
+        minmax(0, 1fr) 0;
+}
+
+.saya-root[data-sidebar='closed'][data-panel='closed'] {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+}
+
+.saya-sidebar,
+.saya-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--saya-bg-secondary);
+    overflow: hidden;
+}
+
+/*
+ * Each pane names its own column: a closed pane is `display: none` and leaves the grid, and
+ * auto-placement would then move the chat into its zero-width track.
+ */
+.saya-sidebar {
+    grid-row: 1;
+    grid-column: 1;
+    border-right: 1px solid var(--saya-border);
+}
+
+.saya-panel {
+    grid-row: 1;
+    grid-column: 3;
+    border-left: 1px solid var(--saya-border);
+    background: var(--saya-bg-primary);
+}
+
+.saya-sidebar[hidden],
+.saya-panel[hidden] {
+    display: none;
+}
+
+.saya-main {
+    grid-row: 1;
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--saya-bg-primary);
+}
+
+.saya-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    min-width: 0;
+    height: var(--saya-bar-height);
+    padding: 0 var(--saya-space-md);
+    border-bottom: 1px solid transparent;
+}
+
+.saya-bar-spacer {
+    flex: 1;
+    min-width: 0;
+}
+
+.saya-title {
+    min-width: 0;
+    margin: 0 var(--saya-space-xs);
+    overflow: hidden;
+    font-size: var(--saya-text-base);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saya-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: var(--saya-z-sticky);
+    width: 0.375rem;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.saya-resizer[data-edge='end'] {
+    right: 0;
+}
+
+.saya-resizer[data-edge='start'] {
+    left: 0;
+}
+
+.saya-resizer:hover,
+.saya-resizer:focus-visible,
+.saya-resizer[data-dragging='true'] {
+    background: var(--saya-accent-subtle);
+}
+
+.saya-engine,
+.saya-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    margin: 0 var(--saya-space-lg) var(--saya-space-sm);
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-tertiary);
+    font-size: var(--saya-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-banner[data-level='warning'] {
+    background: var(--saya-warning-subtle);
+    color: var(--saya-warning);
+}
+
+.saya-bypass-banner {
+    margin: 0 0 var(--saya-space-sm);
+}
+
+.saya-bypass-banner span {
+    flex: 1;
+}
+
+.saya-picker[data-danger='true'] select,
+.saya-picker[data-danger='true'] svg {
+    color: var(--saya-warning);
+}
+
+.saya-field[data-danger='true'] .saya-field-label {
+    color: var(--saya-warning);
+}
+
+.saya-banner[data-level='error'],
+.saya-engine[role='alert'] {
+    background: var(--saya-error-subtle);
+    color: var(--saya-error);
+}
+
+.saya-engine-body {
+    min-width: 0;
+}
+
+.saya-engine-title {
+    margin: 0;
+    font-weight: 600;
+}
+
+.saya-engine-message {
+    margin: var(--saya-space-xs) 0;
+}
+
+.saya-empty {
+    margin: var(--saya-space-sm) 0;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-start {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--saya-space-md);
+    min-height: 0;
+    padding: var(--saya-space-xl);
+    overflow-y: auto;
+    text-align: center;
+}
+
+/* Centred with auto margins: in a short window it starts at the top and scrolls. */
+.saya-start > :first-child {
+    margin-top: auto;
+}
+
+.saya-start > :last-child {
+    margin-bottom: auto;
+}
+
+.saya-start > * {
+    flex-shrink: 0;
+}
+
+.saya-start h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.saya-start p {
+    max-width: 36ch;
+    margin: 0;
+    color: var(--saya-text-secondary);
+}
+
+/* The chat column: one chat, or two side by side (split view). */
+.saya-chats {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.saya-chat-pane {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.saya-chat-second {
+    border-left: 1px solid var(--saya-border);
+}
+
+.saya-split-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    height: var(--saya-bar-height);
+    padding: 0 var(--saya-space-md);
+}
+
+.saya-split-picker {
+    flex: 1;
+    min-width: 0;
+    height: var(--saya-control-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-row);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: inherit;
+    font-size: var(--saya-text-base);
+}

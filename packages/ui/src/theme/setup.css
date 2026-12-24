@@ -1,0 +1,95 @@
+/* First-run setup and the Providers page. */
+/* It borrows .saya-root for the tokens, so the frame's fixed height and hidden overflow are
+   undone here: the screen grows with its content and the page itself scrolls, keyboard included. */
+.saya-setup-screen {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+    padding: var(--saya-space-xl);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font-family: var(--saya-font-sans);
+}
+
+/* Auto margins centre while there is room and become zero when there is none, so the top is
+   never pushed out of reach. */
+.saya-setup-screen > * {
+    flex: none;
+    margin: auto;
+}
+
+.saya-setup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-md);
+    width: min(35rem, 100%);
+}
+
+.saya-setup h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.saya-setup-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+}
+
+.saya-setup-field label {
+    font-size: var(--saya-text-sm);
+    color: var(--saya-text-secondary);
+}
+
+.saya-setup-key {
+    display: flex;
+    gap: var(--saya-space-sm);
+}
+
+.saya-setup-key .saya-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.saya-setup-problems {
+    margin: 0;
+    padding-left: var(--saya-space-lg);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-change-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-change-table th,
+.saya-change-table td {
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    border-bottom: 1px solid var(--saya-border);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.saya-change-table thead th {
+    color: var(--saya-text-secondary);
+    font-weight: 500;
+}
+
+.saya-setup-check {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    font-size: var(--saya-text-sm);
+}
+
+/* A ghost button has no visible box, so its padding would read as an indent. */
+.saya-setup .saya-field-actions > .saya-btn[data-variant='ghost']:first-child {
+    margin-left: calc(-1 * var(--saya-space-md));
+}

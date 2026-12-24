@@ -1,0 +1,28 @@
+# Agent instructions, standards and skills are local only; they are never committed.
+/AGENTS.md
+/CLAUDE.md
+/docs/standards/
+/.agents/
+/.claude/
+/.cursor/
+/.codex/
+/.opencode/
+/.kilo/
+/ref/
+
+# Build output and dependencies
+node_modules/
+dist/
+/src-tauri/target/
+/src-tauri/gen/
+*.log
+.DS_Store
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+coverage/
+apps/desktop/src-tauri/binaries/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/

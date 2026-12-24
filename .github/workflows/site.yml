@@ -1,0 +1,38 @@
+# Publishes the pages in site/ to saya.databookstudio.com (the gh-pages branch), beside the
+# update feed. scripts/site-publish.sh never touches updates/, releases/ or CNAME.
+name: site
+
+on:
+    push:
+        branches: [main]
+        paths: ['site/**', 'scripts/site-publish.sh', '.github/workflows/site.yml']
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: feed
+    cancel-in-progress: false
+    # Both writers of gh-pages wait in line. By default only one run may wait, and a newer one
+    # replaces it: a page change would then cancel a release's feed update.
+    queue: max
+
+jobs:
+    site:
+        if: github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  persist-credentials: false
+                  path: source
+            - name: Publish the pages
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  REPO: ${{ github.repository }}
+              run: |
+                  mkdir publish && cd publish
+                  bash ../source/scripts/site-publish.sh ../source/site \
+                      "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"

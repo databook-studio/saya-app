@@ -1,0 +1,50 @@
+/* The agent's question and plan cards share the approval card's frame. */
+.saya-question-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    margin: var(--saya-space-sm) 0;
+}
+
+.saya-question-option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    height: auto;
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    text-align: left;
+}
+
+.saya-question-hint {
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-question-free {
+    display: flex;
+    gap: var(--saya-space-sm);
+    margin: var(--saya-space-sm) 0;
+}
+
+.saya-question-input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: inherit;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-plan-text {
+    max-height: 20rem;
+    margin: var(--saya-space-sm) 0;
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    overflow-y: auto;
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-secondary);
+}

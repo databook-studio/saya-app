@@ -1,0 +1,115 @@
+/* Changes pane actions, the worktree badge and the worktree buttons. */
+.saya-session-branch {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.1875rem;
+    max-width: 45%;
+    margin-left: auto;
+    color: var(--saya-text-tertiary);
+    font-size: var(--saya-text-sm);
+    white-space: nowrap;
+}
+
+.saya-session-branch span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.saya-workspace-head .saya-icon-btn + .saya-icon-btn {
+    margin-left: 0;
+}
+
+.saya-git-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    margin: var(--saya-space-xs) 0 var(--saya-space-sm);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-git-bar .saya-mono {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-git-row {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+}
+
+.saya-git-row .saya-tree-row {
+    flex: 1;
+    min-width: 0;
+}
+
+.saya-git-row input[type='checkbox'] {
+    flex: none;
+    margin: 0 0 0 var(--saya-space-xs);
+    accent-color: var(--saya-accent);
+}
+
+.saya-git-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    margin: var(--saya-space-sm) 0;
+}
+
+.saya-git-form textarea,
+.saya-git-form input[type='text'] {
+    width: 100%;
+    padding: var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-md);
+    background: var(--saya-bg-primary);
+    color: var(--saya-text-primary);
+    font: inherit;
+    font-size: var(--saya-text-sm);
+}
+
+.saya-git-form textarea {
+    min-height: 3.5rem;
+    resize: vertical;
+}
+
+.saya-git-note {
+    margin: 0;
+    color: var(--saya-text-tertiary);
+    font-size: var(--saya-text-sm);
+}
+
+.saya-git-error {
+    margin: var(--saya-space-xs) 0;
+    color: var(--saya-error);
+    font-size: var(--saya-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-pr-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    height: var(--saya-control-sm);
+    padding: 0 var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-pill);
+    background: none;
+    color: var(--saya-text-secondary);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.saya-pr-chip:hover {
+    background: var(--saya-bg-hover);
+}
+
+.saya-pr-chip[data-checks='passing'] .saya-pr-checks {
+    color: var(--saya-success);
+}
+
+.saya-pr-chip[data-checks='failing'] .saya-pr-checks {
+    color: var(--saya-error);
+}

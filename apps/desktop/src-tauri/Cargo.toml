@@ -1,0 +1,62 @@
+[package]
+name = "saya-desktop"
+version = "0.1.0"
+description = "SAYA desktop app shell"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "saya_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.5", features = [] }
+
+[dependencies]
+# Window, IPC, events: the shell itself.
+# `unstable` is what Tauri gates child webviews behind: the browser preview is one.
+# `tray-icon` is the menu-bar icon.
+tauri = { version = "2.10", features = ["unstable", "tray-icon"] }
+# Spawns the bundled `saya` sidecar (Rust side only; the webview gets no shell permission).
+tauri-plugin-shell = "2"
+# Native "choose a folder" dialog for the workspace picker.
+tauri-plugin-dialog = "2"
+# Opens https links in the user's browser after the UI confirms them.
+tauri-plugin-opener = "2"
+# Native notifications for chats that finish or need approval while out of view.
+tauri-plugin-notification = "2"
+# Automatic updates, driven from Rust only: the webview gets no updater permission.
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+# Async runtime for the relay tasks (already a tauri dependency).
+tokio = { version = "1", features = ["sync", "time", "rt"] }
+# Workspace panes: gitignore-aware walking for the file tree and @-mention search.
+ignore = "0.4"
+# Real PTY tabs for the terminal pane (the user types; the engine never drives it).
+portable-pty = "0.9"
+
+# macOS only: a notification that reports its click, so the click opens the right chat.
+[target.'cfg(target_os = "macos")'.dependencies]
+mac-notification-sys = "0.6"
+
+# One SAYA per user. macOS does this itself for an app bundle.
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = "2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+[dev-dependencies]
+tempfile = "3"
+
+# The mock runtime, for tests that need a window. Not on Windows: a test binary that links it
+# does not load there (STATUS_ENTRYPOINT_NOT_FOUND).
+[target.'cfg(not(windows))'.dev-dependencies]
+tauri = { version = "2.10", features = ["test"] }

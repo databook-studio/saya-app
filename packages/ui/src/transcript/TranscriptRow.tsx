@@ -1,0 +1,117 @@
+import { memo } from 'react'
+import type { ToolCallView, TranscriptItem } from '../state/types'
+import { AgentMessage } from './AgentMessage'
+import { ThoughtBlock } from './ThoughtBlock'
+import { MessageActions } from './MessageActions'
+import type { MessageOps } from './message-ops'
+import { NoticeCard } from './NoticeCard'
+import { ToolCallCard } from './ToolCallCard'
+
+type Props = {
+    item: TranscriptItem
+    tool: ToolCallView | undefined
+    settled: boolean
+    /** How long a thinking block took, when it is over. */
+    thoughtMs?: number
+    onOpenLink: (url: string) => void
+    onDismiss: (id: string) => void
+    onShowActivity?: () => void
+    onShowChange?: (path: string) => void
+    /** Your message back into the composer; given only while the chat is idle. */
+    onEdit?: (text: string) => void
+    /** Resend the prompt before the last reply; given only while the chat is idle. */
+    onRetry?: (prompt: string) => void
+    /** The prompt the last reply answered, on that reply's row only. */
+    retryPrompt?: string
+    /** Rewind and fork, given only while the chat is idle. */
+    ops?: MessageOps
+    /** On the failed turn's error only. */
+    onRetryFailed?: () => void
+    /** The turn before this message of yours: where "Rewind to here" goes back to. */
+    rewindTarget?: string
+}
+
+/** One transcript entry. Finished rows are memoized: only the streaming one re-renders. */
+export const TranscriptRow = memo(function TranscriptRow({
+    item,
+    tool,
+    settled,
+    thoughtMs,
+    onOpenLink,
+    onDismiss,
+    onShowActivity,
+    onShowChange,
+    onEdit,
+    onRetry,
+    retryPrompt,
+    ops,
+    rewindTarget,
+    onRetryFailed,
+}: Props) {
+    switch (item.kind) {
+        case 'user':
+            return (
+                <div className="saya-row saya-row-user">
+                    <div className="saya-user-bubble">
+                        <span className="saya-sr-only">You: </span>
+                        <p className="saya-user-text">{item.text}</p>
+                    </div>
+                    {item.images && item.images.length > 0 && (
+                        <p className="saya-user-images">{`Attached: ${item.images.join(', ')}`}</p>
+                    )}
+                    <MessageActions
+                        text={item.text}
+                        onEdit={onEdit}
+                        onRewind={
+                            ops?.rewind && rewindTarget
+                                ? () => ops.rewind?.({ target: rewindTarget, text: item.text })
+                                : undefined
+                        }
+                        onFork={forkOf(ops, item.messageId)}
+                        align="end"
+                    />
+                </div>
+            )
+        case 'agent':
+            return (
+                <AgentMessage
+                    text={item.text}
+                    onOpenLink={onOpenLink}
+                    onRetry={
+                        onRetry && retryPrompt !== undefined
+                            ? () => onRetry(retryPrompt)
+                            : undefined
+                    }
+                    onFork={forkOf(ops, item.messageId)}
+                />
+            )
+        case 'thought':
+            return <ThoughtBlock text={item.text} ms={thoughtMs} />
+        case 'tool':
+            return tool ? (
+                <div className="saya-row saya-row-tool">
+                    <ToolCallCard
+                        tool={tool}
+                        settled={settled}
+                        onShowInPanel={onShowActivity}
+                        onShowChange={onShowChange}
+                    />
+                </div>
+            ) : null
+        case 'notice':
+            return (
+                <div className="saya-row">
+                    <NoticeCard
+                        level={item.level}
+                        text={item.text}
+                        onDismiss={() => onDismiss(item.id)}
+                        onRetry={item.level === 'error' ? onRetryFailed : undefined}
+                        reason={item.reason}
+                    />
+                </div>
+            )
+    }
+})
+
+const forkOf = (ops: MessageOps | undefined, messageId: string | undefined) =>
+    ops?.fork && messageId ? () => ops.fork?.(messageId) : undefined
