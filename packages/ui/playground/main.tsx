@@ -34,6 +34,7 @@ new ScriptedAgent(pair.agent, {
     picker: demo === 'picker',
     newChat: demo === 'newchat',
     bypass: demo === 'bypass',
+    tools: demo === 'tools',
     unconfigured: demo === 'firstrun' || demo === 'firstfail',
     probeFails: demo === 'firstfail',
     ...(demo === 'team' || demo === 'team1'
@@ -190,6 +191,7 @@ if (demo === 'answer') {
                         exportCsv: async () => true,
                         printPage: async () => undefined,
                         pickWorkspace: async () => '/work/other',
+                        pickProgram: async () => '/usr/local/bin/docs-server',
                         ...(withoutFolder ? { chatFolders: chats } : {}),
                         revealPath: () => undefined,
                         gitBranch: async () => 'main',
