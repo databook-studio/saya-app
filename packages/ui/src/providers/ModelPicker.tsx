@@ -69,8 +69,10 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
     if (chosen && !shown.includes(chosen)) shown.push(chosen)
     const suggestions = models ? undefined : provider.models
     const hasList = data !== undefined && data.models.length > 0
-    // Someone already in the field before the list arrived keeps the field where it is.
-    const [typedFirst, setTypedFirst] = useState(false)
+    // The field stays where it was when it was first used. The list can arrive, go and come back
+    // while someone types, and moving the field would put a new one in place of theirs.
+    const [held, setHeld] = useState<boolean>()
+    const tucked = held ?? hasList
     const listed = data?.models.some(m => m.id === model)
     const field = (
         <div className="saya-setup-field">
@@ -81,9 +83,7 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                 list={suggestions ? 'saya-setup-models' : undefined}
                 value={model}
                 spellCheck={false}
-                onFocus={() => {
-                    if (!hasList) setTypedFirst(true)
-                }}
+                onFocus={() => setHeld(was => was ?? tucked)}
                 onChange={event => onModel(event.target.value)}
             />
             {suggestions && (
@@ -146,7 +146,7 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                     {data.message && <p className="saya-help">{data.message}</p>}
                 </>
             )}
-            {hasList && !typedFirst ? (
+            {tucked ? (
                 <Disclosure label="Use a model that is not listed" open={!listed && model !== ''}>
                     {field}
                 </Disclosure>

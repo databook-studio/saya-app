@@ -99,7 +99,11 @@ export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }:
                 onAdd={() => setView({ at: 'add' })}
             />
         )
-    const provider = view.at === 'provider' ? list.find(p => p.id === view.id) : undefined
+    // A provider's page starts from the model in use, so it waits to hear which that is.
+    const provider =
+        view.at === 'provider' && status.state !== 'loading'
+            ? list.find(p => p.id === view.id)
+            : undefined
     const open = (p: ProviderPreset) => {
         returnTo(p.id)
         setView({ at: 'provider', id: p.id })

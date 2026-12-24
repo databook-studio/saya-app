@@ -50,7 +50,8 @@ export function ProvidersFlow(props: ProvidersFlowProps) {
     const { root, returnTo } = useReturnFocus(!shown, providers.state === 'ready')
     if (failed && !left && !view && (status.state === 'loading' || providers.state === 'loading'))
         return <p role="status">Loading…</p>
-    if (shown)
+    // A provider's page starts from the model in use, so it waits to hear which that is.
+    if (shown && status.state !== 'loading')
         return (
             <AddProvider
                 key={shown.provider.id}

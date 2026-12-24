@@ -37,5 +37,7 @@ export function useModels(
         `${provider}|${url ?? ''}|${keyName ?? ''}`,
         forced
     )
-    return { ...loaded, refresh: () => setForced(n => n + 1) }
+    // The list of an address that is no longer the one in the field is not this provider's list.
+    const shown: Loaded<SetupModels | undefined> = url === baseUrl ? loaded : { state: 'loading' }
+    return { ...shown, refresh: () => setForced(n => n + 1) }
 }
