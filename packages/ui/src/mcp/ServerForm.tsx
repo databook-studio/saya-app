@@ -128,7 +128,7 @@ export function ServerForm(props: Props) {
                         <legend>Arguments</legend>
                         <p className="saya-help">One in each box, without quotes. No keys here.</p>
                         {draft.args.map((arg, i) => (
-                            <div key={i} className="saya-setup-key">
+                            <div key={i} className="saya-setup-key saya-mcp-arg">
                                 <input
                                     className="saya-input"
                                     aria-label={`Argument ${i + 1}`}

@@ -89,3 +89,24 @@ textarea.saya-input {
     margin: 0;
     padding-left: var(--saya-space-lg);
 }
+/* A group of fields reads as the other fields do, without the browser's box around it. */
+fieldset.saya-setup-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+fieldset.saya-setup-field > legend {
+    padding: 0;
+    margin-bottom: var(--saya-space-xs);
+}
+.saya-setup-key.saya-mcp-arg {
+    flex-wrap: nowrap;
+}
+.saya-mcp-arg > .saya-input {
+    flex: 1;
+    min-width: 0;
+}
+.saya-mcp-arg > .saya-icon-btn {
+    flex: none;
+}

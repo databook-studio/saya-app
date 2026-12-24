@@ -53,11 +53,8 @@ export function ServerRow({ server, result, testing, busy, ...on }: Props) {
                 </p>
             ))}
             {reason && <p className="saya-help">{reason}</p>}
-            {result ? (
-                <TestOutcome result={result} />
-            ) : (
-                <p className="saya-help">Not tested since SAYA started.</p>
-            )}
+            {result && <TestOutcome result={result} />}
+            {!result && server.used && <p className="saya-help">Not tested since SAYA started.</p>}
             <div className="saya-actions">
                 {server.used && (
                     <button type="button" className="saya-btn" disabled={busy} onClick={on.onTest}>
