@@ -10,6 +10,7 @@ import type { ReachHost } from '../settings/ReachSettings'
 import type { ProviderKeys } from '../setup/types'
 import type { WorktreeHost } from '../state/worktrees'
 import type { ChatFolderHost } from '../state/chat-folders'
+import type { RemindersHost } from '../reminders/types'
 
 /** The menu-bar icon's state: something needs the user, a chat runs, or nothing happens. */
 export type TrayState = 'idle' | 'running' | 'needs_you'
@@ -28,6 +29,9 @@ export interface TrayHost {
 
 /** What the app that mounts the shell provides. The UI never reaches the platform itself. */
 export interface ChatHost {
+    /** The app's timers and reminders. Absent: there is no page for them. */
+    reminders?: RemindersHost
+
     /** Opens an https link in the user's browser. Called only after the user confirmed it. */
     openExternal(url: string): void
     /** The app's own updates. Absent: nothing is checked and no setting is shown. */

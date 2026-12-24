@@ -1,4 +1,4 @@
-import { Archive, Ellipsis, Pin, Search, Sparkles } from 'lucide-react'
+import { Bell, Archive, Ellipsis, Pin, Search, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KEYS } from '../frame'
 import { Menu } from '../primitives'
@@ -45,6 +45,8 @@ type Props = {
     onAbout: (mode: AboutMode) => void
     /** Opens the Skills page. Absent: the engine does not list skills. */
     onSkills?: (() => void) | undefined
+    /** Opens the Reminders page, with how many are waiting. Absent: the app keeps none. */
+    reminders?: { count: number; onOpen: () => void } | undefined
     /** Opens the settings dialog. Absent: Settings is unavailable. */
     onSettings?: () => void
     /** Present when the host can choose a folder. */
@@ -134,6 +136,24 @@ export function Sidebar(props: Props) {
                     <Sparkles size={16} aria-hidden="true" />
                     Skills
                 </button>
+                {props.reminders && (
+                    <button
+                        type="button"
+                        className="saya-nav-row"
+                        aria-label={
+                            props.reminders.count
+                                ? `Reminders ${props.reminders.count}`
+                                : 'Reminders'
+                        }
+                        onClick={props.reminders.onOpen}
+                    >
+                        <Bell size={16} aria-hidden="true" />
+                        Reminders
+                        {props.reminders.count > 0 && (
+                            <span className="saya-nav-count">{props.reminders.count}</span>
+                        )}
+                    </button>
+                )}
                 <Menu
                     trigger={
                         <button type="button" className="saya-nav-row">

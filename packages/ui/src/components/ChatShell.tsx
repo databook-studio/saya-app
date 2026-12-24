@@ -30,6 +30,7 @@ import { useGitRepos } from './useGitRepos'
 import { useWorktrees } from './useWorktrees'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useSidebarModel } from './useSidebarModel'
+import { useShellReminders } from '../reminders/useShellReminders'
 import { useSplit } from './useSplit'
 import { useUpdates } from '../updates/useUpdates'
 import type { ChatShellProps } from './chat-shell-props'
@@ -124,12 +125,14 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
 
     const resize = { layout, dispatch, scale: text.scale }
 
+    const reminders = useShellReminders(host.reminders, store, known, local.settings, prefs)
     const update = useUpdates({ host, store, state, needsYou, local, openLink, container: root })
     return (
         <ShellProviders
             root={root}
             scale={text.scale}
             saveTable={host.exportCsv}
+            reminders={reminders.cards}
             settings={local.settings}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
@@ -186,6 +189,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     onAbout={mode => dialogs.openAbout(mode, host.about !== undefined)}
                     onSkills={state.features.skills ? dialogs.openSkills : undefined}
                     onSettings={() => openSettings()}
+                    reminders={reminders.entry}
                     onOpenFolder={host.pickWorkspace ? () => void chooseFolder() : undefined}
                     resizer={<PaneResizer {...resize} pane="sidebar" />}
                 />
@@ -282,6 +286,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     needsYou={needsYou.size}
                     onNewChat={dialogs.newChat}
                 />
+                {reminders.view}
                 {shell.printView}
             </div>
         </ShellProviders>

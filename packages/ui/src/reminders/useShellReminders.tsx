@@ -1,0 +1,60 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { AppSettings, SettingsStore } from '../settings'
+import type { SayaStore } from '../state/store'
+import { waitingFirst } from './answers'
+import { DueCards } from './DueCards'
+import { remindersLogFor } from './log'
+import { RemindersDialog } from './RemindersDialog'
+import { useReminders } from './useReminders'
+import type { RemindersHost } from './types'
+
+/** The parts of the shell that are about reminders; all absent without an app that keeps them. */
+export function useShellReminders(
+    host: RemindersHost | undefined,
+    store: SayaStore,
+    /** The chats that can still be opened. */
+    known: ReadonlySet<string>,
+    settings: SettingsStore,
+    prefs: AppSettings
+) {
+    const client = store.client
+    const { listing, refresh } = useReminders(host)
+    const [open, setOpen] = useState(false)
+    const [focus, setFocus] = useState<{ id: string }>()
+    useEffect(() => host?.onOpen?.(id => setFocus({ id })), [host])
+    const log = remindersLogFor(client)
+    const cards = useMemo(() => ({ log, host, listing }), [log, host, listing])
+    const reminders = listing?.reminders ?? []
+    return {
+        cards,
+        /** For the sidebar. */
+        entry: host
+            ? { count: waitingFirst(reminders).length, onOpen: () => setOpen(true) }
+            : undefined,
+        view: host && (
+            <>
+                <DueCards
+                    host={host}
+                    due={reminders.filter(r => r.due)}
+                    canOpen={chat => known.has(chat)}
+                    onOpenChat={chat => void store.openSession(chat)}
+                    focus={focus}
+                />
+                {open && (
+                    <RemindersDialog
+                        host={host}
+                        listing={listing}
+                        refresh={refresh}
+                        model={
+                            client.capabilities?.saya.reminders && {
+                                allowed: prefs.modelReminders,
+                                onChange: on => void settings.update({ modelReminders: on }),
+                            }
+                        }
+                        onClose={() => setOpen(false)}
+                    />
+                )}
+            </>
+        ),
+    }
+}

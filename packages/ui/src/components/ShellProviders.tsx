@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ReminderCards, type ReminderCardsValue } from '../reminders/ReminderCard'
 import { ModelPrefsProvider } from '../composer/model-prefs'
 import { TextScaleContext } from '../primitives/text-scale'
 import { RootContext } from '../primitives'
@@ -14,6 +15,7 @@ export function ShellProviders({
     onProviderSettings,
     saveTable,
     scale,
+    reminders,
     children,
 }: {
     root: HTMLElement | null
@@ -23,6 +25,7 @@ export function ShellProviders({
     scale: number
     /** Saves a table from an answer; absent: the host cannot. */
     saveTable?: ChatHost['exportCsv']
+    reminders: ReminderCardsValue
     children: ReactNode
 }) {
     return (
@@ -30,7 +33,11 @@ export function ShellProviders({
             <ProviderSettingsContext.Provider value={onProviderSettings}>
                 <TextScaleContext.Provider value={scale}>
                     <SaveTable.Provider value={saveTable}>
-                        <ModelPrefsProvider settings={settings}>{children}</ModelPrefsProvider>
+                        <ModelPrefsProvider settings={settings}>
+                            <ReminderCards.Provider value={reminders}>
+                                {children}
+                            </ReminderCards.Provider>
+                        </ModelPrefsProvider>
                     </SaveTable.Provider>
                 </TextScaleContext.Provider>
             </ProviderSettingsContext.Provider>
