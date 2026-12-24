@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+        />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light dark" />
+        <title>SAYA: a desktop agent for everyday work</title>
+        <meta
+            name="description"
+            content="SAYA is an open source desktop agent for Mac and Windows. It asks before it changes files or runs commands."
+        />
+        <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+        <link rel="icon" type="image/png" sizes="64x64" href="icon.png" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="SAYA: a desktop agent for everyday work" />
+        <meta
+            property="og:description"
+            content="An open source desktop agent for Mac and Windows. It asks before it changes files or runs commands."
+        />
+        <meta property="og:url" content="https://saya.databookstudio.com/" />
+        <meta property="og:image" content="https://saya.databookstudio.com/social.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+            property="og:image:alt"
+            content="The SAYA logo, white rings and the word SAYA, on lavender"
+        />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <a class="skip" href="#main">Skip to the content</a>
+        <header>
+            <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32" /> SAYA</a>
+            <nav aria-label="Pages">
+                <ul>
+                    <li><a href="./" aria-current="page">Download</a></li>
+                    <li><a href="help.html">Help</a></li>
+                    <li><a href="privacy.html">Privacy</a></li>
+                </ul>
+            </nav>
+        </header>
+        <main id="main">
+            <h1>SAYA, a desktop agent for everyday work</h1>
+            <p class="lead">
+                SAYA is an app that works with an AI model on the files in a folder you choose: it
+                can read and write documents and code, run commands and look things up on the web.
+                You bring the model, with your own account at a provider or one that runs on your
+                computer.
+            </p>
+            <p>
+                In its usual mode, <strong>Ask</strong>, it asks you before it changes a file or
+                runs a command. A few commands that only look, such as listing files, may run
+                without asking. Other modes ask less, and you choose them yourself:
+                <a href="help.html#modes">what each mode allows</a>.
+            </p>
+
+            <section aria-labelledby="download">
+                <h2 id="download">Download the beta</h2>
+                <p>SAYA is in beta: expect rough edges, and keep copies of work you care about.</p>
+                <p>
+                    <a class="button" href="https://github.com/databook-studio/saya-app/releases"
+                        >Go to the downloads</a
+                    >
+                </p>
+                <p>
+                    On that page, open the newest release at the top and pick the file for your
+                    computer:
+                </p>
+                <ul>
+                    <li>
+                        <strong>Mac</strong> (Apple silicon and Intel): the file ending in
+                        <code>.dmg</code>.
+                    </li>
+                    <li>
+                        <strong>Windows</strong> (64-bit): the file ending in <code>.exe</code>.
+                    </li>
+                </ul>
+                <p>There is no Linux download yet.</p>
+            </section>
+
+            <section aria-labelledby="windows">
+                <h2 id="windows">On Windows: the warning</h2>
+                <p>
+                    The Windows beta is not code-signed yet, so Windows warns you before it runs the
+                    installer. Download it only from the page above, and check the file first
+                    (below). Then, in the box that says "Windows protected your PC", choose
+                    <strong>More info</strong> and then <strong>Run anyway</strong>.
+                </p>
+            </section>
+
+            <section aria-labelledby="checksum">
+                <h2 id="checksum">Check your download</h2>
+                <p>
+                    Each release has a file named <code>SHA256SUMS</code> with a long code for every
+                    download. If the code of your file is the same, you have the file that was
+                    published.
+                </p>
+                <p>
+                    On Windows, open PowerShell in the folder with the download and type this, with
+                    the name of your file:
+                </p>
+                <pre
+                    tabindex="0"
+                    aria-label="Windows command"
+                ><code>Get-FileHash .\name-of-the-file.exe</code></pre>
+                <p>
+                    On a Mac, open Terminal, type this followed by a space, drag the downloaded file
+                    onto the window and press Return:
+                </p>
+                <pre tabindex="0" aria-label="Mac command"><code>shasum -a 256</code></pre>
+                <p>
+                    Compare the code with the line for your file in <code>SHA256SUMS</code>. Capital
+                    and small letters do not matter. If they differ, do not open the file.
+                </p>
+            </section>
+
+            <section aria-labelledby="providers">
+                <h2 id="providers">Models it works with</h2>
+                <p>
+                    OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek, Groq, Mistral, xAI, Together,
+                    Fireworks, Cerebras, Z.ai, Moonshot, Hugging Face, Azure OpenAI, Amazon Bedrock
+                    and Google Vertex AI; models on your own computer with Ollama, LM Studio,
+                    llama.cpp or vLLM; and other services that speak the OpenAI way. What a provider
+                    charges is between you and that provider.
+                </p>
+            </section>
+
+            <section aria-labelledby="more">
+                <h2 id="more">More</h2>
+                <ul>
+                    <li>
+                        <a href="help.html">Help</a>: installing, first start, permissions, where
+                        your files are.
+                    </li>
+                    <li>
+                        <a href="privacy.html">Privacy</a>: what leaves your computer, and when.
+                    </li>
+                    <li><a href="https://github.com/databook-studio/saya-app">Source code</a></li>
+                </ul>
+            </section>
+        </main>
+        <footer>
+            <p>
+                SAYA is published by DataBook Studio.
+                <a href="https://github.com/databook-studio/saya-app">Source code</a>, under the
+                Apache License 2.0.
+            </p>
+        </footer>
+    </body>
+</html>

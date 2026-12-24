@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+        />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light dark" />
+        <title>SAYA privacy</title>
+        <meta
+            name="description"
+            content="Everything SAYA sends from your computer: when, to whom, and how to switch it off."
+        />
+        <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+        <link rel="icon" type="image/png" sizes="64x64" href="icon.png" />
+        <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="SAYA privacy" />
+        <meta
+            property="og:description"
+            content="What SAYA sends, where it goes and what stays on your computer."
+        />
+        <meta property="og:url" content="https://saya.databookstudio.com/privacy.html" />
+        <meta property="og:image" content="https://saya.databookstudio.com/social.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+            property="og:image:alt"
+            content="The SAYA logo, white rings and the word SAYA, on lavender"
+        />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <a class="skip" href="#main">Skip to the content</a>
+        <header>
+            <a class="brand" href="./"><img src="icon.png" alt="" width="32" height="32" /> SAYA</a>
+            <nav aria-label="Pages">
+                <ul>
+                    <li><a href="./">Download</a></li>
+                    <li><a href="help.html">Help</a></li>
+                    <li><a href="privacy.html" aria-current="page">Privacy</a></li>
+                </ul>
+            </nav>
+        </header>
+        <main id="main">
+            <h1>Privacy</h1>
+            <p class="lead">
+                SAYA is a program that runs on your computer. This page says what it sends
+                elsewhere. It is published by DataBook Studio.
+            </p>
+            <p>
+                <strong>SAYA has no analytics, no usage reporting and no crash reporting.</strong>
+                Your chats, files and keys are not sent to DataBook Studio.
+            </p>
+            <p>
+                Whoever receives a request over the internet can see your IP address and the time.
+                What they keep is set by their own terms.
+            </p>
+
+            <h2 id="model">Your model provider</h2>
+            <p>
+                <strong>When:</strong> whenever SAYA answers. <strong>To:</strong> the provider you
+                set up, with your key. With a model on your own computer, these requests stay there.
+            </p>
+            <p>
+                <strong>What:</strong> your messages and the chat so far; images you attach; the
+                contents of files SAYA reads; the output of commands it runs; web pages it fetches;
+                instruction files in the folder, such as <code>AGENTS.md</code>; your skills, when
+                used; what SAYA remembers for you; the folder's path; and the list of tools it can
+                use. Treat anything in a folder you open as something that may be sent.
+            </p>
+            <p>SAYA also makes extra requests to your provider for jobs such as:</p>
+            <ul>
+                <li>
+                    naming a new chat, from the first message and answer (switch off: Settings,
+                    Chats, "Short chat titles");
+                </li>
+                <li>summarising a long chat so it still fits;</li>
+                <li>helpers and reviews, when a chat uses them.</li>
+            </ul>
+            <p>
+                If you set a different model or provider for some of these, that one receives them.
+            </p>
+            <p>
+                Each request says it comes from SAYA's engine and which version. To OpenRouter it
+                also sends the name "Saya CLI" and the address of its source code; you can switch
+                this off under the provider's advanced settings, "Name SAYA to the provider".
+            </p>
+
+            <h2 id="setup">Setting up a provider</h2>
+            <ul>
+                <li>Testing a connection sends the provider a very small request.</li>
+                <li>
+                    Choosing a model can ask the provider for its list of models, with your key.
+                </li>
+                <li>Looking for models on your computer contacts only your computer.</li>
+                <li>
+                    With Azure, Google or Amazon, SAYA may contact that company's sign-in service to
+                    get a short-lived token from sign-in details on your computer.
+                </li>
+            </ul>
+
+            <h2 id="web">The web</h2>
+            <ul>
+                <li>
+                    <strong>Fetching a page:</strong> SAYA asks you first, except in Bypass
+                    permissions mode. The site sees the request. Read only and Plan fetch nothing.
+                </li>
+                <li>
+                    <strong>Web search</strong> works only if you set up a search service (SearXNG
+                    or Brave) in your settings. Your search words go to that service.
+                </li>
+            </ul>
+
+            <h2 id="tools">Programs and servers you let it use</h2>
+            <ul>
+                <li>
+                    <strong>Commands</strong> that SAYA runs, and what you type in its terminal, can
+                    contact anything they like.
+                </li>
+                <li>
+                    <strong>MCP servers</strong> you add receive what the model passes to their
+                    tools. One that is a program on your computer can contact others itself. Remove
+                    or switch off a server to stop this.
+                </li>
+                <li>
+                    <strong>Hooks and plugins</strong> you have set up are programs too, and can do
+                    the same.
+                </li>
+            </ul>
+
+            <h2 id="github">Git and GitHub</h2>
+            <ul>
+                <li>
+                    <strong>Push</strong> and <strong>opening a pull request</strong> happen when
+                    you ask and confirm. Your commits, and the title and description, go to the
+                    server your project uses.
+                </li>
+                <li>
+                    <strong>Pull request status</strong> is off until you switch it on under
+                    Settings, General, "Check pull requests on GitHub". While on, SAYA asks GitHub
+                    about the chat's branch: when a chat opens, when you return to the window and
+                    once a minute.
+                </li>
+                <li>
+                    In a project you have marked as trusted that keeps only part of its history on
+                    your computer, showing changes may make Git download the missing files.
+                </li>
+            </ul>
+
+            <h2 id="browsing">Links and the page preview</h2>
+            <ul>
+                <li>Images linked in a model's reply are never loaded.</li>
+                <li>A link opens in your own browser when you choose it.</li>
+                <li>
+                    The preview opens only pages served from your computer. Such a page can itself
+                    load things from the internet, as it would in any browser.
+                </li>
+            </ul>
+
+            <h2 id="updates">Updates and installing</h2>
+            <ul>
+                <li>
+                    <strong>Looking for an update:</strong> when SAYA starts and once a day it asks
+                    <code>saya.databookstudio.com</code> for the newest version. That address is
+                    hosted by GitHub Pages. Nothing about you, your chats or your files is sent.
+                    Switch off: Settings, About, "Check for updates".
+                </li>
+                <li>
+                    <strong>Downloading an update</strong> happens only when you ask, from GitHub.
+                </li>
+                <li>
+                    The Windows installer downloads Microsoft's WebView2 component from Microsoft if
+                    your computer lacks it.
+                </li>
+            </ul>
+
+            <h2 id="local">What stays on your computer</h2>
+            <p>
+                Your settings, chats, drafts, remembered notes and project copies are files on your
+                computer: <a href="help.html#files">where they are</a>. Keys you type into SAYA are
+                kept in Keychain (Mac) or Credential Manager (Windows). SAYA itself sends a provider
+                key only to that provider, or to the address you gave for it.
+            </p>
+
+            <h2 id="site">This website</h2>
+            <p>
+                These pages set no cookies, run no scripts and use no analytics. They are hosted by
+                GitHub Pages, and downloads and issue reports are on GitHub, which has its own
+                privacy terms.
+            </p>
+
+            <h2 id="questions">Questions</h2>
+            <p>
+                <a href="https://github.com/databook-studio/saya-app/issues">Ask on GitHub</a>.
+                Issues are public.
+            </p>
+        </main>
+        <footer>
+            <p>
+                SAYA is published by DataBook Studio.
+                <a href="https://github.com/databook-studio/saya-app">Source code</a>, under the
+                Apache License 2.0.
+            </p>
+        </footer>
+    </body>
+</html>
