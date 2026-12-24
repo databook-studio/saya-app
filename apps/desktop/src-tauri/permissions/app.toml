@@ -308,6 +308,21 @@ identifier = "allow-update-install"
 description = "Stop the engine, install the verified update and relaunch, on the user's click."
 commands.allow = ["update_install"]
 
+[[permission]]
+identifier = "allow-reach-status"
+description = "Read whether the system-wide shortcut and the login entry are on."
+commands.allow = ["reach_status"]
+
+[[permission]]
+identifier = "allow-reach-set-shortcut"
+description = "Set or turn off the system-wide shortcut that shows and hides the window: a checked key combination with a modifier."
+commands.allow = ["reach_set_shortcut"]
+
+[[permission]]
+identifier = "allow-reach-set-login"
+description = "Add or remove this app's own login entry. No path or argument comes from the page."
+commands.allow = ["reach_set_login"]
+
 [[set]]
 identifier = "allow-app-commands"
 description = "Every command the main window may call."
@@ -374,4 +389,7 @@ permissions = [
     "allow-preview-step",
     "allow-smoke-config",
     "allow-smoke-finish",
+    "allow-reach-status",
+    "allow-reach-set-shortcut",
+    "allow-reach-set-login",
 ]

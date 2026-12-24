@@ -15,6 +15,7 @@ mod os;
 mod power;
 mod preview;
 mod provider_keys;
+mod reach;
 mod saya_file;
 mod shown;
 mod smoke;
@@ -53,6 +54,8 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
         notify::commands::show_window(app);
     }));
+    let mut context = tauri::generate_context!();
+    let start = reach::prepare(context.config_mut());
     let built = builder
         .plugin(main_window::navigation_guard())
         .plugin(tauri_plugin_shell::init())
@@ -66,7 +69,8 @@ pub fn run() {
         .manage(Arc::new(tray::Tray::default()))
         .manage(updates::Pending::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .setup(|app| {
+        .setup(move |app| {
+            reach::at_setup(app, start);
             // Saved workspace roots live in a Rust-owned file; the webview cannot touch it.
             if let Ok(dir) = app.path().app_data_dir() {
                 // Before anything reads this folder.
@@ -112,6 +116,9 @@ pub fn run() {
             power::commands::keep_awake,
             tray::commands::tray_set_state,
             tray::commands::tray_set_visible,
+            reach::commands::reach_status,
+            reach::commands::reach_set_shortcut,
+            reach::commands::reach_set_login,
             about::app_about,
             updates::update_check,
             updates::update_download,
@@ -159,7 +166,7 @@ pub fn run() {
             smoke::smoke_config,
             smoke::smoke_finish,
         ])
-        .build(tauri::generate_context!());
+        .build(context);
     let app = match built {
         Ok(app) => app,
         Err(error) => {
@@ -168,7 +175,20 @@ pub fn run() {
         }
     };
 
-    app.run(|handle, event| {
+    app.run(move |handle, event| {
+        #[cfg(target_os = "macos")]
+        match &event {
+            // Gives the keyboard back to what had it before a quiet start.
+            RunEvent::Ready if start == reach::plan::Start::Hidden => {
+                let _ = handle.hide();
+            }
+            // The Dock icon, when no window is shown.
+            RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } => notify::commands::show_window(handle),
+            _ => {}
+        }
         // Not in `setup`, and not at once: see `apply_later`.
         if matches!(event, RunEvent::Ready)
             && let Some(window) = main_window::get(handle)
