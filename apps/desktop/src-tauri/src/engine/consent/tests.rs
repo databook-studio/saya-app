@@ -305,6 +305,6 @@ fn where_a_program_was_found_is_the_engines_to_say() {
     let mut server = program();
     server["command"] = json!("/usr/local/bin/docs");
     server.as_object_mut().unwrap().remove("foundAt");
-    let (_, text) = super::words::question(&[&server]);
+    let (_, text) = super::words::question(&[&server], &[]);
     assert!(text.contains("Found at: used as written"), "{text}");
 }

@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 
+use super::address::{self, Pair};
 use crate::shown;
 
 /// Arguments listed one by one; more are counted, never silently dropped.
@@ -88,9 +89,11 @@ fn one(out: &mut String, server: &Value) {
 }
 
 /// The dialog's title and body.
-pub fn question(servers: &[&Value]) -> (&'static str, String) {
+pub(super) fn question(servers: &[&Value], pairs: &[&Pair]) -> (&'static str, String) {
     let is = |kind: &str| servers.iter().all(|s| s["kind"] == kind);
-    let title = if is("search") {
+    let title = if servers.is_empty() {
+        "Send the key to this address?"
+    } else if is("search") {
         "Allow SAYA to use this search service?"
     } else if is("web") {
         "Allow SAYA to use this server?"
@@ -102,6 +105,11 @@ pub fn question(servers: &[&Value]) -> (&'static str, String) {
         one(&mut body, server);
         body.push('\n');
     }
-    body.push_str("Allow it only if you know where it comes from.");
+    body.push_str(&address::words(pairs));
+    body.push_str(if servers.is_empty() {
+        "Allow it only if that address is yours or your provider's."
+    } else {
+        "Allow it only if you know where it comes from."
+    });
     (title, body)
 }

@@ -21,23 +21,26 @@ export function useModels(
     api: SetupApiV2 | undefined,
     provider: string,
     baseUrl: string | undefined,
-    keyName: string | undefined
+    keyName: string | undefined,
+    /** An address is being typed and a saved key would go with the request: not asked yet. */
+    held = false
 ): Loaded<SetupModels | undefined> & { refresh: () => void } {
     const [forced, setForced] = useState(0)
     const url = useSettled(baseUrl, 500)
+    const waiting = held || url !== baseUrl
     const loaded = useLoad<SetupModels | undefined>(
         async () => {
-            if (!api) return undefined
+            if (!api || held) return undefined
             const request: Parameters<SetupApiV2['models']>[0] = { provider }
             if (url !== undefined) request.baseUrl = url
             if (keyName !== undefined) request.keyName = keyName
             if (forced > 0) request.refresh = true
             return api.models(request)
         },
-        `${provider}|${url ?? ''}|${keyName ?? ''}`,
+        `${provider}|${url ?? ''}|${keyName ?? ''}|${held}`,
         forced
     )
     // The list of an address that is no longer the one in the field is not this provider's list.
-    const shown: Loaded<SetupModels | undefined> = url === baseUrl ? loaded : { state: 'loading' }
+    const shown: Loaded<SetupModels | undefined> = waiting ? { state: 'loading' } : loaded
     return { ...shown, refresh: () => setForced(n => n + 1) }
 }

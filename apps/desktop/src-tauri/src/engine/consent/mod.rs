@@ -1,53 +1,43 @@
-//! What the page may not do on its own: start a tool server, save one, or point web search
-//! somewhere. Each needs a yes in a native dialog. What is allowed at all is the engine's to
-//! judge; nothing here checks a name, a command, an address or a key.
+//! What the page may not do on its own: start a tool server, save one, point web search
+//! somewhere, or have a saved key sent to a new address. Each needs a yes in a native dialog.
+//! What is allowed at all is the engine's to judge; nothing here checks a name, a command, an
+//! address or a key.
 //!
 //! The page only ever names a plan or a saved server. What it names is described by the engine,
 //! whose answers pass through here first, so the question is built from the engine's words and
 //! the page cannot describe what it is asking for. Every line is forwarded as it was read here
 //! (parsed, then written out again), so the engine cannot read it differently.
 
+mod address;
+mod seen;
 mod words;
 
+#[cfg(test)]
+#[path = "address_tests.rs"]
+mod address_tests;
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;
 
-use std::collections::VecDeque;
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
 
+use address::{Kept, Pair};
+use seen::{MAX_PLANS, Seen, what};
+
 use crate::error::AppError;
 
-/// Plans and saved servers remembered; the engine keeps fewer plans than this.
-const MAX_PLANS: usize = 32;
-const MAX_SERVERS: usize = 256;
-
 #[derive(Default)]
-struct Seen {
-    generation: u64,
-    plans: VecDeque<(String, Vec<Value>)>,
-    servers: VecDeque<Value>,
-    approved: Vec<String>,
+struct State {
+    seen: Seen,
+    /// These two outlast the engine.
+    kept: Kept,
     asking: bool,
 }
 
-impl Seen {
-    /// An engine that was started again knows nothing its predecessor said.
-    fn of(&mut self, generation: u64) {
-        if self.generation != generation {
-            *self = Seen {
-                generation,
-                asking: self.asking,
-                ..Seen::default()
-            };
-        }
-    }
-}
-
 #[derive(Default)]
-pub struct Gate(Mutex<Seen>);
+pub struct Gate(Mutex<State>);
 
 /// A line that waits for the person's answer.
 #[derive(Debug)]
@@ -58,6 +48,7 @@ pub struct Question {
     id: Value,
     generation: u64,
     wanted: Vec<String>,
+    pairs: Vec<Pair>,
 }
 
 #[derive(Debug)]
@@ -77,77 +68,23 @@ fn refusal(id: Option<&Value>, message: &str) -> Option<String> {
     )
 }
 
-/// The parts of a statement a yes is for. Whether a key is found today changes nothing.
-fn what(server: &Value) -> String {
-    let mut server = server.clone();
-    if let Some(object) = server.as_object_mut() {
-        for key in ["layer", "editable", "used", "sameNameAsUsed", "digest"] {
-            object.remove(key);
-        }
-        for list in ["env", "headers"] {
-            if let Some(rows) = object.get_mut(list).and_then(Value::as_array_mut) {
-                for row in rows.iter_mut().filter_map(Value::as_object_mut) {
-                    row.remove("resolves");
-                }
-            }
-        }
-    }
-    server.to_string()
-}
-
-/// What a plan would set for web search, from the engine's own list of changes (it states no
-/// server for it). A removal starts and sends nothing.
-fn search(changes: &Value) -> Option<Value> {
-    let set: Vec<Value> = changes
-        .as_array()?
-        .iter()
-        .filter(|c| {
-            c["path"]
-                .as_str()
-                .is_some_and(|p| p.starts_with("web_search."))
-                && !c["after"].is_null()
-        })
-        .map(|c| json!({"path": c["path"], "after": c["after"]}))
-        .collect();
-    (!set.is_empty()).then(|| json!({"kind": "search", "changes": set}))
-}
-
 impl Gate {
-    fn lock(&self) -> std::sync::MutexGuard<'_, Seen> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.0.lock().unwrap_or_else(|p| p.into_inner())
     }
 
-    /// Notes what the engine said about plans and saved servers.
+    /// Notes what the engine said about plans, saved servers and providers.
     pub fn observe(&self, generation: u64, line: &str) {
-        if !line.contains("\"planId\"") && !line.contains("\"digest\"") {
-            return;
-        }
-        let Ok(message) = serde_json::from_str::<Value>(line) else {
-            return;
-        };
-        if message.get("method").is_some() {
-            return;
-        }
-        let result = &message["result"];
-        let mut seen = self.lock();
-        seen.of(generation);
-        let mut planned = result["mcp"].as_array().cloned().unwrap_or_default();
-        let listed = result["servers"].as_array().into_iter().flatten();
-        for server in planned.iter().chain(listed) {
-            if server["digest"].is_string() {
-                seen.servers.push_back(server.clone());
-            }
-        }
-        while seen.servers.len() > MAX_SERVERS {
-            seen.servers.pop_front();
-        }
-        if let Some(plan) = result["planId"].as_str() {
-            planned.extend(search(&result["changes"]));
-            seen.plans.push_back((plan.to_string(), planned));
-            if seen.plans.len() > MAX_PLANS {
-                seen.plans.pop_front();
-            }
-        }
+        self.lock().seen.hear(generation, line);
+    }
+
+    /// A key was stored through this window: its first address is where it was meant for.
+    pub fn typed(&self, name: &str) {
+        self.lock().kept.typed(name);
+    }
+
+    pub fn forgot(&self, name: &str) {
+        self.lock().kept.forgot(name);
     }
 
     /// Decides what happens to a line the page wants to send.
@@ -161,33 +98,44 @@ impl Gate {
         let id = message.get("id");
         let params = &message["params"];
         let refuse = |why: &str| Ok(Verdict::Refuse(refusal(id, why)));
-        let mut seen = self.lock();
+        let mut state = self.lock();
+        let State { seen, kept, asking } = &mut *state;
         seen.of(generation);
-        let asked: Vec<Value> = match message["method"].as_str() {
-            Some("_saya/websearch/test") if params["planId"].is_null() => {
-                return Ok(Verdict::Send(canonical));
+        let method = message["method"].as_str();
+        // An answer is matched to its request by id, so an id in use stays the plan's.
+        if method.is_some() && seen.waiting.iter().any(|(w, _)| Some(w) == id) {
+            return refuse("That request id is still in use.");
+        }
+        let mut servers = Vec::new();
+        let mut uses = Vec::new();
+        match method {
+            Some("_saya/websearch/test") if params["planId"].is_null() => {}
+            Some("_saya/setup/check" | "_saya/setup/models") => uses = address::uses(params),
+            Some("_saya/setup/plan") => {
+                let Some(id) = id.filter(|id| id.is_string() || id.is_number()) else {
+                    return refuse("A plan needs a request id.");
+                };
+                if seen.waiting.len() >= MAX_PLANS {
+                    return refuse("Too many plans are waiting. Restart the engine.");
+                }
+                seen.waiting.push((id.clone(), address::uses(params)));
             }
-            Some("_saya/setup/apply" | "_saya/websearch/test") => {
-                let plan = params["planId"].as_str();
-                match seen
-                    .plans
-                    .iter()
-                    .rev()
-                    .find(|(p, _)| Some(p.as_str()) == plan)
-                {
-                    Some((_, servers)) => servers.clone(),
-                    None => return refuse("The app did not see that plan. Plan again."),
+            Some(method @ ("_saya/setup/apply" | "_saya/websearch/test")) => {
+                let Some(plan) = seen.plan(params["planId"].as_str()) else {
+                    return refuse("The app did not see that plan. Plan again.");
+                };
+                servers = plan.servers.clone();
+                // Testing the search service sends no provider key.
+                if method == "_saya/setup/apply" {
+                    uses = plan.uses.clone();
                 }
             }
             Some("_saya/mcp/test") => {
                 let name = &params["name"];
                 let found = match (params["planId"].as_str(), params["digest"].as_str()) {
                     (Some(plan), None) => seen
-                        .plans
-                        .iter()
-                        .rev()
-                        .find(|(p, _)| p == plan)
-                        .and_then(|(_, servers)| servers.iter().find(|s| s["name"] == *name)),
+                        .plan(Some(plan))
+                        .and_then(|p| p.servers.iter().find(|s| s["name"] == *name)),
                     (None, Some(digest)) => seen
                         .servers
                         .iter()
@@ -196,25 +144,30 @@ impl Gate {
                     _ => None,
                 };
                 match found {
-                    Some(server) => vec![server.clone()],
+                    Some(server) => servers = vec![server.clone()],
                     None => return refuse("The app did not see that server. Try again."),
                 }
             }
-            _ => return Ok(Verdict::Send(canonical)),
-        };
-        let waiting: Vec<&Value> = asked
+            // `_saya/mcp/setEnabled` is not asked about: it switches one server of an open
+            // session off and on again. The session holds only the servers already saved by
+            // the person, each agreed to when it was saved, so it cannot start a new one (a
+            // project file's server is not among them; `live_mcp_tests` checks both).
+            _ => {}
+        }
+        let waiting: Vec<&Value> = servers
             .iter()
             .filter(|s| !seen.approved.contains(&what(s)))
             .collect();
-        if waiting.is_empty() {
+        let pairs = kept.new_pairs(&seen.facts, &uses);
+        if waiting.is_empty() && pairs.is_empty() {
             return Ok(Verdict::Send(canonical));
         }
-        if seen.asking {
+        if *asking {
             return refuse("Answer the question the app is already asking first.");
         }
-        let (title, text) = words::question(&waiting);
+        let (title, text) = words::question(&waiting, &pairs.iter().collect::<Vec<_>>());
         let wanted = waiting.iter().map(|s| what(s)).collect();
-        seen.asking = true;
+        *asking = true;
         Ok(Verdict::Ask(Box::new(Question {
             title,
             text,
@@ -222,26 +175,28 @@ impl Gate {
             id: id.cloned().unwrap_or(Value::Null),
             generation,
             wanted,
+            pairs,
         })))
     }
 
     /// Takes the person's answer: the line to forward, or what to tell the page.
     pub fn answer(&self, question: Question, yes: bool) -> Result<String, Option<String>> {
-        let mut seen = self.lock();
-        seen.asking = false;
+        let mut state = self.lock();
+        state.asking = false;
         if !yes {
             return Err(refusal(
                 Some(&question.id),
-                "You did not allow it, so nothing was started or saved.",
+                "You did not allow it, so nothing was sent, started or saved.",
             ));
         }
-        if seen.generation != question.generation {
+        if state.seen.generation() != question.generation {
             return Err(refusal(
                 Some(&question.id),
                 "The engine was restarted. Plan again.",
             ));
         }
-        seen.approved.extend(question.wanted);
+        state.seen.approved.extend(question.wanted);
+        state.kept.agree(question.pairs);
         Ok(question.line)
     }
 }

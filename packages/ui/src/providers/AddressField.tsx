@@ -10,12 +10,14 @@ type Props = {
     provider: ProviderPreset
     value: string
     onChange(value: string): void
+    /** True while the address is being typed, false once the field is left. */
+    onTyping?(typing: boolean): void
     /** The provider has no usual address: the field is shown and must be filled. */
     required: boolean
 }
 
 /** The base URL: the provider's own address is the placeholder; changing it is an advanced setting. */
-export function AddressField({ provider, value, onChange, required }: Props) {
+export function AddressField({ provider, value, onChange, onTyping, required }: Props) {
     const placeholder =
         provider.defaultBaseUrl ??
         (provider.id === 'ollama' ? 'http://localhost:11434' : 'https://')
@@ -28,7 +30,11 @@ export function AddressField({ provider, value, onChange, required }: Props) {
                 value={value}
                 spellCheck={false}
                 placeholder={placeholder}
-                onChange={event => onChange(event.target.value)}
+                onChange={event => {
+                    onTyping?.(true)
+                    onChange(event.target.value)
+                }}
+                onBlur={() => onTyping?.(false)}
             />
             {value !== '' && !validBaseUrl(value) && (
                 <p className="saya-help">
