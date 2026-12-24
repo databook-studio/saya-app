@@ -177,6 +177,36 @@
                 </li>
             </ul>
 
+            <h2 id="reminders">Timers and reminders</h2>
+            <p>
+                <strong>Reminders</strong> in the sidebar sets a timer (5 seconds to 24 hours) or
+                a reminder for a date and time, once or repeating: every day, Monday to Friday,
+                every week or every month. A monthly one on the 31st uses the last day of a
+                shorter month. A due one shows a card in SAYA until you answer it, and a system
+                notification with its sound. It runs nothing and sends nothing to your model.
+            </p>
+            <ul>
+                <li>
+                    <strong>SAYA has to be running.</strong> Closing its window quits it, so
+                    minimise or hide it instead. <strong>Open at login</strong> starts it again
+                    with the computer. One that came due while SAYA was closed or the computer
+                    slept is shown as <em>Missed</em> when SAYA is next running; a repeating one
+                    shows only the latest.
+                </li>
+                <li>
+                    If notifications for SAYA are off in your system settings, or Do Not Disturb
+                    is on, only the card shows. On Windows, clicking the notification does not
+                    open SAYA.
+                </li>
+                <li>
+                    With an engine that supports it, you can also ask for one in a chat. A card in
+                    the chat shows what was set, with <strong>Undo</strong>. The model can also
+                    list your waiting reminders and remove one, which sends their text to your
+                    provider. <strong>Let the model set reminders</strong>, on the Reminders page,
+                    turns all of this off.
+                </li>
+            </ul>
+
             <h2 id="modes">Permission modes</h2>
             <p>You pick the mode for each chat, next to the message box.</p>
             <dl>
@@ -286,7 +316,7 @@
             <h3>Mac</h3>
             <dl>
                 <dt>
-                    App settings, drafts, project copies (<code>worktrees</code>) and the files of
+                    App settings, drafts, timers and reminders, project copies (<code>worktrees</code>) and the files of
                     chats without a folder (<code>chats</code>)
                 </dt>
                 <dd><code>~/Library/Application Support/com.databookstudio.saya</code></dd>
@@ -300,7 +330,7 @@
             <h3>Windows</h3>
             <dl>
                 <dt>
-                    App settings, drafts, project copies (<code>worktrees</code>) and the files of
+                    App settings, drafts, timers and reminders, project copies (<code>worktrees</code>) and the files of
                     chats without a folder (<code>chats</code>)
                 </dt>
                 <dd><code>%APPDATA%\com.databookstudio.saya</code></dd>
