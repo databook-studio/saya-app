@@ -25,6 +25,7 @@ import { hostFor } from './plain-folder'
 import { WorkspaceNotice } from './WorkspaceNotice'
 import { StartScreen } from './StartScreen'
 import { StartChoices } from './StartChoices'
+import { StartSuggestions } from '../start/StartSuggestions'
 import type { SessionAsks } from './useAttention'
 
 type Props = {
@@ -53,6 +54,8 @@ type Props = {
     place?: Place | undefined
     /** A request to find in this chat's transcript; 0 or absent when there is none. */
     findSignal?: FindSignal
+    /** Offers things to start with on an empty chat. */
+    suggest?: boolean | undefined
 }
 
 /** Under the title row: engine status, a failed-action notice, the transcript and the composer. */
@@ -73,6 +76,7 @@ export function Conversation({
     titleOf,
     place,
     findSignal,
+    suggest,
 }: Props) {
     const host = given && hostFor(given, folder)
     // "Edit and resend" hands text to the composer; each request has its own number.
@@ -116,6 +120,15 @@ export function Conversation({
         )
     }
     const gone = session && state.gone?.[session.cwd]
+    const suggestions = suggest && !readOnly && state.engine.state === 'ready' && (
+        <StartSuggestions
+            store={actions ?? store}
+            session={session}
+            host={given}
+            folder={session?.cwd ?? folder ?? ''}
+            fill={onEdit}
+        />
+    )
     return (
         <>
             <EngineStatus status={state.engine} onRetry={() => void store.retry()} />
@@ -171,13 +184,16 @@ export function Conversation({
                 <Transcript
                     session={session}
                     folder={folder}
+                    suggestions={suggestions}
                     intro={
                         starting ? (
                             <StartChoices
                                 recent={place?.recent ?? []}
                                 onFolder={path => place?.onFolder(path)}
                                 onChoose={onChooseFolder}
-                            />
+                            >
+                                {suggestions}
+                            </StartChoices>
                         ) : gone ? (
                             false
                         ) : undefined

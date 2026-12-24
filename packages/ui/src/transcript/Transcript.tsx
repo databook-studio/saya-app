@@ -16,6 +16,8 @@ type Props = {
     folder?: string
     /** Shown instead of the usual opening words while there is nothing in the chat. */
     intro?: ReactNode
+    /** Things to start with, under the usual opening words. */
+    suggestions?: ReactNode
     onOpenLink: (url: string) => void
     onShowActivity?: () => void
     /** Opens a file in the Changes pane. Absent: nothing links to it. */
@@ -56,6 +58,7 @@ export function Transcript({
     session,
     folder,
     intro,
+    suggestions,
     onOpenLink,
     onShowActivity,
     onShowChange,
@@ -98,7 +101,7 @@ export function Transcript({
                     {(!items || items.length === 0) &&
                         !loading &&
                         failed === undefined &&
-                        (intro ?? <Hero folder={folder} />)}
+                        (intro ?? <Hero folder={folder}>{suggestions}</Hero>)}
                     {session && (
                         <TranscriptChat.Provider value={session}>
                             <RowList
@@ -143,10 +146,11 @@ export function Transcript({
 }
 
 /** The opening words of an empty chat. */
-function Hero({ folder }: { folder: string | undefined }) {
+function Hero({ folder, children }: { folder: string | undefined; children?: ReactNode }) {
     return (
         <div className="saya-hero">
             <h2>What should we work on?</h2>
+            <p>SAYA helps with code and with everyday work.</p>
             <p>
                 {folder && isChatFolder(folder)
                     ? 'Ask a question or give Saya a task. Files stay in this chat until you save them to a folder.'
@@ -154,6 +158,7 @@ function Hero({ folder }: { folder: string | undefined }) {
                       ? `Ask a question or give Saya a task in ${baseName(folder)}.`
                       : 'Ask a question or give Saya a task to begin.'}
             </p>
+            {children}
         </div>
     )
 }

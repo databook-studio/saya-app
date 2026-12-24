@@ -397,3 +397,15 @@
 .saya-retry::before {
     content: '· ';
 }
+
+.saya-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+}
+
+.saya-suggestions .saya-btn {
+    border: 1px solid var(--saya-border);
+}

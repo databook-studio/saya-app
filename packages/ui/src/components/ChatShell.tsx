@@ -224,6 +224,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                                 titleOf={titleOf}
                                 place={place}
                                 insertion={review.insertion}
+                                suggest={prefs.startSuggestions}
                                 context={contexts.slot(session, store, folder, true)}
                                 findSignal={finding.signalFor('first')}
                                 onChooseFolder={

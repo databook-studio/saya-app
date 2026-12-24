@@ -26,8 +26,9 @@ export type SetupFlowProps = {
 const welcome = (
     <div className="saya-setup-welcome">
         <p className="saya-help">
-            SAYA needs an AI model to work. Pick the service you have a key for, or a model running
-            on this computer. You can change this later in Settings.
+            SAYA helps with code and with everyday work. SAYA needs an AI model to work. Pick the
+            service you have a key for, or a model running on this computer. You can change this
+            later in Settings.
         </p>
         <CommandsNote />
     </div>

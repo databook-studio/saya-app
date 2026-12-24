@@ -88,6 +88,12 @@ export function GeneralSection(props: Props) {
                     checked={settings.restoreLastChat}
                     onChange={restoreLastChat => onChange({ restoreLastChat })}
                 />
+                <SwitchRow
+                    label="Suggest things to start with"
+                    help="Shown on an empty chat until you type."
+                    checked={settings.startSuggestions}
+                    onChange={startSuggestions => onChange({ startSuggestions })}
+                />
                 {canCheckPrs && (
                     <SwitchRow
                         label="Check pull requests on GitHub"
