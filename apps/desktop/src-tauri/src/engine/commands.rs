@@ -5,8 +5,9 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter as _, Manager as _, Runtime, State};
 use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 
-use super::consent::{Gate, Question, Verdict};
+use super::consent::Gate;
 use super::lifecycle::{Diagnostics, Emitter, EngineState, ExitInfo, RelayCtx};
+use super::send::deliver;
 use super::spawn::{ENGINE_ARGS, sidecar_path, spawn_engine};
 use crate::error::AppError;
 use crate::login_path::LoginPath;
@@ -96,33 +97,22 @@ pub async fn engine_send<R: Runtime>(
     state: State<'_, Arc<EngineState>>,
     gate: State<'_, Gate>,
 ) -> Result<(), AppError> {
-    let generation = state.diagnostics().generation;
-    let answer = |line: Option<String>| {
-        if let Some(line) = line {
+    let dialog = app.clone();
+    deliver(
+        state.inner(),
+        &gate,
+        &line,
+        move |title, text| async move { ask(&dialog, title, text).await },
+        |generation, line| {
             let _ = app.emit(EVENT_LINE, LinePayload { generation, line });
-        }
-        Ok(())
-    };
-    let line = match gate.check(generation, &line)? {
-        Verdict::Send(line) => line,
-        Verdict::Refuse(refusal) => return answer(refusal),
-        Verdict::Ask(question) => {
-            let yes = ask(&app, &question).await;
-            match gate.answer(*question, yes) {
-                Ok(line) => line,
-                Err(refusal) => return answer(refusal),
-            }
-        }
-    };
-    let engine = Arc::clone(state.inner());
-    tauri::async_runtime::spawn_blocking(move || engine.send_to(generation, &line))
-        .await
-        .map_err(|e| AppError::Write(e.to_string()))?
+        },
+    )
+    .await
 }
 
 /// The native question. Anything but the allow button is a no.
-async fn ask<R: Runtime>(app: &AppHandle<R>, question: &Question) -> bool {
-    let (app, title, text) = (app.clone(), question.title, question.text.clone());
+async fn ask<R: Runtime>(app: &AppHandle<R>, title: &'static str, text: String) -> bool {
+    let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let answer = crate::dialog::message(&app, text)
             .title(title)

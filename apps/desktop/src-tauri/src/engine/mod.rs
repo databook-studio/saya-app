@@ -4,6 +4,7 @@ pub mod commands;
 pub mod consent;
 mod lifecycle;
 mod relay;
+mod send;
 mod spawn;
 
 pub use lifecycle::EngineState;
