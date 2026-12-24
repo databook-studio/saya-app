@@ -148,10 +148,6 @@
     color: var(--saya-warning);
 }
 
-.saya-field[data-danger='true'] .saya-field-label {
-    color: var(--saya-warning);
-}
-
 .saya-banner[data-level='error'],
 .saya-engine[role='alert'] {
     background: var(--saya-error-subtle);

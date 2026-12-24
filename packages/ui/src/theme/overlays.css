@@ -114,14 +114,6 @@
     font-size: 0.75rem;
 }
 
-.saya-field-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--saya-space-md);
-}
-
 .saya-field-label {
     font-size: var(--saya-text-base);
 }
@@ -131,17 +123,6 @@
     color: var(--saya-text-secondary);
     font-size: var(--saya-text-sm);
     overflow-wrap: anywhere;
-}
-
-.saya-field-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--saya-space-sm);
-}
-
-.saya-field-actions .saya-field-hint {
-    margin: 0;
 }
 
 .saya-diagnostics {
