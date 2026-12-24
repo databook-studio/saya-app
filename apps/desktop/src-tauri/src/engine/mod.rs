@@ -7,6 +7,13 @@ mod relay;
 mod send;
 mod spawn;
 
+#[cfg(all(test, unix))]
+mod live_mcp_tests;
+#[cfg(all(test, unix))]
+mod live_rig_tests;
+#[cfg(all(test, unix))]
+mod live_tests;
+
 pub use lifecycle::EngineState;
 
 /// The bundled engine binary, from the same place the engine is spawned: next to the app

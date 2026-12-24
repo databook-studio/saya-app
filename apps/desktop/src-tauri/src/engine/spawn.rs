@@ -6,7 +6,7 @@ use tokio::sync::mpsc::Receiver;
 
 use crate::error::AppError;
 
-mod child;
+pub(super) mod child;
 
 /// The `externalBin` entry in `tauri.conf.json` is `binaries/saya-engine`; Tauri resolves the
 /// per-target file next to the app executable. No `PATH` lookup, no user-supplied path.
