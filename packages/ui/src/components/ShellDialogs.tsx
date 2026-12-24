@@ -113,6 +113,7 @@ export function ShellDialogs({
                     canTray={host.tray !== undefined}
                     canUpdate={host.updates !== undefined}
                     canCheckPrs={host.ship !== undefined}
+                    reach={host.reach}
                     pages={pages}
                     providers={providers}
                     onClose={onCloseSettings}

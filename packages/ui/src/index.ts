@@ -4,6 +4,7 @@ export { ChatShell } from './components/ChatShell'
 export { systemOf, type System } from './utils/platform'
 export type { ChatShellProps } from './components/ChatShell'
 export type { ChatHost, TrayAction, TrayHost, TrayState } from './components/types'
+export type { ReachHost, ReachStatus } from './settings/ReachSettings'
 export type {
     FileContent,
     FileEntry,

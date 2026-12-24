@@ -3,6 +3,7 @@ import { createHost, requestWorkspace, type ChatHost } from '@/shared/host'
 import { engineFacts } from '@/shared/host/engine'
 import { providerKeys } from '@/shared/host/provider-keys'
 import { createNotifier } from '@/shared/notify'
+import { reachHost } from '@/shared/reach'
 import { appAbout, createTray } from '@/shared/tray'
 import { appUpdates } from '@/shared/updates'
 
@@ -18,6 +19,7 @@ export function createAppHost(restart: () => void): ChatHost {
         about: appAbout,
         updates: appUpdates,
         tray: createTray(),
+        reach: reachHost,
         providerKeys,
         ...createNotifier(),
         requestWorkspace,

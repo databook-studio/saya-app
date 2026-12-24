@@ -1,5 +1,6 @@
 import { CommandsNote } from './CommandsNote'
 import { Field, Toggle } from './fields'
+import { ReachSettings, type ReachHost } from './ReachSettings'
 import { TEXT_SIZES, type AppSettings, type ThemeChoice } from './settings-store'
 import { machineWords } from '../utils/platform'
 
@@ -14,6 +15,8 @@ type Props = {
     canTray: boolean
     /** Absent when the host cannot read pull requests. */
     canCheckPrs: boolean
+    /** Absent when the host has no system-wide shortcut or login entry. */
+    reach?: ReachHost | undefined
 }
 
 const THEMES: readonly { value: ThemeChoice; label: string }[] = [
@@ -88,6 +91,7 @@ export function GeneralSection(props: Props) {
                 checked={settings.restoreLastChat}
                 onChange={restoreLastChat => onChange({ restoreLastChat })}
             />
+            {props.reach && <ReachSettings host={props.reach} />}
             <CommandsNote />
         </>
     )

@@ -8,6 +8,7 @@ import type { ChatPages } from './chat-pages'
 import { AboutSection } from './AboutSection'
 import { EngineSection } from './EngineSection'
 import { GeneralSection } from './GeneralSection'
+import type { ReachHost } from './ReachSettings'
 import { HooksSection } from './HooksSection'
 import { InstructionsSection } from './InstructionsSection'
 import { McpSection } from './McpSection'
@@ -75,6 +76,8 @@ type Props = {
     canUpdate?: boolean
     /** The host can read the branch's pull request. */
     canCheckPrs?: boolean
+    /** The system-wide shortcut and the login entry. */
+    reach?: ReachHost | undefined
     pages: ChatPages
     /** Present only when the engine offers setup and the host stores keys. */
     providers?: ProvidersPage
@@ -164,6 +167,7 @@ export function SettingsDialog(props: Props) {
                                     canKeepAwake={canKeepAwake}
                                     canTray={canTray}
                                     canCheckPrs={canCheckPrs}
+                                    reach={props.reach}
                                 />
                             )}
                             {section === 'Providers' && providers && (

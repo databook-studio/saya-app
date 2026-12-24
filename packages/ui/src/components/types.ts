@@ -6,6 +6,7 @@ import type { Persistence } from '../state/persisted'
 import type { AboutHost, AppSettings, EngineHost } from '../settings'
 import type { FilesHost, GitHost, PreviewHost, TerminalHost } from '../panel/host-types'
 import type { ShipHost } from '../ship'
+import type { ReachHost } from '../settings/ReachSettings'
 import type { ProviderKeys } from '../setup/types'
 import type { WorktreeHost } from '../state/worktrees'
 
@@ -111,6 +112,8 @@ export interface ChatHost {
     preview?: PreviewHost
     /** The menu-bar icon. Absent: no icon and no setting for it. */
     tray?: TrayHost
+    /** "Open from anywhere" and "Open at login". Absent: neither setting is shown. */
+    reach?: ReachHost
     /**
      * Stores and removes provider keys in the system key store. The page hands a key over once
      * and keeps no copy. Absent: no setup flow and no Providers page.
