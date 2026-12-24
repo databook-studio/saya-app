@@ -1,5 +1,4 @@
 import type { McpEntry, McpKeyRef, McpServerRow, McpStatement } from '@saya/acp-client'
-import type { System } from '../utils/platform'
 
 /**
  * A server being added or changed. No key value is ever in it: a typed or pasted value lives in
@@ -100,9 +99,6 @@ export function named(draft: Draft, used: readonly string[]) {
     return { next: { ...draft, keys }, store }
 }
 
-// The engine looks a bare name up as a `.exe` only; these ship as `.cmd` on Windows.
-const WINDOWS_SHIMS = new Set(['npx', 'npm', 'pnpm', 'yarn'])
-
 function reference(server: string, k: KeyRow): McpKeyRef {
     if (k.source === 'env') return { env: k.ref.trim(), chosen: true }
     if (k.source === 'new') return { keyring: keyName(server, k.name.trim()) }
@@ -111,7 +107,7 @@ function reference(server: string, k: KeyRow): McpKeyRef {
 }
 
 /** The whole of how the server is reached, as the plan takes it. */
-export function entryOf(draft: Draft, system: System): McpEntry {
+export function entryOf(draft: Draft): McpEntry {
     const keys = Object.fromEntries(
         draft.keys.map(k => [k.name.trim(), reference(draft.name, k)] as const)
     )
@@ -121,7 +117,7 @@ export function entryOf(draft: Draft, system: System): McpEntry {
     const command = draft.command.trim()
     return {
         name: draft.name,
-        command: system === 'windows' && WINDOWS_SHIMS.has(command) ? `${command}.cmd` : command,
+        command,
         args: draft.args.filter(a => a !== ''),
         ...(some ? { env: keys } : {}),
     }

@@ -5,7 +5,6 @@ import { describe } from '../panel/useLoad'
 import { ConfirmDialog } from '../primitives'
 import { keyStoreName } from '../providers/key-store'
 import { EmptyState, Group, SettingsPage } from '../settings/kit'
-import { systemOf } from '../utils/platform'
 import { draftOf, emptyDraft, entryOf, named, notItsOwn, type Draft } from './model'
 import { ServerForm } from './ServerForm'
 import { ServerReview } from './ServerReview'
@@ -79,7 +78,7 @@ export function McpPage({ api, cwd, children }: Props) {
         try {
             const saved = list?.servers.find(s => s.name === draft.name && s.layer !== 'project')
             const { next, store } = named(draft, saved ? draftOf(saved).keys.map(k => k.ref) : [])
-            const plan = () => api.plan([entryOf(next, systemOf())])
+            const plan = () => api.plan([entryOf(next)])
             let planned = await plan()
             const others = notItsOwn(planned.mcp?.[0])
             if (others.length > 0 && !lent) return setAsking({ lend: others })

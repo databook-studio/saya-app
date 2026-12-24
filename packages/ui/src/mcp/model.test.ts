@@ -36,7 +36,7 @@ describe('incomplete', () => {
 describe('entryOf', () => {
     it('writes the whole of a program, with its keys by name only', () => {
         const d = { ...draft(), keys: [row('TOKEN', 'new'), row('OTHER', 'env', 'MY_TOKEN')] }
-        expect(entryOf(d, 'mac')).toEqual({
+        expect(entryOf(d)).toEqual({
             name: 'docs',
             command: 'npx',
             args: ['-y', 'docs'],
@@ -45,10 +45,8 @@ describe('entryOf', () => {
                 OTHER: { env: 'MY_TOKEN', chosen: true },
             },
         })
-        expect(entryOf(draft(), 'windows')).toMatchObject({ command: 'npx.cmd' })
-        expect(entryOf({ ...draft(), command: '/usr/bin/npx' }, 'windows')).toMatchObject({
-            command: '/usr/bin/npx',
-        })
+        // As typed: the engine finds the file that runs, on every system.
+        expect(entryOf(draft())).toMatchObject({ command: 'npx' })
     })
 
     it('writes a web address with headers, keeping a stored key where it is', () => {
@@ -59,7 +57,7 @@ describe('entryOf', () => {
             url: ' https://mcp.example.com/mcp ',
             keys: [row('Authorization', 'keep', 'openai', { from: 'keyring', own: false })],
         }
-        expect(entryOf(d, 'mac')).toEqual({
+        expect(entryOf(d)).toEqual({
             name: 'team',
             url: 'https://mcp.example.com/mcp',
             headers: { Authorization: { keyring: 'openai', chosen: true } },
