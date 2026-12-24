@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { startEngine, type LiveEngine } from '../../../acp-client/test/live/engine'
 import { startProvider, type FakeProvider } from '../../../acp-client/test/support/fake-provider'
 import { ProvidersFlow } from '../../src/providers/ProvidersFlow'
+import { modelField } from '../model-field'
 
 /**
  * The three steps of adding a provider against a real engine: `SAYA_BIN=/path/to/saya npm run
@@ -36,12 +37,13 @@ describe.skipIf(!bin)('live engine: adding a provider (needs SAYA_BIN)', () => {
         await user.click(await screen.findByRole('button', { name: /OpenAI-compatible/ }, WAIT))
         await user.type(screen.getByLabelText('Base URL'), provider.baseUrl)
         await user.click(screen.getByRole('button', { name: 'Continue' }))
-        const model = await screen.findByLabelText('Model', {}, WAIT)
+        // The engine may or may not list models here: the field is put away only when it does.
+        await screen.findByRole('heading', { name: 'Pick a model' }, WAIT)
+        const model = await modelField()
         await user.clear(model)
         await user.type(model, 'scripted')
-        await user.click(screen.getByRole('button', { name: 'Finish' }))
-        await screen.findByRole('table', {}, WAIT)
-        await user.click(screen.getByRole('button', { name: 'Save' }))
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await user.click(await screen.findByRole('button', { name: 'Save' }, WAIT))
         await waitFor(() => expect(onSaved).toHaveBeenCalled(), WAIT)
 
         expect(keys.store).not.toHaveBeenCalled()
