@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { fitImage, shares, type Codec } from './image-fit'
 import { gif, jpeg, latin, png } from './image-samples'
+import { MAX_SENT_IMAGE_BYTES } from '../state/limits'
 
 /** Encodes to a size that follows the pixels, so the ladder of choices can be watched. */
 function fake(bytesPerPixel: { 'image/png': number; 'image/jpeg': number }, turned = false) {
@@ -36,6 +37,15 @@ const fit = async (bytes: Uint8Array, max: number, codec: Codec, name = 'shot.pn
     fitImage(name, bytes, max, codec)
 
 describe('fitImage', () => {
+    it('keeps each picture within what the engine reads, however much room there is', async () => {
+        const { codec } = fake(photo)
+        const big = png(2880, 1800, { pad: 3_500_000 })
+        const result = await fit(big, 16 * 1024 * 1024, codec)
+        if (!('ok' in result)) throw new Error(result.error)
+        expect(result.ok.smaller).toBe(true)
+        expect(atob(result.ok.data).length).toBeLessThanOrEqual(MAX_SENT_IMAGE_BYTES)
+    })
+
     it('leaves a small image as it is, and decodes nothing', async () => {
         const { codec, asked } = fake(flat)
         const result = await fit(png(100, 100), 10_000, codec)
