@@ -82,6 +82,7 @@ function readPng(b: Uint8Array): Read {
 function readJpeg(b: Uint8Array): Read {
     const info: ImageInfo = { type: 'image/jpeg', animated: false, orientation: 1 }
     const kept = [b.subarray(0, 2)]
+    let turned = false
     let at = 2
     while (at + 2 <= b.length) {
         if (b[at] !== 0xff) break
@@ -104,7 +105,11 @@ function readJpeg(b: Uint8Array): Read {
         const end = at + 2 + be16(b, at + 2)
         if (end > b.length || end < at + 4) break
         const exif = marker === 0xe1 && text(b, at + 4, 6) === 'Exif\0\0'
-        if (exif) info.orientation = orientationIn(b.subarray(at + 10, end))
+        // The first one counts, as in the web view that draws the picture.
+        if (exif && !turned) {
+            info.orientation = orientationIn(b.subarray(at + 10, end))
+            turned = true
+        }
         const frame = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)
         if (frame && at + 9 <= end) {
             info.height = be16(b, at + 5)

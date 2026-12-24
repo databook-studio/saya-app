@@ -36,6 +36,13 @@ describe('inspect', () => {
         expect(inspect(jpeg(40, 30, { orientation: 6 })).orientation).toBe(6)
         expect(inspect(jpeg(40, 30)).orientation).toBe(1)
     })
+
+    it('follows the first orientation when a file holds two, as the web view does', () => {
+        const turned = jpeg(40, 30, { orientation: 6 })
+        const upright = jpeg(40, 30, { orientation: 1 })
+        const both = Uint8Array.from([...turned.subarray(0, 38), ...upright.subarray(2)])
+        expect(inspect(both).orientation).toBe(6)
+    })
 })
 
 describe('stripMetadata', () => {
