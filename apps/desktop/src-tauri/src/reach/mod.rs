@@ -2,6 +2,7 @@
 //! are off until the user turns them on, and nothing is registered with the system before that.
 //! Neither acts on a chat or sends anything.
 
+pub mod closing;
 pub mod commands;
 mod global;
 pub mod login;

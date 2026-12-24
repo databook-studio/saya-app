@@ -1,0 +1,133 @@
+/* Timers and reminders: the page, the due cards and the card in a chat. */
+.saya-nav-count {
+    margin-left: auto;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.saya-reminders-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(40rem, calc(100vw - 2 * var(--saya-space-sm)));
+    height: min(44rem, calc(100vh - 2 * var(--saya-space-sm)));
+    padding: 0;
+}
+
+.saya-reminders-dialog .saya-page {
+    flex: 1;
+    min-height: 0;
+}
+
+.saya-reminders-close {
+    position: absolute;
+    top: var(--saya-space-md);
+    right: var(--saya-space-md);
+}
+
+.saya-reminder-kinds {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: var(--saya-space-xs);
+}
+
+.saya-reminder-kinds label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    padding: var(--saya-space-xs) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+}
+
+.saya-reminder-kinds label[data-checked] {
+    border-color: var(--saya-text-primary);
+}
+
+.saya-reminder-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--saya-space-sm);
+}
+
+.saya-reminder-form input,
+.saya-reminder-form select {
+    min-width: 0;
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+.saya-reminder-form > button[type='submit'] {
+    align-self: flex-start;
+}
+
+.saya-reminder-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-sm);
+}
+
+.saya-due {
+    position: fixed;
+    top: 3.5rem;
+    right: var(--saya-space-md);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    width: min(24rem, calc(100vw - 2 * var(--saya-space-md)));
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.saya-due-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-sm);
+    padding: var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    background: var(--saya-bg-elevated);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+}
+
+.saya-due-text {
+    flex: 1 1 10rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-due-text p {
+    margin: 0;
+}
+
+.saya-due-title {
+    font-weight: 600;
+}
+
+.saya-due-actions {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: var(--saya-space-sm);
+}
+
+.saya-reminder-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    padding: var(--saya-space-sm) var(--saya-space-md);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+}
+
+.saya-reminder-card-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

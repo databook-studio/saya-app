@@ -75,10 +75,17 @@ export class AcpClient {
             this.hub.endAll()
         })
         this.permissions = new PermissionSlot(options.handlers?.requestPermission)
-        registerInbound(this.conn, this.permissions, options.handlers?.insertText, this.scopes, {
-            handler: options.handlers?.askUser,
-            limits: () => this.initialized?.capabilities.saya.askUser,
-        })
+        registerInbound(
+            this.conn,
+            this.permissions,
+            options.handlers?.insertText,
+            this.scopes,
+            {
+                handler: options.handlers?.askUser,
+                limits: () => this.initialized?.capabilities.saya.askUser,
+            },
+            options.handlers?.reminder
+        )
     }
 
     get capabilities(): AgentCapabilities | undefined {

@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type ComponentProps } from 'react'
 import type { ToolCallView, TranscriptItem } from '../state/types'
 import { AgentMessage } from './AgentMessage'
 import { ThoughtBlock } from './ThoughtBlock'
@@ -6,6 +6,7 @@ import { MessageActions } from './MessageActions'
 import type { MessageOps } from './message-ops'
 import { NoticeCard } from './NoticeCard'
 import { ToolCallCard } from './ToolCallCard'
+import { ReminderCard } from '../reminders/ReminderCard'
 
 type Props = {
     item: TranscriptItem
@@ -90,7 +91,7 @@ export const TranscriptRow = memo(function TranscriptRow({
         case 'tool':
             return tool ? (
                 <div className="saya-row saya-row-tool">
-                    <ToolCallCard
+                    <ToolRow
                         tool={tool}
                         settled={settled}
                         onShowInPanel={onShowActivity}
@@ -115,3 +116,13 @@ export const TranscriptRow = memo(function TranscriptRow({
 
 const forkOf = (ops: MessageOps | undefined, messageId: string | undefined) =>
     ops?.fork && messageId ? () => ops.fork?.(messageId) : undefined
+
+/** A tool call: the model's reminders have a card of their own. */
+function ToolRow(props: ComponentProps<typeof ToolCallCard>) {
+    const row = <ToolCallCard {...props} />
+    return props.tool.title === 'reminder' ? (
+        <ReminderCard tool={props.tool} otherwise={row} />
+    ) : (
+        row
+    )
+}

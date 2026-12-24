@@ -19,6 +19,7 @@ mod preview;
 mod program_pick;
 mod provider_keys;
 mod reach;
+mod reminders;
 mod saya_file;
 mod shown;
 mod smoke;
@@ -74,6 +75,7 @@ pub fn run() {
         .manage(Arc::new(tray::Tray::default()))
         .manage(updates::Pending::default())
         .manage(Arc::new(chats::Chats::default()))
+        .manage(Arc::new(reminders::service::Reminders::default()))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             reach::at_setup(app, start);
@@ -99,6 +101,8 @@ pub fn run() {
                         .keep(root);
                 }
                 workspace::git_trust::attach(dir.join("git-trust.json"));
+                app.state::<Arc<reminders::service::Reminders>>()
+                    .start(app.handle().clone(), dir.join("reminders.json"));
             }
             #[cfg(debug_assertions)]
             updates::smoke::at_start(app.handle());
@@ -134,12 +138,20 @@ pub fn run() {
             appdata::export::export_picture,
             appdata::export::print_window,
             notify::commands::notify_chat,
+            reminders::commands::reminders_list,
+            reminders::commands::reminders_chat_list,
+            reminders::commands::reminders_chat_cancel,
+            reminders::commands::reminders_add,
+            reminders::commands::reminders_cancel,
+            reminders::commands::reminders_done,
+            reminders::commands::reminders_snooze,
             power::commands::keep_awake,
             tray::commands::tray_set_state,
             tray::commands::tray_set_visible,
             reach::commands::reach_status,
             reach::commands::reach_set_shortcut,
             reach::commands::reach_set_login,
+            reach::commands::reach_set_keep_running,
             about::app_about,
             updates::update_check,
             updates::update_download,

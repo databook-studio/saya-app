@@ -11,8 +11,9 @@ mode that does not. A chat can work in a folder you choose, or without one: its 
 the chat until you save them somewhere. It has no database features.
 
 You can also attach pictures (large ones are made smaller, and location data is removed from
-JPEG, PNG and WebP), see diagrams in answers drawn as pictures, save a table as CSV or a chat as PDF, and, if you turn them on, open SAYA
-with a shortcut from anywhere or at login.
+JPEG, PNG and WebP), see diagrams in answers drawn as pictures, save a table as CSV or a chat as
+PDF, and, if you turn them on, open SAYA with a shortcut from anywhere or at login. Timers and
+reminders are kept on your computer and go off while SAYA is running.
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/images/chat-dark.webp" />

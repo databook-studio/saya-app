@@ -11,6 +11,20 @@ export type {
 } from './ask-user'
 export { CONTEXT_KINDS, validateContext } from './context'
 export type { ContextItem, ContextKind } from './context'
+export {
+    MAX_LISTED_REMINDERS,
+    MAX_REMINDER_TEXT,
+    parseReminderRequest,
+    REMINDER_METHOD,
+} from './reminder'
+export type {
+    ReminderAnswer,
+    ReminderContext,
+    ReminderEntry,
+    ReminderHandler,
+    ReminderRepeat,
+    ReminderRequest,
+} from './reminder'
 export { INSERT_TEXT_METHOD, parseInsertTextRequest } from './insert-text'
 export type {
     InsertTextContext,

@@ -88,6 +88,24 @@ shutting down are not asked about. On macOS and Linux "running" means a program 
 terminal, so a job put in the background with `&` is not counted; on Windows it means the shell
 has a child process.
 
+## Timers and reminders
+
+`src/reminders/` owns the list, the clock and the firing; the page calls `reminders_*` and
+listens for `reminders://changed`.
+
+- Kept in `reminders.json` in the app data folder, replaced whole. It is not one of the stores
+  the page can write. A file that cannot be understood is renamed `reminders.damaged.json`.
+  `reminders.lock` lets one running copy keep them.
+- Reminder times are local wall time plus a repeat rule, resolved with `jiff` (Unlicense or
+  MIT) in the zone the computer has now. Timers and "remind me again" count on a clock that
+  includes sleep and ignores a set wall clock.
+- What fired is written before it is announced. If it cannot be written it is still shown, and
+  may be shown again after a restart.
+- The clock is looked at every 15 seconds at least. Closing the window quits the app unless
+  "keep running" is on.
+- The model's commands (`reminders_chat_*`) see and stop only what was set in the chat.
+- A click on the notification opens the card on macOS; Windows and Linux report no clicks.
+
 ## Open from anywhere and at login
 
 Both are off until the user turns them on (Settings > General), and `reach` registers nothing
@@ -101,6 +119,12 @@ before that. The page has three commands of its own; it holds no plugin permissi
   what the system says, including "turned off in the system's settings". It starts the app with
   `--at-login`: hidden when the tray icon is shown, otherwise a window that does not ask for
   focus. The Windows uninstaller removes the value; on macOS and Linux, turn it off first.
+
+## Keep running when the window is closed
+
+Off by default; kept in `reach.json`. `reach/closing.rs` catches only the window's own close and
+hides it, and only while the tray icon is shown. The first time, a dialog says where SAYA went.
+Logging out, shutting down, Quit and updates do not go through a window close.
 
 ## Windows and Linux
 

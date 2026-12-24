@@ -40,8 +40,16 @@ ignore = "0.4"
 portable-pty = "0.9"
 tauri-plugin-global-shortcut = "2"
 dirs = "6"
+# Reminders: calendar and time-zone rules (Unlicense or MIT), and the computer's zone as it is
+# now, not as it was at start (MIT or Apache-2.0).
+jiff = "0.2"
+iana-time-zone = "0.1"
 
 # macOS only: a notification that reports its click, so the click opens the right chat.
+[target.'cfg(unix)'.dependencies]
+# The clock that counts time asleep.
+libc = "0.2"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 mac-notification-sys = "0.6"
 objc2 = "0.6"
@@ -67,5 +75,5 @@ tempfile = "3"
 tauri = { version = "2.10", features = ["test"] }
 
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_SystemInformation"] }
 winreg = "0.56"

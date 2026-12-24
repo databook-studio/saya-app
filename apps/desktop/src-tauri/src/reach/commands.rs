@@ -1,4 +1,4 @@
-//! The three commands the settings page calls. The page gets no plugin command.
+//! The four commands the settings page calls. The page gets no plugin command.
 
 use std::sync::mpsc;
 
@@ -21,6 +21,7 @@ pub struct Status {
     /// `off`, `on` or `blocked` (switched off in the system's settings); absent where an entry
     /// would not work.
     login: Option<&'static str>,
+    keep_running: bool,
 }
 
 fn status(reach: &Reach) -> Status {
@@ -35,6 +36,7 @@ fn status(reach: &Reach) -> Status {
             Login::On => "on",
             Login::TurnedOffBySystem => "blocked",
         }),
+        keep_running: reach.keep_running(),
     }
 }
 
@@ -63,5 +65,14 @@ pub async fn reach_set_shortcut(
 #[tauri::command]
 pub async fn reach_set_login(reach: State<'_, Reach>, enabled: bool) -> Result<Status, AppError> {
     login::write(enabled)?;
+    Ok(status(&reach))
+}
+
+#[tauri::command]
+pub async fn reach_set_keep_running(
+    reach: State<'_, Reach>,
+    enabled: bool,
+) -> Result<Status, AppError> {
+    reach.set_keep_running(enabled)?;
     Ok(status(&reach))
 }

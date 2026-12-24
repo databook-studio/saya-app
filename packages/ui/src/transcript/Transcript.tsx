@@ -2,6 +2,7 @@ import type { FindSignal } from './FindBar'
 import { ArrowDown, Loader2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { SessionView } from '../state/types'
+import { TranscriptChat } from '../reminders/ReminderCard'
 import { baseName, isChatFolder } from '../utils/format'
 import { Find } from './FindBar'
 import type { MessageOps } from './message-ops'
@@ -99,19 +100,21 @@ export function Transcript({
                         failed === undefined &&
                         (intro ?? <Hero folder={folder} />)}
                     {session && (
-                        <RowList
-                            session={session}
-                            dismissed={dismissed}
-                            onDismiss={dismiss}
-                            onOpenLink={onOpenLink}
-                            onShowActivity={onShowActivity}
-                            folder={folder}
-                            onShowChange={onShowChange}
-                            onEdit={onEdit}
-                            onRetry={onRetry}
-                            onRetryFailed={onRetryFailed}
-                            ops={history}
-                        />
+                        <TranscriptChat.Provider value={session}>
+                            <RowList
+                                session={session}
+                                dismissed={dismissed}
+                                onDismiss={dismiss}
+                                onOpenLink={onOpenLink}
+                                onShowActivity={onShowActivity}
+                                folder={folder}
+                                onShowChange={onShowChange}
+                                onEdit={onEdit}
+                                onRetry={onRetry}
+                                onRetryFailed={onRetryFailed}
+                                ops={history}
+                            />
+                        </TranscriptChat.Provider>
                     )}
                     <PlanCard entries={plan} running={running} />
                     {loading && <OpeningNote />}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ReminderCards, type ReminderCardsValue } from '../reminders/ReminderCard'
 import { ModelPrefsProvider } from '../composer/model-prefs'
 import { SavePicture } from '../diagram/files'
 import { TextScaleContext } from '../primitives/text-scale'
@@ -16,6 +17,7 @@ export function ShellProviders({
     saveTable,
     savePicture,
     scale,
+    reminders,
     children,
 }: {
     root: HTMLElement | null
@@ -26,6 +28,7 @@ export function ShellProviders({
     /** Saves a table from an answer; absent: the host cannot. */
     saveTable?: ChatHost['exportCsv']
     savePicture?: ChatHost['exportPicture']
+    reminders: ReminderCardsValue
     children: ReactNode
 }) {
     return (
@@ -34,7 +37,11 @@ export function ShellProviders({
                 <TextScaleContext.Provider value={scale}>
                     <SaveTable.Provider value={saveTable}>
                         <SavePicture.Provider value={savePicture}>
-                            <ModelPrefsProvider settings={settings}>{children}</ModelPrefsProvider>
+                            <ModelPrefsProvider settings={settings}>
+                                <ReminderCards.Provider value={reminders}>
+                                    {children}
+                                </ReminderCards.Provider>
+                            </ModelPrefsProvider>
                         </SavePicture.Provider>
                     </SaveTable.Provider>
                 </TextScaleContext.Provider>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { machineWords, systemOf, type System } from '../utils/platform'
+import { KeepRunningRow, type TrayChoice } from './KeepRunningRow'
 import { Group, StatusText, SwitchRow } from './kit'
 import { shortcutLabel, useRecorder } from './shortcut-recorder'
 
@@ -14,6 +15,8 @@ export interface ReachStatus {
     suggested: string
     /** `blocked`: switched off in the system's settings. Null: an entry would not work here. */
     login: 'off' | 'on' | 'blocked' | null
+    /** Whether closing the window leaves SAYA running. Absent: the host cannot. */
+    keepRunning?: boolean
 }
 
 /** The system-wide shortcut and the login entry. The host owns both. */
@@ -21,6 +24,7 @@ export interface ReachHost {
     status(): Promise<ReachStatus>
     setShortcut(shortcut: string | null): Promise<ReachStatus>
     setOpenAtLogin(enabled: boolean): Promise<ReachStatus>
+    setKeepRunning?(enabled: boolean): Promise<ReachStatus>
 }
 
 const messageOf = (error: unknown) =>
@@ -42,7 +46,7 @@ const LOGIN_PLACE: Record<System, string> = {
     linux: 'your desktop’s list of startup applications',
 }
 
-export function ReachSettings({ host }: { host: ReachHost }) {
+export function ReachSettings({ host, tray }: { host: ReachHost; tray?: TrayChoice | undefined }) {
     const [status, setStatus] = useState<ReachStatus>()
     const [recording, setRecording] = useState(false)
     const [error, setError] = useState<string>()
@@ -67,6 +71,13 @@ export function ReachSettings({ host }: { host: ReachHost }) {
         setError(undefined)
         void request.then(setStatus, failure => setError(messageOf(failure)))
     }, [])
+
+    const keepRunning = useCallback(
+        (on: boolean) => {
+            if (host.setKeepRunning) change(host.setKeepRunning(on))
+        },
+        [host, change]
+    )
 
     const choose = useCallback(
         (shortcut: string) => {
@@ -197,6 +208,9 @@ export function ReachSettings({ host }: { host: ReachHost }) {
                     )
                 }
             />
+            {tray && status.keepRunning !== undefined && (
+                <KeepRunningRow on={status.keepRunning} tray={tray} onChange={keepRunning} />
+            )}
         </Group>
     )
 }

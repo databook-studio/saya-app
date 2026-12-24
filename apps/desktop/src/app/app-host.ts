@@ -5,6 +5,7 @@ import { engineFacts } from '@/shared/host/engine'
 import { providerKeys } from '@/shared/host/provider-keys'
 import { createNotifier } from '@/shared/notify'
 import { reachHost } from '@/shared/reach'
+import { reminderHost } from '@/shared/reminders'
 import { appAbout, createTray } from '@/shared/tray'
 import { appUpdates } from '@/shared/updates'
 
@@ -22,6 +23,7 @@ export function createAppHost(restart: () => void): ChatHost {
         tray: createTray(),
         reach: reachHost,
         providerKeys,
+        reminders: reminderHost,
         chatFolders,
         ...createNotifier(),
         requestWorkspace,

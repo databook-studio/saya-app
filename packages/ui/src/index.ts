@@ -34,7 +34,8 @@ export type {
     EngineHost,
     ThemeChoice,
 } from './settings'
-export { shortTitlesWanted } from './settings'
+export { modelRemindersWanted, shortTitlesWanted } from './settings'
+export type { RemindersHost, ReminderListing, ReminderView, ReminderWish } from './reminders/types'
 export { SetupFlow, SetupGate } from './setup'
 export type { GatePhase, ProviderKeys, SetupApi, SetupFlowProps } from './setup'
 export { UsageMeter } from './popover'

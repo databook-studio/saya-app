@@ -215,7 +215,7 @@
 
             <h2 id="opening">Opening SAYA</h2>
             <p>
-                Both are off until you turn them on, under Settings, General,
+                All are off until you turn them on, under Settings, General,
                 <strong>Opening SAYA</strong>.
             </p>
             <ul>
@@ -225,8 +225,48 @@
                     SAYA suggests. It works while SAYA is running.
                 </li>
                 <li>
+                    <strong>Keep SAYA running when its window is closed</strong>: closing the window
+                    hides it instead of quitting, so running chats, terminals and reminders go on.
+                    It needs SAYA in the menu bar or notification area, and turns that on. Bring the
+                    window back from that icon, the Dock or taskbar, the shortcut or by starting
+                    SAYA again. <strong>Quit</strong> in the icon's menu still quits.
+                </li>
+                <li>
                     <strong>Open at login</strong>: starts SAYA when you log in, without a window if
                     SAYA is shown in the menu bar or notification area.
+                </li>
+            </ul>
+
+            <h2 id="reminders">Timers and reminders</h2>
+            <p>
+                <strong>Reminders</strong> in the sidebar sets a timer (5 seconds to 24 hours) or a
+                reminder for a date and time, once or repeating: every day, Monday to Friday, every
+                week or every month. A monthly one on the 31st uses the last day of a shorter month.
+                A due one shows a card in SAYA until you answer it, and a system notification with
+                its sound. It runs nothing and sends nothing to your model.
+            </p>
+            <ul>
+                <li>
+                    <strong>SAYA has to be running.</strong> Closing its window quits it, unless you
+                    turn on <strong>Keep SAYA running when its window is closed</strong> (see
+                    <a href="#opening">Opening SAYA</a>). <strong>Open at login</strong> starts it
+                    again with the computer. One that came due while SAYA was closed or the computer
+                    slept is shown as <em>Missed</em> when SAYA is next running; a repeating one
+                    shows only the latest.
+                </li>
+                <li>
+                    If notifications for SAYA are off in your system settings, or Do Not Disturb is
+                    on, only the card shows. On Windows, clicking the notification does not open
+                    SAYA.
+                </li>
+                <li>
+                    With an engine that supports it, you can also ask for one in a chat. A card in
+                    the chat shows what was set, with <strong>Undo</strong>. The model can also list
+                    and remove the reminders set in that same chat, never those you set on the page
+                    or in another chat; listing them sends their text to your provider. A forked or
+                    imported chat counts as another chat.
+                    <strong>Let the model set reminders</strong>, on the Reminders page, turns all
+                    of this off.
                 </li>
             </ul>
 
@@ -339,8 +379,9 @@
             <h3>Mac</h3>
             <dl>
                 <dt>
-                    App settings, drafts, project copies (<code>worktrees</code>) and the files of
-                    chats without a folder (<code>chats</code>)
+                    App settings, drafts, timers and reminders, project copies
+                    (<code>worktrees</code>) and the files of chats without a folder
+                    (<code>chats</code>)
                 </dt>
                 <dd><code>~/Library/Application Support/com.databookstudio.saya</code></dd>
                 <dt>Provider and agent settings</dt>
@@ -353,8 +394,9 @@
             <h3>Windows</h3>
             <dl>
                 <dt>
-                    App settings, drafts, project copies (<code>worktrees</code>) and the files of
-                    chats without a folder (<code>chats</code>)
+                    App settings, drafts, timers and reminders, project copies
+                    (<code>worktrees</code>) and the files of chats without a folder
+                    (<code>chats</code>)
                 </dt>
                 <dd><code>%APPDATA%\com.databookstudio.saya</code></dd>
                 <dt>Provider and agent settings, chats and what SAYA remembers</dt>
