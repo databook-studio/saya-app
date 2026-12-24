@@ -10,7 +10,10 @@ export async function modelField(
 ): Promise<HTMLElement> {
     // Wait for the list, or for the field where there is no list.
     for (let i = 0; i < 50; i++) {
-        const field = view.queryByLabelText('Model')
+        // While the list is loading the field may still be moved behind "not listed".
+        const field = document.body.textContent?.includes('Loading models')
+            ? null
+            : view.queryByLabelText('Model')
         if (field) return field
         const more = view.queryByRole('button', { name: 'Use a model that is not listed' })
         if (more) {

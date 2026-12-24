@@ -55,4 +55,18 @@ describe('a model in the list', () => {
         )
         expect(screen.getByRole('button', { name: 'm79' })).toHaveAttribute('aria-pressed', 'true')
     })
+
+    it('never takes the field away from someone typing in it', async () => {
+        const at = (models: Parameters<typeof ModelPicker>[0]['models']) => (
+            <ModelPicker provider={provider} model="" onModel={vi.fn()} models={models} />
+        )
+        const loading = { state: 'loading' as const, refresh: vi.fn() }
+        const view = render(at(loading))
+        const field = screen.getByLabelText('Model')
+        // Focus is enough: the list may arrive before the first letter.
+        await userEvent.click(field)
+        view.rerender(at(list(['gpt-x'])))
+        expect(screen.getByLabelText('Model')).toBe(field)
+        expect(field).toHaveFocus()
+    })
 })

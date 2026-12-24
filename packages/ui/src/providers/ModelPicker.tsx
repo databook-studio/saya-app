@@ -68,6 +68,9 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
     const chosen = rows.find(m => m.id === model)
     if (chosen && !shown.includes(chosen)) shown.push(chosen)
     const suggestions = models ? undefined : provider.models
+    const hasList = data !== undefined && data.models.length > 0
+    // Someone already in the field before the list arrived keeps the field where it is.
+    const [typedFirst, setTypedFirst] = useState(false)
     const listed = data?.models.some(m => m.id === model)
     const field = (
         <div className="saya-setup-field">
@@ -78,6 +81,9 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                 list={suggestions ? 'saya-setup-models' : undefined}
                 value={model}
                 spellCheck={false}
+                onFocus={() => {
+                    if (!hasList) setTypedFirst(true)
+                }}
                 onChange={event => onModel(event.target.value)}
             />
             {suggestions && (
@@ -140,12 +146,12 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                     {data.message && <p className="saya-help">{data.message}</p>}
                 </>
             )}
-            {data && data.models.length > 0 ? (
+            {hasList && !typedFirst ? (
                 <Disclosure label="Use a model that is not listed" open={!listed && model !== ''}>
                     {field}
                 </Disclosure>
             ) : (
-                models?.state !== 'loading' && field
+                field
             )}
         </div>
     )
