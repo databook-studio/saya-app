@@ -14,7 +14,7 @@ const MAX_FOLDERS: usize = 256;
 /// Around the answer, since start files print things of their own.
 const MARK: &str = "__SAYA_PATH__";
 
-pub fn login_shell_path() -> Option<String> {
+pub fn path() -> Option<String> {
     let shell = account_shell()?;
     ask(&shell, &[], LIMIT)
 }
@@ -23,11 +23,11 @@ pub fn login_shell_path() -> Option<String> {
 fn account_shell() -> Option<PathBuf> {
     let user = std::env::var("USER").ok().filter(|u| !u.contains('/'))?;
     let mut command = if cfg!(target_os = "macos") {
-        let mut c = Command::new("/usr/bin/dscl");
+        let mut c = crate::os::command("/usr/bin/dscl");
         c.args([".", "-read", &format!("/Users/{user}"), "UserShell"]);
         c
     } else {
-        let mut c = Command::new("/usr/bin/getent");
+        let mut c = crate::os::command("/usr/bin/getent");
         c.args(["passwd", &user]);
         c
     };
@@ -50,7 +50,7 @@ pub fn shell_of(record: &str) -> Option<PathBuf> {
 /// prints between the marks. `first` goes before the flags, for tests.
 pub fn ask(shell: &Path, first: &[&OsStr], limit: Duration) -> Option<String> {
     let script = format!("echo {MARK}; /usr/bin/printenv PATH; echo {MARK}");
-    let mut command = Command::new(shell);
+    let mut command = crate::os::command(shell);
     command.args(first).args(["-i", "-l", "-c", &script]);
     let out = bounded(&mut command, limit, |out| between(out).is_some())?;
     between(&out)
@@ -99,7 +99,7 @@ fn bounded(command: &mut Command, limit: Duration, enough: fn(&[u8]) -> bool) ->
     }
     // Start files may have left things running, which would hold the pipe open.
     let group = format!("-{}", child.id());
-    let _ = Command::new("/bin/kill")
+    let _ = crate::os::command("/bin/kill")
         .args(["-KILL", "--", &group])
         .stderr(Stdio::null())
         .status();

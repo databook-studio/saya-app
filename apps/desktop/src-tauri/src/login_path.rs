@@ -8,7 +8,7 @@ use std::ffi::{OsStr, OsString};
 use std::sync::OnceLock;
 
 #[cfg(unix)]
-mod ask;
+mod login_shell;
 
 #[cfg(all(test, unix))]
 #[path = "login_path_tests.rs"]
@@ -27,8 +27,8 @@ impl LoginPath {
 
 #[cfg(unix)]
 fn find() -> Option<OsString> {
-    let found = ask::login_shell_path()?;
-    ask::merged(&std::env::var_os("PATH")?, &found)
+    let found = login_shell::path()?;
+    login_shell::merged(&std::env::var_os("PATH")?, &found)
 }
 
 #[cfg(not(unix))]

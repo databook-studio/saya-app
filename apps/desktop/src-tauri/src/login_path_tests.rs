@@ -2,7 +2,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use super::ask::{ask, merged, shell_of};
+use super::login_shell::{ask, merged, shell_of};
 
 const QUICK: Duration = Duration::from_secs(2);
 
