@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MODES, SILENT } from '../../test/fake-engine'
@@ -234,11 +234,40 @@ describe('ChatShell: a chat without a folder', () => {
 
     it('tells the settings not to remember anything for a project', async () => {
         const setup = engine()
+        setup.engine.on('initialize', () => ({
+            protocolVersion: 1,
+            agentInfo: { name: 'saya', version: '0.5.11' },
+            authMethods: [],
+            agentCapabilities: {
+                loadSession: true,
+                sessionCapabilities: { close: {}, list: {} },
+                _meta: {
+                    saya: {
+                        sessionDetails: {
+                            maxInstructionFiles: 1,
+                            maxSkills: 1,
+                            maxDescriptionChars: 1,
+                        },
+                        memory: { add: true, forget: true, scopes: ['everywhere', 'project'] },
+                    },
+                },
+            },
+        }))
+        setup.engine.on('_saya/sessionDetails', () => ({
+            instructionFiles: [],
+            skills: [],
+            context: null,
+            memory: { enabled: true, mode: 'off', choices: true, file: '/m', items: [] },
+        }))
         await mount(setup)
         await userEvent.type(await box(), 'hello{Enter}')
-        await waitFor(() =>
-            expect(document.querySelector('.saya-root')).toHaveAttribute('data-no-folder', 'true')
-        )
+        await waitFor(() => expect(sent(setup, 'session/prompt')).toHaveLength(1))
+        fireEvent.keyDown(window, { code: 'Comma', metaKey: true })
+        await userEvent.click(await screen.findByRole('tab', { name: 'Memory' }))
+        expect(
+            await screen.findByRole('textbox', { name: 'Remember everywhere' })
+        ).toBeInTheDocument()
+        expect(screen.queryByRole('textbox', { name: 'Remember for this project' })).toBeNull()
     })
 
     it('without the host’s chat folders, asks for a folder first as before', async () => {

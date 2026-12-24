@@ -32,7 +32,7 @@ export function useChatPages(
     const folder = own ? 'this chat' : baseName(cwd)
     return useMemo<ChatPages>(() => {
         const { saya } = store.client
-        const pages: ChatPages = { sessionId: id, folder, cwd, files, details }
+        const pages: ChatPages = { sessionId: id, folder, noFolder: own, cwd, files, details }
         if (instructions)
             pages.instructions = {
                 key: saya,

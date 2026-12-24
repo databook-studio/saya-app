@@ -12,7 +12,6 @@ import { ShellProviders } from './ShellProviders'
 import { ShortcutsHelp } from './ShortcutsHelp'
 import { SplitPane } from './SplitPane'
 import { hostFor } from './plain-folder'
-import { isChatFolder } from '../utils/format'
 import { asksFor, useAttention } from './useAttention'
 import { useBackgroundAlerts } from './useBackgroundAlerts'
 import { useChatSearch } from './useChatSearch'
@@ -142,7 +141,6 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                 data-theme={prefs.theme === 'system' ? undefined : prefs.theme}
                 data-sidebar={layout.sidebarOpen ? 'open' : 'closed'}
                 data-panel={layout.panelOpen ? 'open' : 'closed'}
-                data-no-folder={isChatFolder(folder) || undefined}
                 style={
                     {
                         '--saya-sidebar-w': `${layout.sidebarWidth}px`,

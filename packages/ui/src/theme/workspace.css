@@ -200,11 +200,6 @@
     gap: var(--saya-space-sm);
 }
 
-/* A chat without a folder has no project, so there is nothing to remember for one. */
-.saya-root[data-no-folder] section[aria-label='This project'] {
-    display: none;
-}
-
 /* The logo sits above the opening words, without pushing them down the screen. */
 .saya-start-choices {
     margin-top: max(var(--saya-space-lg), calc(18vh - 6rem));

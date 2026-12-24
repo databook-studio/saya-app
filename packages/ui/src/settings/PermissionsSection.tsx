@@ -103,12 +103,15 @@ export function PermissionsSection({ pages }: Props) {
                 </EmptyState>
             )}
             {group('Allowed in this chat', mine)}
-            {group(`Always allowed in ${pages.folder}`, folder)}
+            {group(
+                pages.noFolder ? 'Saved for this chat' : `Always allowed in ${pages.folder}`,
+                folder
+            )}
             {asking && (
                 <ConfirmDialog
                     title="Remove this permission?"
                     description={
-                        asking.scope === 'session'
+                        asking.scope === 'session' || pages.noFolder
                             ? 'SAYA will ask again the next time it needs this in this chat.'
                             : 'SAYA will ask again in new chats in this folder. Chats already running keep the rules they loaded.'
                     }

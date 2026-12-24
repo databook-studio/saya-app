@@ -33,7 +33,7 @@ const SECTIONS: readonly { scope: MemoryScope; title: string; add: string; empty
 
 /** What SAYA remembers from your choices: listed by scope, added to, and forgotten after asking. */
 export function MemorySection({ pages, setup }: Props) {
-    const { details, memory, sessionId, files = {}, cwd = '' } = pages
+    const { details, memory, sessionId, files = {}, cwd = '', noFolder = false } = pages
     const [asking, setAsking] = useState<MemoryItem>()
     const [failure, setFailure] = useState<string>()
     const forget = async (item: MemoryItem) => {
@@ -49,6 +49,8 @@ export function MemorySection({ pages, setup }: Props) {
     const items = loaded?.items ?? []
     // An older engine keeps only the folder's lines and cannot add one.
     const scoped = memory.add !== undefined
+    // Without a folder there is no project: only what holds everywhere.
+    const sections = noFolder ? SECTIONS.slice(0, 1) : SECTIONS
     const file = loaded?.file
     return (
         <SettingsPage
@@ -75,13 +77,13 @@ export function MemorySection({ pages, setup }: Props) {
                 <MemoryList
                     label="Remembered preferences"
                     items={items}
-                    empty={SECTIONS[1]!.empty}
+                    empty={noFolder ? SECTIONS[0]!.empty : SECTIONS[1]!.empty}
                     onForget={setAsking}
                 />
             )}
             {loaded &&
                 scoped &&
-                SECTIONS.map(section => (
+                sections.map(section => (
                     <Group key={section.scope} title={section.title} card={false}>
                         <MemoryList
                             label={`Remembered: ${section.title.toLowerCase()}`}
@@ -120,7 +122,7 @@ export function MemorySection({ pages, setup }: Props) {
                 <ConfirmDialog
                     title="Forget this preference?"
                     description={
-                        asking.scope === 'everywhere'
+                        asking.scope === 'everywhere' || noFolder
                             ? 'SAYA stops applying it in every chat.'
                             : 'SAYA stops applying it in this folder.'
                     }

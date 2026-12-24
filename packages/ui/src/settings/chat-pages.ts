@@ -14,6 +14,8 @@ export interface ChatPages {
     sessionId: string | undefined
     /** The folder's short name, for headings. */
     folder: string
+    /** The chat has no folder of the user's: nothing here is about a project. */
+    noFolder?: boolean
     /** The chat's folder in full; empty without a chat. */
     cwd?: string
     /** How the pages open the files they name. */
