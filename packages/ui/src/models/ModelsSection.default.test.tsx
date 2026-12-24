@@ -58,7 +58,7 @@ describe('Settings > Models: the default model', () => {
         const api = phaseApi({ status: status({ endpointHost: 'gateway.example' }) })
         const { onOpenProvider } = mount(api)
         await change()
-        expect(onOpenProvider).toHaveBeenCalled()
+        expect(onOpenProvider).toHaveBeenCalledWith('openai')
         expect(api.plan).not.toHaveBeenCalled()
     })
 

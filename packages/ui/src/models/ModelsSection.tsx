@@ -33,7 +33,7 @@ type Props = {
     /** The model the Chats page sets for new chats. */
     chatModel?: string | undefined
     /** The default model cannot be changed here: its provider's page can. */
-    onOpenProvider?(): void
+    onOpenProvider?(id: string): void
 }
 
 /** A job already has a model of its own. */
@@ -115,7 +115,7 @@ export function ModelsSection({ page, prefill, chatModel, onOpenProvider }: Prop
                         status={current}
                         chatModel={chatModel}
                         onChange={() => {
-                            if (!target) return onOpenProvider?.()
+                            if (!target) return onOpenProvider?.(current.provider ?? '')
                             returnTo('default')
                             setView({ at: 'default' })
                         }}

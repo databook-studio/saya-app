@@ -18,6 +18,8 @@ import { YourProviders } from './YourProviders'
 
 type Props = {
     page: ProvidersPage
+    /** Open on this provider's page rather than the list. */
+    openOn?: string | undefined
     /** The provider page's "Add to saved models…": opens Settings > Models with the draft. */
     onSaveAsProfile?: ((draft: ProfileDraft) => void) | undefined
     /** Leaves Settings for an empty chat. */
@@ -54,9 +56,9 @@ function useOwedRestart(restart: () => void) {
 }
 
 /** The providers that are set up, each one's page, and the steps that add another. */
-export function ProvidersSection({ page, onSaveAsProfile, onStartChat }: Props) {
+export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }: Props) {
     const { api, keys, hosts, restart } = page
-    const [view, setView] = useState<View>({ at: 'list' })
+    const [view, setView] = useState<View>(openOn ? { at: 'provider', id: openOn } : { at: 'list' })
     const [round, setRound] = useState(0)
     const [tested, setTested] = useState<ReadonlyMap<string, Outcome>>(new Map())
     const status = useLoad(() => api.status(), 'status', round)

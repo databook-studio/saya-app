@@ -22,6 +22,7 @@ export function SettingsDialog(props: Props) {
     /** Only a narrow window shows the list and the page one at a time. */
     const [view, setView] = useState<'nav' | 'page'>(initialSection ? 'page' : 'nav')
     const [draft, setDraft] = useState<ProfileDraft>()
+    const [providerId, setProviderId] = useState<string>()
     const groups = sectionGroups({
         pages,
         providers: providers !== undefined,
@@ -31,6 +32,7 @@ export function SettingsDialog(props: Props) {
     const body = useRef<HTMLDivElement>(null)
     const select = (name: Section, open: boolean) => {
         setDraft(undefined)
+        setProviderId(undefined)
         setSection(name)
         if (open) setView('page')
     }
@@ -79,7 +81,11 @@ export function SettingsDialog(props: Props) {
                                     {...props}
                                     section={section}
                                     draft={draft}
-                                    onOpenProviders={() => select('Providers', true)}
+                                    openProvider={providerId}
+                                    onOpenProviders={id => {
+                                        select('Providers', true)
+                                        setProviderId(id)
+                                    }}
                                     onSaveAsProfile={next => {
                                         setDraft(next)
                                         setSection('Models')

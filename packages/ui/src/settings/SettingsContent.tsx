@@ -48,7 +48,9 @@ type Props = ContentProps & {
     /** The choice a provider page sent to Models. */
     draft: ProfileDraft | undefined
     onSaveAsProfile(draft: ProfileDraft): void
-    onOpenProviders(): void
+    onOpenProviders(id: string): void
+    /** The provider whose page Providers opens on. */
+    openProvider?: string | undefined
 }
 
 /** The page of the section in view. */
@@ -78,6 +80,7 @@ export function SettingsContent(props: Props) {
                         props.onStartChat?.()
                         onClose()
                     }}
+                    openOn={props.openProvider}
                 />
             )}
             {section === 'Models' && providers && (
