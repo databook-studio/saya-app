@@ -77,10 +77,13 @@ export function McpPage({ api, cwd, children }: Props) {
             const had = saved ? draftOf(saved).keys.map(k => k.ref) : []
             let next = draft
             for (const k of draft.keys.filter(k => k.source === 'new')) {
-                const name = keyName(draft.name, k.name.trim())
+                // Never over a key the saved server uses: that one stays until Save.
+                let name = keyName(draft.name, k.name.trim())
+                for (let n = 2; had.includes(name); n++)
+                    name = keyName(draft.name, `${k.name.trim()}.${n}`)
                 await api.keys.store(name, values.current.get(k.id) ?? '')
                 values.current.delete(k.id)
-                if (!had.includes(name)) fresh.current.add(name)
+                fresh.current.add(name)
                 const kept = { ...row(k.name, 'keep', name), id: k.id }
                 next = { ...next, keys: next.keys.map(o => (o.id === k.id ? kept : o)) }
                 setDraft(next)
@@ -157,6 +160,8 @@ export function McpPage({ api, cwd, children }: Props) {
                 onBack={() => setView({ at: 'form' })}
                 onSaved={() => {
                     fresh.current.clear()
+                    const unused = view.plan.keysNoLongerUsed
+                    if (unused?.length) setAsking({ keys: unused })
                     setNote(
                         `${draft.name} is saved. It starts in new chats; open chats keep theirs.`
                     )

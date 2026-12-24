@@ -71,7 +71,10 @@ function fake(servers: McpServerRow[] = []) {
                 created: false,
                 changes: [],
                 mcp: statement(first),
-                keysNoLongerUsed: 'remove' in first ? ['mcp.docs.t'] : [],
+                keysNoLongerUsed:
+                    'remove' in first || JSON.stringify(first).includes('mcp.docs.t.2')
+                        ? ['mcp.docs.t']
+                        : [],
             }
         }),
         apply: vi.fn(async (planId: string) => void calls.push(['apply', planId])),
@@ -124,6 +127,33 @@ describe('McpPage list', () => {
         expect(api.keys.remove).not.toHaveBeenCalled()
         await user.click(within(keys).getByRole('button', { name: 'Delete' }))
         expect(api.keys.remove).toHaveBeenCalledWith('mcp.docs.t')
+    })
+})
+
+describe('McpPage changing', () => {
+    it('keeps the old key until the change is saved', async () => {
+        const { api, user, unmount } = await open([SAVED])
+        await user.click(screen.getByRole('button', { name: 'Change' }))
+        await user.selectOptions(screen.getByLabelText('Where T comes from'), 'new')
+        await user.type(screen.getByLabelText('Value of T'), 'replacement')
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await screen.findByRole('heading', { name: 'Check docs' })
+        expect(api.keys.store).toHaveBeenCalledWith('mcp.docs.t.2', 'replacement')
+        unmount()
+        expect(api.keys.remove).toHaveBeenCalledExactlyOnceWith('mcp.docs.t.2')
+    })
+
+    it('offers to delete the replaced key once the change is saved', async () => {
+        const { api, user } = await open([SAVED])
+        await user.click(screen.getByRole('button', { name: 'Change' }))
+        await user.selectOptions(screen.getByLabelText('Where T comes from'), 'new')
+        await user.type(screen.getByLabelText('Value of T'), 'replacement')
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await user.click(await screen.findByRole('button', { name: 'Save' }))
+        const ask = await screen.findByRole('alertdialog', { name: 'Delete its stored keys too?' })
+        expect(api.keys.remove).not.toHaveBeenCalled()
+        await user.click(within(ask).getByRole('button', { name: 'Delete' }))
+        expect(api.keys.remove).toHaveBeenCalledExactlyOnceWith('mcp.docs.t')
     })
 })
 
