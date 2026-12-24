@@ -36,6 +36,8 @@ function problemOf(listing: ReminderListing): string | undefined {
 export function RemindersDialog({ host, listing, refresh, model, onClose }: Props) {
     const container = useRoot()
     const [error, setError] = useState<string>()
+    // Opened without a trigger of its own: the focus goes back to what had it.
+    const [opener] = useState(() => document.activeElement)
     const waiting = waitingFirst(listing?.reminders ?? [])
     // Countdowns move while the page is open; the app holds the time.
     const counting = waiting.some(r => r.kind === 'timer')
@@ -62,6 +64,10 @@ export function RemindersDialog({ host, listing, refresh, model, onClose }: Prop
                 <Dialog.Content
                     className="saya-dialog saya-reminders-dialog"
                     aria-describedby={undefined}
+                    onCloseAutoFocus={event => {
+                        event.preventDefault()
+                        ;(opener as HTMLElement | null)?.focus()
+                    }}
                 >
                     <Dialog.Title className="saya-sr-only">Reminders</Dialog.Title>
                     <SettingsPage

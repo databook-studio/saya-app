@@ -41,7 +41,7 @@
 }
 
 .saya-reminder-kinds label[data-checked] {
-    border-color: var(--saya-text);
+    border-color: var(--saya-text-primary);
 }
 
 .saya-reminder-form {
@@ -74,8 +74,8 @@
 
 .saya-due {
     position: fixed;
+    top: 3.5rem;
     right: var(--saya-space-md);
-    bottom: var(--saya-space-md);
     z-index: 30;
     display: flex;
     flex-direction: column;
@@ -92,7 +92,7 @@
     padding: var(--saya-space-md);
     border: 1px solid var(--saya-border);
     border-radius: var(--saya-radius-block);
-    background: var(--saya-surface);
+    background: var(--saya-bg-elevated);
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
 }
 

@@ -105,6 +105,14 @@ describe('the page', () => {
         expect(host.cancel).toHaveBeenCalledWith('r1')
     })
 
+    it('gives the focus back to the sidebar entry when it closes', async () => {
+        await shell(timer)
+        const { user } = await openPage()
+        await user.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+        await waitFor(async () => expect(document.activeElement).toBe(await entry()))
+    })
+
     it('starts a timer from a button or from a number of minutes', async () => {
         const { host } = await shell()
         const { user, page } = await openPage()

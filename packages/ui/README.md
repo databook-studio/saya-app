@@ -35,35 +35,36 @@ hosts that want to import it explicitly). The shell fills its parent: give the p
 `ChatHost` has one required member and the rest optional. Everything optional is additive: a host
 that omits it simply gets no such row or button.
 
-| Member                             | Meaning                                                                                                                    |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `openExternal(url)`                | Required. Called only after the user confirmed the https link.                                                             |
-| `pickWorkspace?()`                 | Resolves a folder or `null`. Absent: no "Open folder" item in the More menu.                                               |
-| `revealPath?(path)`                | Shows a folder in the system file manager. Absent: no such row in the popover.                                             |
-| `gitBranch?(cwd)`                  | Read-only: the folder's current branch or `null`. Absent: no branch row.                                                   |
-| `instructionFiles?(cwd)`           | Instruction files that exist in the folder (for example `AGENTS.md`). Absent: no rows.                                     |
-| `openEngineFile?(path, checkOnly)` | Opens a file the engine keeps outside the folder (`MEMORY.md`, `instructions.md`, your own skills); `checkOnly` only asks. |
-| `openInEditor?(path)`              | Opens a file with the default app. Offered only for the types in `utils/openable.json`; the host checks again.             |
-| `resolveDropped?(cwd, p)`          | Which dropped paths are inside the folder; may also return outside files' first bytes (`files`). Absent: no drops.         |
-| `searchFiles?(cwd, q, n)`          | Fuzzy search over workspace-relative paths (gitignore-aware, bounded). Absent: no search.                                  |
-| `files?`                           | `FilesHost`: `list(cwd, dir)` and `read(cwd, path)`. Absent: no Files pane.                                                |
-| `git?`                             | `GitHost`: `status(cwd)`, `diff(cwd, path, untracked)`; `trust` when a folder's Git settings run programs. Absent: edits.  |
-| `terminal?`                        | `TerminalHost`: `open`, `write`, `resize`, `close`, `onData`, `onExit`. Absent: no Terminal pane.                          |
-| `preview?`                         | `PreviewHost`: a page of a local dev server over the Preview pane (below). Absent: no Preview pane.                        |
-| `settings?`                        | `{ load(), save(all) }` for the user's settings (theme, notifications, defaults). Absent: kept in memory only.             |
-| `chatFolders?`                     | `ChatFolderHost`: folders for chats without one (make, ready, save a copy, delete). Absent: a folder is chosen first.      |
-| `reach?`                           | `ReachHost`: the system-wide shortcut and "Open at login", for Settings > General. Absent: neither row.                    |
-| `engine?`                          | `EngineHost`: `info()`, `diagnostics()`, `restart()`, for Settings > Engine. Absent: the page has no such rows.            |
-| `banner?`                          | `{ label, onAction() }`: a line at the foot of the sidebar, such as "Relaunch to update".                                  |
-| `requestWorkspace?(folder)`        | Asks the host to grant the panes a folder a chat opens in; false: panes show "not an open workspace".                      |
-| `metadata?`                        | `{ load(), save(all) }` for the app's own per-chat names, pins and archive marks. Absent: kept in memory only.             |
-| `drafts?`                          | `{ load(), save(all) }` for unsent message text by chat (text only, bounded). Absent: drafts last until the window closes. |
-| `memory?`                          | `{ load(), save(all) }` for recent folders (max 10) and the chat last in view. Absent: nothing is restored.                |
-| `printPage?`                       | Opens the system's print panel, which can save a PDF. Absent: no "Save as PDF…".                                           |
-| `exportText?`, `exportCsv?`        | Save text as Markdown, or a table as CSV, where the user picks in a native dialog. Absent: no such buttons.                |
-| `notify?(note)`                    | A native notification for a chat out of view: its name and folder, never message text.                                     |
-| `setBadge?(count)`                 | The number of chats that need the user (an approval waits, or a turn ended unseen).                                        |
-| `onNotificationOpen?(h)`           | The host calls `h(sessionId)` when the user opens a notification; returns the unsubscribe.                                 |
+| Member                             | Meaning                                                                                                                             |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `openExternal(url)`                | Required. Called only after the user confirmed the https link.                                                                      |
+| `pickWorkspace?()`                 | Resolves a folder or `null`. Absent: no "Open folder" item in the More menu.                                                        |
+| `revealPath?(path)`                | Shows a folder in the system file manager. Absent: no such row in the popover.                                                      |
+| `gitBranch?(cwd)`                  | Read-only: the folder's current branch or `null`. Absent: no branch row.                                                            |
+| `instructionFiles?(cwd)`           | Instruction files that exist in the folder (for example `AGENTS.md`). Absent: no rows.                                              |
+| `openEngineFile?(path, checkOnly)` | Opens a file the engine keeps outside the folder (`MEMORY.md`, `instructions.md`, your own skills); `checkOnly` only asks.          |
+| `openInEditor?(path)`              | Opens a file with the default app. Offered only for the types in `utils/openable.json`; the host checks again.                      |
+| `resolveDropped?(cwd, p)`          | Which dropped paths are inside the folder; may also return outside files' first bytes (`files`). Absent: no drops.                  |
+| `searchFiles?(cwd, q, n)`          | Fuzzy search over workspace-relative paths (gitignore-aware, bounded). Absent: no search.                                           |
+| `files?`                           | `FilesHost`: `list(cwd, dir)` and `read(cwd, path)`. Absent: no Files pane.                                                         |
+| `git?`                             | `GitHost`: `status(cwd)`, `diff(cwd, path, untracked)`; `trust` when a folder's Git settings run programs. Absent: edits.           |
+| `terminal?`                        | `TerminalHost`: `open`, `write`, `resize`, `close`, `onData`, `onExit`. Absent: no Terminal pane.                                   |
+| `reminders?`                       | `RemindersHost`: the app's timers and reminders (`list`, `add`, `cancel`, `done`, `snooze`, `onChange`, `onOpen`). Absent: no page. |
+| `preview?`                         | `PreviewHost`: a page of a local dev server over the Preview pane (below). Absent: no Preview pane.                                 |
+| `settings?`                        | `{ load(), save(all) }` for the user's settings (theme, notifications, defaults). Absent: kept in memory only.                      |
+| `chatFolders?`                     | `ChatFolderHost`: folders for chats without one (make, ready, save a copy, delete). Absent: a folder is chosen first.               |
+| `reach?`                           | `ReachHost`: the system-wide shortcut and "Open at login", for Settings > General. Absent: neither row.                             |
+| `engine?`                          | `EngineHost`: `info()`, `diagnostics()`, `restart()`, for Settings > Engine. Absent: the page has no such rows.                     |
+| `banner?`                          | `{ label, onAction() }`: a line at the foot of the sidebar, such as "Relaunch to update".                                           |
+| `requestWorkspace?(folder)`        | Asks the host to grant the panes a folder a chat opens in; false: panes show "not an open workspace".                               |
+| `metadata?`                        | `{ load(), save(all) }` for the app's own per-chat names, pins and archive marks. Absent: kept in memory only.                      |
+| `drafts?`                          | `{ load(), save(all) }` for unsent message text by chat (text only, bounded). Absent: drafts last until the window closes.          |
+| `memory?`                          | `{ load(), save(all) }` for recent folders (max 10) and the chat last in view. Absent: nothing is restored.                         |
+| `printPage?`                       | Opens the system's print panel, which can save a PDF. Absent: no "Save as PDF…".                                                    |
+| `exportText?`, `exportCsv?`        | Save text as Markdown, or a table as CSV, where the user picks in a native dialog. Absent: no such buttons.                         |
+| `notify?(note)`                    | A native notification for a chat out of view: its name and folder, never message text.                                              |
+| `setBadge?(count)`                 | The number of chats that need the user (an approval waits, or a turn ended unseen).                                                 |
+| `onNotificationOpen?(h)`           | The host calls `h(sessionId)` when the user opens a notification; returns the unsubscribe.                                          |
 
 The `files`, `git` and `terminal` objects must keep one identity for as long as the shell is mounted
 (define them once, not per render): the terminal tabs end when the `terminal` object changes.

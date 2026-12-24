@@ -137,18 +137,9 @@ export function Sidebar(props: Props) {
                     Skills
                 </button>
                 {props.reminders && (
-                    <button
-                        type="button"
-                        className="saya-nav-row"
-                        aria-label={
-                            props.reminders.count
-                                ? `Reminders ${props.reminders.count}`
-                                : 'Reminders'
-                        }
-                        onClick={props.reminders.onOpen}
-                    >
+                    <button type="button" className="saya-nav-row" onClick={props.reminders.onOpen}>
                         <Bell size={16} aria-hidden="true" />
-                        Reminders
+                        Reminders{' '}
                         {props.reminders.count > 0 && (
                             <span className="saya-nav-count">{props.reminders.count}</span>
                         )}
