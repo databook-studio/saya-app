@@ -143,7 +143,7 @@ describe('Settings: Chats', () => {
         await goTo('Chats')
         const mode = again.getByRole('combobox', { name: 'Permission mode' })
         expect([...within(mode).getAllByRole('option')].map(o => o.textContent)).toEqual([
-            "The engine's choice",
+            'Default',
             'Ask',
             'Accept edits',
             'Read only',

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { FAKE_KEY, v2Api } from '../../test/providers-fakes'
 import { mountDetail } from '../../test/providers-mount'
+import { modelField } from '../../test/model-field'
 
 const check = () => screen.getByRole('button', { name: 'Test' })
 
@@ -104,7 +105,7 @@ describe('Detail: use this provider', () => {
 
     it('needs a model', async () => {
         mountDetail({ id: 'groq' })
-        await userEvent.clear(screen.getByLabelText('Model'))
+        await userEvent.clear(await modelField())
         expect(screen.getByRole('button', { name: 'Use this provider' })).toBeDisabled()
         expect(check()).toBeDisabled()
     })
@@ -112,7 +113,7 @@ describe('Detail: use this provider', () => {
     it('keeps the name given to a custom endpoint in the app, beside the choice', async () => {
         const { onUse } = mountDetail({ id: 'openai_compatible' })
         await userEvent.type(screen.getByLabelText('Name'), 'Team gateway')
-        await userEvent.type(screen.getByLabelText('Model'), 'm-1')
+        await userEvent.type(await modelField(), 'm-1')
         await userEvent.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
         await userEvent.click(screen.getByRole('button', { name: 'Use this provider' }))
         await waitFor(() => expect(onUse).toHaveBeenCalled())

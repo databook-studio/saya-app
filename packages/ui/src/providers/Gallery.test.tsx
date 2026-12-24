@@ -32,7 +32,7 @@ describe('Gallery', () => {
     it('says what each needs, and marks the ones already set up', () => {
         mount()
         expect(group('Popular').getByText('In use')).toBeInTheDocument()
-        expect(group('Popular').getByText('Key in environment (ANTHROPIC_API_KEY)')).toBeVisible()
+        expect(group('Popular').getByText('Key found')).toBeVisible()
         expect(group('All providers').getByText('Connected')).toBeInTheDocument()
         expect(screen.queryByText('Not set')).toBeNull()
         expect(group('On this computer').getByText('Runs on this computer')).toBeInTheDocument()

@@ -10,6 +10,8 @@ export type SettingsPageProps = {
     back?: { to: string; onBack(): void } | undefined
     /** Above the title, under Back: a step line. */
     above?: ReactNode
+    /** The icon of a page that reports an outcome: icon, title and sentence are one block. */
+    hero?: ReactNode
     /** The fixed foot of a step. */
     footer?: ReactNode
     /** A step of a flow takes focus even where it has no Back. */
@@ -19,7 +21,7 @@ export type SettingsPageProps = {
 
 /** One page of Settings (and of first run): a fixed header, a scrolling body, a fixed foot. */
 export function SettingsPage(props: SettingsPageProps) {
-    const { title, description, back, above, footer, takesFocus = false, children } = props
+    const { title, description, back, above, hero, footer, takesFocus = false, children } = props
     const navBack = useContext(NavBack)
     const heading = useRef<HTMLHeadingElement>(null)
     const body = useRef<HTMLDivElement>(null)
@@ -48,10 +50,17 @@ export function SettingsPage(props: SettingsPageProps) {
                         )
                     )}
                     {above}
-                    <h2 ref={heading} tabIndex={-1} className="saya-page-title">
-                        {title}
-                    </h2>
-                    {description && <p className="saya-help">{description}</p>}
+                    <div className={hero ? 'saya-page-hero' : 'saya-page-titles'}>
+                        {hero}
+                        <h2 ref={heading} tabIndex={-1} className="saya-page-title">
+                            {title}
+                        </h2>
+                        {description && (
+                            <p className="saya-help" role={hero ? 'status' : undefined}>
+                                {description}
+                            </p>
+                        )}
+                    </div>
                 </div>
             </header>
             {/* The body scrolls; its controls, or the page itself, are what take focus. */}

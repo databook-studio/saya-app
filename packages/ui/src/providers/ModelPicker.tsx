@@ -1,6 +1,8 @@
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import type { ModelFacts, ProviderPreset, SetupModels } from '@saya/acp-client'
-import { factBadges, sourceLine } from './model'
+import { Disclosure } from '../settings/kit'
+import { factLine, sourceLine } from './model'
 import type { Loaded } from '../panel/useLoad'
 
 const SHOWN = 50
@@ -24,25 +26,25 @@ function Row({
     recommended: boolean
     onPick(): void
 }) {
+    const facts = factLine(m)
     return (
         <li>
             <button
                 type="button"
-                className="saya-provider-row"
+                className="saya-provider-row saya-model-row"
                 aria-pressed={selected}
                 onClick={onPick}
             >
-                <span className="saya-provider-name saya-mono">{m.id}</span>
-                {recommended && (
-                    <span className="saya-badge" data-tone="info">
-                        Recommended
-                    </span>
-                )}
-                {factBadges(m).map(fact => (
-                    <span key={fact} className="saya-badge">
-                        {fact === 'Vision' ? 'Reads images' : fact}
-                    </span>
-                ))}
+                <span className="saya-model-head">
+                    <span className="saya-provider-name saya-mono">{m.id}</span>
+                    {recommended && (
+                        <span className="saya-badge" data-tone="info">
+                            Recommended
+                        </span>
+                    )}
+                    {selected && <Check size={16} aria-hidden="true" />}
+                </span>
+                {facts && <span className="saya-help">{facts}</span>}
             </button>
         </li>
     )
@@ -61,7 +63,32 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                 (m.chat !== false || m.id === model) && (q === '' || m.id.toLowerCase().includes(q))
         )
         .sort((a, b) => Number(b.id === usual) - Number(a.id === usual))
+    // A long list is cut, never the chosen one.
+    const shown = rows.slice(0, SHOWN)
+    const chosen = rows.find(m => m.id === model)
+    if (chosen && !shown.includes(chosen)) shown.push(chosen)
     const suggestions = models ? undefined : provider.models
+    const listed = data?.models.some(m => m.id === model)
+    const field = (
+        <div className="saya-setup-field">
+            <label htmlFor="saya-setup-model">Model</label>
+            <input
+                id="saya-setup-model"
+                className="saya-input"
+                list={suggestions ? 'saya-setup-models' : undefined}
+                value={model}
+                spellCheck={false}
+                onChange={event => onModel(event.target.value)}
+            />
+            {suggestions && (
+                <datalist id="saya-setup-models">
+                    {suggestions.map(m => (
+                        <option key={m} value={m} />
+                    ))}
+                </datalist>
+            )}
+        </div>
+    )
     return (
         <div className="saya-model-picker">
             {models?.state === 'loading' && <p role="status">Loading models…</p>}
@@ -84,7 +111,7 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                         />
                     )}
                     <ul className="saya-provider-list saya-model-list" aria-label="Models">
-                        {rows.slice(0, SHOWN).map(m => (
+                        {shown.map(m => (
                             <Row
                                 key={m.id}
                                 m={m}
@@ -113,24 +140,13 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                     {data.message && <p className="saya-help">{data.message}</p>}
                 </>
             )}
-            <div className="saya-setup-field">
-                <label htmlFor="saya-setup-model">Model</label>
-                <input
-                    id="saya-setup-model"
-                    className="saya-input"
-                    list={suggestions ? 'saya-setup-models' : undefined}
-                    value={model}
-                    spellCheck={false}
-                    onChange={event => onModel(event.target.value)}
-                />
-                {suggestions && (
-                    <datalist id="saya-setup-models">
-                        {suggestions.map(m => (
-                            <option key={m} value={m} />
-                        ))}
-                    </datalist>
-                )}
-            </div>
+            {data && data.models.length > 0 ? (
+                <Disclosure label="Use a model that is not listed" open={!listed && model !== ''}>
+                    {field}
+                </Disclosure>
+            ) : (
+                models?.state !== 'loading' && field
+            )}
         </div>
     )
 }

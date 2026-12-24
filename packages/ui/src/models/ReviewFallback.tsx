@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { EscalationWhen, ProfilesInfo, SetupPlanRequest } from '@saya/acp-client'
 import { Group, Row, Select, SelectRow, SwitchRow } from '../settings/kit'
+import { DraftActions } from './DraftActions'
 import { FallbackList } from './FallbackList'
 import { layerWords } from './layer-words'
 import { draftOf, reviewRequest } from './review-model'
@@ -100,16 +101,12 @@ export function ReviewFallback({ info, onSave }: Props) {
                     </Select>
                 </Row>
             </Group>
-            <div className="saya-actions">
-                <button
-                    type="button"
-                    className="saya-btn"
-                    disabled={Object.keys(request).length === 0}
-                    onClick={() => onSave(request)}
-                >
-                    Save review and fallback
-                </button>
-            </div>
+            {Object.keys(request).length > 0 && (
+                <DraftActions
+                    onDiscard={() => setDraft(draftOf(info))}
+                    onSave={() => onSave(request)}
+                />
+            )}
         </section>
     )
 }

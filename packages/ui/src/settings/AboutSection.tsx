@@ -52,7 +52,7 @@ export function AboutSection({ engine, host, updates }: Props) {
                     )}
                     {engineText && (
                         <>
-                            <dt>Engine</dt>
+                            <dt>Program version</dt>
                             <dd>{engineText}</dd>
                         </>
                     )}

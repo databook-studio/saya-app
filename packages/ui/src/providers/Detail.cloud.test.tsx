@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { FAKE_KEY, v2Api } from '../../test/providers-fakes'
 import { mountDetail } from '../../test/providers-mount'
+import { modelField } from '../../test/model-field'
 
 const field = (label: string) => screen.getByLabelText(label)
 const advanced = () => userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
@@ -115,7 +116,7 @@ describe('Detail: a cloud route', () => {
 
     it('asks no provider for a live list', async () => {
         const { api } = mountDetail({ id: 'azure', api: v2Api() })
-        await screen.findByLabelText('Model')
+        await modelField()
         expect(vi.mocked(api.models!)).not.toHaveBeenCalled()
     })
 })

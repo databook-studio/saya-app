@@ -36,11 +36,10 @@ describe('Settings > Models: the jobs', () => {
     it('saves only what changed through the review, and "Same as default" removes the choice', async () => {
         const { api, restart } = mount()
         const t = await jobs()
-        const save = screen.getByRole('button', { name: 'Save jobs' })
-        expect(save).toBeDisabled()
+        expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
         await userEvent.selectOptions(within(t).getByLabelText('Doing the work'), 'fast')
         await userEvent.selectOptions(within(t).getByLabelText('Planning'), '')
-        await userEvent.click(save)
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }))
         await waitFor(() =>
             expect(api.plan).toHaveBeenCalledWith({ roles: { plan: null, build: 'fast' } })
         )

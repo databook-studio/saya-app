@@ -119,7 +119,7 @@ describe('Detail: key', () => {
     it('keeps the key field behind a checkbox for a provider that needs none', async () => {
         mountDetail({ id: 'ollama' })
         expect(screen.queryByLabelText('API key')).toBeNull()
-        fireEvent.click(screen.getByLabelText('This endpoint needs an API key'))
+        fireEvent.click(screen.getByLabelText('This address needs an API key'))
         expect(screen.getByLabelText('API key')).toBeInTheDocument()
     })
 })

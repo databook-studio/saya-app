@@ -75,7 +75,7 @@ export function KeyPanel({
                     />
                     {kindOf(provider) === 'cloud'
                         ? 'Sign in with an API key'
-                        : 'This endpoint needs an API key'}
+                        : 'This address needs an API key'}
                 </label>
             )}
             {k.showField && keyName && (

@@ -171,6 +171,23 @@ describe('Settings: Providers', () => {
         expect(document.body.textContent).not.toContain(FAKE_KEY)
     })
 
+    it('does not restart under the next provider being added from the success page', async () => {
+        const { dialog, restart } = await mount({ status: UNSET })
+        await open(dialog)
+        await userEvent.click(await dialog.findByRole('button', { name: 'Add a provider' }))
+        await userEvent.click(await card(dialog))
+        await userEvent.type(await dialog.findByLabelText('API key'), FAKE_KEY)
+        await userEvent.click(dialog.getByRole('button', { name: 'Continue' }))
+        await dialog.findByRole('heading', { name: 'Pick a model' })
+        await userEvent.click(dialog.getByRole('button', { name: 'Continue' }))
+        await userEvent.click(await dialog.findByRole('button', { name: 'Save' }))
+        await userEvent.click(await dialog.findByRole('button', { name: 'Add another provider' }))
+        expect(await dialog.findByRole('heading', { name: 'Add a provider' })).toBeInTheDocument()
+        expect(restart).not.toHaveBeenCalled()
+        await userEvent.click(dialog.getByRole('button', { name: 'Close settings' }))
+        await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
+    })
+
     it('restarts after a save also when Settings is closed from the success page', async () => {
         const { dialog, restart } = await mount({ status: UNSET })
         await open(dialog)

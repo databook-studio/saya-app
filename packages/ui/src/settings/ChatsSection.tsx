@@ -1,6 +1,6 @@
 import type { SessionMode } from '@saya/acp-client'
 import type { SelectOption } from '../state/modes'
-import { Group, SelectRow, SettingsPage, SwitchRow } from './kit'
+import { Group, Row, SelectRow, SettingsPage, SwitchRow } from './kit'
 import type { AppSettings } from './settings-store'
 
 export interface ChatChoices {
@@ -20,7 +20,7 @@ type Props = {
     titles?: { inUse: boolean; restart?: (() => void) | undefined } | undefined
 }
 
-const NOT_YET = 'Open a chat once and the engine will tell this page what it offers.'
+const NOT_YET = 'Open a chat once to see the choices here.'
 
 /** Starting values for new chats. The lists are the engine's; nothing here is made up. */
 export function ChatsSection({ settings, choices, onChange, titles }: Props) {
@@ -40,7 +40,7 @@ export function ChatsSection({ settings, choices, onChange, titles }: Props) {
                     disabled={modes.length === 0}
                     onChange={value => onChange({ defaultMode: value || undefined })}
                 >
-                    <option value="">The engine's choice</option>
+                    <option value="">Default</option>
                     {modes.map(mode => (
                         <option key={mode.id} value={mode.id} title={mode.description ?? undefined}>
                             {mode.name}
@@ -49,12 +49,18 @@ export function ChatsSection({ settings, choices, onChange, titles }: Props) {
                 </SelectRow>
                 <SelectRow
                     label="Model"
-                    help={!model && !none ? 'The engine has no model choice.' : undefined}
+                    help={
+                        model
+                            ? 'Default is the model set on the Models page.'
+                            : none
+                              ? undefined
+                              : 'There is no model choice here.'
+                    }
                     value={settings.defaultModel ?? ''}
                     disabled={!model}
                     onChange={value => onChange({ defaultModel: value || undefined })}
                 >
-                    <option value="">The engine's choice</option>
+                    <option value="">Default</option>
                     {model?.options
                         .filter(c => c.facts?.chat !== false || c.value === settings.defaultModel)
                         .map(choice => (
@@ -76,7 +82,7 @@ export function ChatsSection({ settings, choices, onChange, titles }: Props) {
                     disabled={!effort}
                     onChange={value => onChange({ defaultEffort: value || undefined })}
                 >
-                    <option value="">The engine's choice</option>
+                    <option value="">Default</option>
                     {effort?.options.map(choice => (
                         <option key={choice.value} value={choice.value}>
                             {choice.name}
@@ -91,27 +97,19 @@ export function ChatsSection({ settings, choices, onChange, titles }: Props) {
                         help="One small extra model request for each new chat. A name you give always wins."
                         checked={settings.shortTitles}
                         onChange={shortTitles => onChange({ shortTitles })}
-                        extra={
-                            changed && (
-                                <>
-                                    <p className="saya-help" role="status">
-                                        Applies when the engine next starts.
-                                        {titles.restart &&
-                                            ' Restarting stops a reply that is running.'}
-                                    </p>
-                                    {titles.restart && (
-                                        <button
-                                            type="button"
-                                            className="saya-btn"
-                                            onClick={titles.restart}
-                                        >
-                                            Restart the engine now
-                                        </button>
-                                    )}
-                                </>
-                            )
-                        }
                     />
+                    {changed && (
+                        <Row
+                            label="Restart to apply"
+                            help="Restarting stops a reply that is running."
+                        >
+                            {titles.restart && (
+                                <button type="button" className="saya-btn" onClick={titles.restart}>
+                                    Restart now
+                                </button>
+                            )}
+                        </Row>
+                    )}
                 </Group>
             )}
         </SettingsPage>

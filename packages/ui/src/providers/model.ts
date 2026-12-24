@@ -56,7 +56,10 @@ export function kindOf(p: ProviderPreset): ProviderKind {
 
 /** The engine names some presets by their bare id; those are spelled out. */
 export const named = (list: ProviderPreset[]): ProviderPreset[] =>
-    list.map(p => ({ ...p, name: providerName(p.name) }))
+    list.map(p => ({
+        ...p,
+        name: p.id === 'openai_compatible' ? 'OpenAI-compatible service' : providerName(p.name),
+    }))
 
 /** What the engine says on a first run, which the setup screen already says itself. */
 const NOTHING_SET = 'no AI provider is configured yet'
@@ -89,8 +92,7 @@ export function badgeOf(p: ProviderPreset, activeId: string | undefined): Badge 
         return { label: 'In use', tone: 'success' }
     if (!c) return undefined
     if (c.keyStored) return { label: 'Connected', tone: 'info' }
-    if (c.envKey)
-        return { label: `Key in environment (${p.keyEnvVar ?? 'variable'})`, tone: 'info' }
+    if (c.envKey) return { label: 'Key found', tone: 'info' }
     return { label: 'Not set', tone: 'neutral' }
 }
 
@@ -117,6 +119,18 @@ export function factBadges(m: ModelFacts): string[] {
     if (m.reasoning) out.push('Reasoning')
     if (m.price) out.push(`${dollars(m.price.input)} in · ${dollars(m.price.output)} out per Mtok`)
     return out
+}
+
+/** What a model row says under its name: only what is known, in one line. */
+export function factLine(m: ModelFacts): string {
+    const out: string[] = []
+    if (m.chat === false) out.push('cannot chat')
+    if (m.contextWindow !== undefined) out.push(`${compact(m.contextWindow)} context`)
+    if (m.images) out.push('reads images')
+    if (m.tools === false) out.push('no tools')
+    if (m.price)
+        out.push(`${dollars(m.price.input)} in / ${dollars(m.price.output)} out per million tokens`)
+    return out.join(', ')
 }
 
 /** "Fetched just now" or how long ago; the built-in list says so instead. */

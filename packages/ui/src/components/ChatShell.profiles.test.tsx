@@ -5,6 +5,7 @@ import { CATALOGUE, MODELS } from '../../test/providers-fakes'
 import { PROFILES, phaseEngine } from '../../test/phase-engine'
 import { storeFor } from '../state/hooks'
 import { ChatShell } from './ChatShell'
+import { modelField } from '../../test/model-field'
 
 async function mount(phases = true) {
     const setup = phaseEngine(phases)
@@ -65,7 +66,7 @@ describe('Settings: Models', () => {
         await userEvent.click(dialog.getByRole('tab', { name: 'Models' }))
         const roles = await dialog.findByRole('region', { name: 'Jobs' })
         await userEvent.selectOptions(within(roles).getByLabelText('Doing the work'), 'fast')
-        await userEvent.click(dialog.getByRole('button', { name: 'Save jobs' }))
+        await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
         await userEvent.click(await dialog.findByRole('button', { name: 'Save' }))
         await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
         expect(engine.received.find(f => f.method === '_saya/setup/plan')?.params).toEqual({
@@ -86,6 +87,6 @@ describe('Settings: Models', () => {
         expect(await dialog.findByLabelText('Name')).toBeInTheDocument()
         expect(dialog.getByRole('tab', { name: 'Models' })).toHaveAttribute('aria-selected', 'true')
         expect(dialog.getByLabelText('Provider')).toHaveValue('openai')
-        expect(dialog.getByLabelText('Model')).toHaveValue('gpt-y')
+        expect(await modelField(dialog)).toHaveValue('gpt-y')
     })
 })

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { SetupFlow, type SetupFlowProps } from './SetupFlow'
 import type { SetupApi } from './types'
+import { modelField } from '../../test/model-field'
 
 const FAKE_KEY = 'fake-test-key-0000-not-real'
 
@@ -56,7 +57,7 @@ async function toReview(typeKey = true, user = userEvent.setup()) {
     await user.click(row('Alpha AI'))
     if (typeKey) await user.type(await screen.findByLabelText('API key'), FAKE_KEY)
     await next(user)
-    await screen.findByLabelText('Model')
+    await modelField()
     await next(user)
     await screen.findByRole('button', { name: 'Show the exact change' })
     return user
@@ -70,7 +71,7 @@ describe('SetupFlow: gallery and provider page', () => {
         await userEvent.click(row('Alpha AI'))
         await userEvent.type(screen.getByLabelText('API key'), FAKE_KEY)
         await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-        expect(await screen.findByLabelText('Model')).toHaveValue('a-1')
+        expect(await modelField()).toHaveValue('a-1')
     })
 
     it('goes back to the list from the connect step', async () => {
@@ -165,7 +166,7 @@ describe('SetupFlow: key and review', () => {
         mount()
         const user = await toReview()
         await user.click(screen.getByRole('button', { name: 'Back' }))
-        expect(screen.getByLabelText('Model')).toBeInTheDocument()
+        expect(await modelField()).toBeInTheDocument()
     })
 })
 

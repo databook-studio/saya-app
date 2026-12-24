@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fakeKeys, v1Api, v2Api } from '../../test/providers-fakes'
 import type { SetupApi } from '../setup/types'
 import { ProvidersFlow } from './ProvidersFlow'
+import { modelField } from '../../test/model-field'
 
 function mount(api: SetupApi, hosts = false) {
     const keys = fakeKeys()
@@ -100,7 +101,7 @@ describe('ProvidersFlow (v2 engine)', () => {
         mount(v2Api())
         await userEvent.click(await row('OpenAI'))
         await press('Continue')
-        expect(await screen.findByLabelText('Model')).toHaveValue('gpt-x')
+        expect(await modelField()).toHaveValue('gpt-x')
     })
 
     it('opens Ollama with a detected runtime filled in', async () => {
@@ -110,18 +111,18 @@ describe('ProvidersFlow (v2 engine)', () => {
         )
         expect(screen.getByLabelText('Base URL')).toHaveValue('http://localhost:11434')
         await press('Continue')
-        expect(await screen.findByLabelText('Model')).toHaveValue('llama3')
+        expect(await modelField()).toHaveValue('llama3')
     })
 
     it('opens any other runtime as a compatible endpoint with its address', async () => {
         mount(v2Api(), true)
         await userEvent.click(await screen.findByRole('button', { name: /LM Studio/ }))
         expect(
-            screen.getByRole('heading', { name: 'Connect OpenAI-compatible endpoint' })
+            screen.getByRole('heading', { name: 'Connect OpenAI-compatible service' })
         ).toBeInTheDocument()
         expect(screen.getByLabelText('Base URL')).toHaveValue('http://localhost:1234')
         await press('Continue')
-        expect(await screen.findByLabelText('Model')).toHaveValue('m1')
+        expect(await modelField()).toHaveValue('m1')
     })
 
     it('sets up a cloud route: its questions, the review of the whole answer, then the save', async () => {
@@ -153,11 +154,11 @@ describe('ProvidersFlow (v2 engine)', () => {
             'entra'
         )
         await press('Continue')
-        await userEvent.clear(await screen.findByLabelText('Model'))
-        await userEvent.type(screen.getByLabelText('Model'), 'dep-2')
+        await userEvent.clear(await modelField())
+        await userEvent.type(await modelField(), 'dep-2')
         await press('Continue')
         await userEvent.click(await screen.findByRole('button', { name: 'Back' }))
-        expect(screen.getByLabelText('Model')).toHaveValue('dep-2')
+        expect(await modelField()).toHaveValue('dep-2')
         await press('Back')
         expect(screen.getByLabelText('Endpoint')).toHaveValue('https://r.openai.azure.com')
     })

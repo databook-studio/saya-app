@@ -69,7 +69,7 @@ function mount(a: SetupApi = api(), startAt?: 'test') {
 const NAMES: Record<string, string> = {
     ollama: 'Ollama',
     openai: 'OpenAI',
-    openai_compatible: 'OpenAI-compatible endpoint',
+    openai_compatible: 'OpenAI-compatible service',
 }
 
 type User = ReturnType<typeof userEvent.setup>
@@ -161,7 +161,7 @@ describe('key and endpoint rules per provider', () => {
             await screen.findByText(NAMES.openai_compatible!, { selector: '.saya-provider-name' })
         )
         await user.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
-        await user.click(screen.getByLabelText('This endpoint needs an API key'))
+        await user.click(screen.getByLabelText('This address needs an API key'))
         await user.type(key(), FAKE_KEY)
         await finish(user)
         await reviewed()

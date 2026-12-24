@@ -5,6 +5,7 @@ import { RpcError } from '@saya/acp-client'
 import { phaseApi } from '../../test/models-fakes'
 import type { SetupApi } from '../setup/types'
 import { ModelsSection, type ModelsPrefill } from './ModelsSection'
+import { modelField } from '../../test/model-field'
 
 function mount(api: SetupApi = phaseApi(), prefill?: ModelsPrefill) {
     const restart = vi.fn()
@@ -52,7 +53,7 @@ describe('Settings > Models: the profiles', () => {
             'Anthropic',
             'Ollama',
             'Groq',
-            'OpenAI-compatible endpoint',
+            'OpenAI-compatible service',
         ])
         await userEvent.selectOptions(provider, 'openai')
         await userEvent.click(await screen.findByRole('button', { name: /gpt-y/ }))
@@ -156,7 +157,7 @@ describe('Settings > Models: the profiles', () => {
         mount(phaseApi(), { provider: 'openai', model: 'gpt-y' })
         expect(await screen.findByLabelText('Name')).toBeInTheDocument()
         expect(screen.getByLabelText('Provider')).toHaveValue('openai')
-        expect(screen.getByLabelText('Model')).toHaveValue('gpt-y')
+        expect(await modelField()).toHaveValue('gpt-y')
     })
 
     it('says so when the profile list cannot be read', async () => {

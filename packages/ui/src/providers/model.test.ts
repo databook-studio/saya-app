@@ -9,11 +9,9 @@ describe('badgeOf', () => {
     it('says Active before anything else', () => {
         expect(badgeOf(find('openai'), undefined)?.label).toBe('In use')
     })
-    it('says Connected for a stored key, and names the variable for an environment key', () => {
+    it('says Connected for a stored key, and "Key found" for an environment key', () => {
         expect(badgeOf(find('groq'), 'openai')?.label).toBe('Connected')
-        expect(badgeOf(find('anthropic'), 'openai')?.label).toBe(
-            'Key in environment (ANTHROPIC_API_KEY)'
-        )
+        expect(badgeOf(find('anthropic'), 'openai')?.label).toBe('Key found')
         expect(badgeOf(find('mistral'), 'openai')?.label).toBe('Not set')
     })
     it('badges only the active provider when the engine sends no connection facts', () => {

@@ -95,6 +95,8 @@ export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }:
                 used={view.used}
                 onBack={toList}
                 onStartChat={onStartChat}
+                // The restart stays owed: it would close this window under the next steps.
+                onAdd={() => setView({ at: 'add' })}
             />
         )
     const provider = view.at === 'provider' ? list.find(p => p.id === view.id) : undefined

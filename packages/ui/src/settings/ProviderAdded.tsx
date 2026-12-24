@@ -8,17 +8,28 @@ type Props = {
     used: boolean
     onBack(): void
     onStartChat(): void
+    onAdd(): void
 }
 
 /** The last word of adding a provider. */
-export function ProviderAdded({ choice, used, onBack, onStartChat }: Props) {
+export function ProviderAdded({ choice, used, onBack, onStartChat, onAdd }: Props) {
     const name = choice.label ?? choice.provider.name
+    const title = `${name} is ready`
     return (
         <SettingsPage
-            title={`${name} is ready`}
+            title={title}
+            hero={<CircleCheck size={32} aria-hidden="true" />}
+            description={
+                used
+                    ? `New chats use ${choice.model}.`
+                    : 'Its key is kept. New chats keep using the model they used before.'
+            }
             back={{ to: 'Providers', onBack }}
             footer={
                 <div className="saya-actions">
+                    <button type="button" className="saya-btn" onClick={onAdd}>
+                        Add another provider
+                    </button>
                     <button
                         type="button"
                         className="saya-btn"
@@ -30,14 +41,7 @@ export function ProviderAdded({ choice, used, onBack, onStartChat }: Props) {
                 </div>
             }
         >
-            <div className="saya-done" role="status">
-                <CircleCheck size={28} aria-hidden="true" />
-                <p className="saya-help">
-                    {used
-                        ? `New chats use ${choice.model}.`
-                        : 'Its key is kept. New chats keep using the model they used before.'}
-                </p>
-            </div>
+            {null}
         </SettingsPage>
     )
 }

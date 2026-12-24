@@ -80,12 +80,12 @@ describe('Settings > Models: review, fallback and the stronger model', () => {
     it('saves only what changed through the same review, apply and restart', async () => {
         const { api, restart } = mount()
         const s = within(await section())
-        const save = s.getByRole('button', { name: 'Save review and fallback' })
-        expect(save).toBeDisabled()
+        // Nothing to save until something changes.
+        expect(s.queryByRole('button', { name: 'Save' })).toBeNull()
         await userEvent.selectOptions(s.getByLabelText('Stronger model'), 'planner')
         await userEvent.selectOptions(s.getByLabelText('When stuck'), 'auto')
         await userEvent.click(s.getByRole('switch', { name: 'Review after changes' }))
-        await userEvent.click(save)
+        await userEvent.click(s.getByRole('button', { name: 'Save' }))
         await waitFor(() =>
             expect(api.plan).toHaveBeenCalledWith({
                 roles: { escalate: 'planner' },
