@@ -53,6 +53,8 @@ type Props = {
     placeholder?: string
     /** Focuses the text (caret at the end) whenever this number changes. */
     focusSignal?: number
+    /** The start screen: take the cursor as soon as the box can, unless something else has it. */
+    startHere?: boolean
     /** A problem with the attachments, shown under the text. */
     error?: string
 }
@@ -83,6 +85,7 @@ export function Composer({
     hasAttachments = false,
     placeholder = 'Ask Saya…',
     focusSignal,
+    startHere,
     error,
 }: Props) {
     const area = useRef<HTMLTextAreaElement>(null)
@@ -126,6 +129,11 @@ export function Composer({
         el.focus()
         el.setSelectionRange(el.value.length, el.value.length)
     }, [focusSignal])
+
+    useEffect(() => {
+        const held = document.activeElement
+        if (startHere && !disabledReason && (!held || held === document.body)) area.current?.focus()
+    }, [startHere, disabledReason])
 
     const edit = (next: string, at: number) => {
         setActive(0)

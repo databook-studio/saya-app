@@ -140,8 +140,21 @@ describe.skipIf(!bin)('live engine: first run in the app (needs SAYA_BIN)', () =
             SAYA_CONFIG_HOME: config,
             ...extra,
         })
+        const chats = join(root, 'chats')
+        const own = join(chats, '2026-01-02-0a1b2c3d')
         const host = (native.host = {
             openExternal: vi.fn(),
+            chatFolders: {
+                root: async () => chats,
+                create: async () => {
+                    mkdirSync(own, { recursive: true })
+                    return own
+                },
+                // True would mean the chat's files are gone.
+                open: async () => false,
+                save: async () => null,
+                remove: async () => 'deleted' as const,
+            },
             pickWorkspace: vi.fn(async () => workspace),
             // Never reached: these providers need no typed key.
             providerKeys: { store: vi.fn(), remove: vi.fn() },
@@ -165,10 +178,14 @@ describe.skipIf(!bin)('live engine: first run in the app (needs SAYA_BIN)', () =
         await user.click(await screen.findByRole('button', { name: 'Start a chat' }, WAIT))
         expect(port.starts).toBe(2)
 
-        await user.click(await screen.findByRole('button', { name: 'Choose folder' }, WAIT))
-        const box = await screen.findByRole('combobox', { name: 'Message' }, WAIT)
-        await waitFor(() => expect(box).toBeEnabled(), WAIT)
-        await user.type(box, 'Hello{Enter}')
+        // The start screen, with the cursor already in the message box: nothing to click first.
+        expect(
+            await screen.findByRole('heading', { name: 'What should we work on?' }, WAIT)
+        ).toBeInTheDocument()
+        expect(document.querySelector('.saya-start-choices .saya-logo')).not.toBeNull()
+        const box = screen.getByRole('combobox', { name: 'Message' })
+        await waitFor(() => expect(box).toHaveFocus(), WAIT)
+        await user.keyboard('Hello{Enter}')
         expect(await screen.findByText(REPLY, {}, WAIT)).toBeInTheDocument()
         expect(asked).toContain('POST /v1/chat/completions')
         expect(host.providerKeys.store).not.toHaveBeenCalled()
@@ -177,7 +194,7 @@ describe.skipIf(!bin)('live engine: first run in the app (needs SAYA_BIN)', () =
     it('adds a provider from Settings, restarts on "Start a chat" and answers', async () => {
         const { user } = open()
         await user.click(await screen.findByRole('button', { name: 'Skip for now' }, WAIT))
-        await user.click(await screen.findByRole('button', { name: 'Choose folder' }, WAIT))
+        await screen.findByRole('heading', { name: 'What should we work on?' }, WAIT)
         await user.click(screen.getByRole('button', { name: 'Saya menu' }))
         await user.click(await screen.findByRole('menuitem', { name: /Settings/ }))
         const dialog = within(await screen.findByRole('dialog', { name: 'Settings' }, WAIT))
@@ -193,8 +210,6 @@ describe.skipIf(!bin)('live engine: first run in the app (needs SAYA_BIN)', () =
         expect(port.starts).toBe(1)
         await user.click(start)
         await waitFor(() => expect(port.starts).toBe(2), WAIT)
-        // This host saves nothing, so the restarted app asks for the folder again.
-        await user.click(await screen.findByRole('button', { name: 'Choose folder' }, WAIT))
         const box = await screen.findByRole('combobox', { name: 'Message' }, WAIT)
         await waitFor(() => expect(box).toBeEnabled(), WAIT)
         await user.type(box, 'Hello{Enter}')

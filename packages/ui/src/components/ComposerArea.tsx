@@ -127,6 +127,7 @@ export function ComposerArea({
                 onSend={flow.send}
                 onStop={() => void store.cancel()}
                 focusSignal={fill?.seq}
+                startHere={!state.activeId && Boolean(state.chatsRoot)}
                 turn={session?.turn.status ?? 'idle'}
                 commands={session?.commands ?? folderCommands ?? []}
                 history={history}

@@ -28,6 +28,14 @@ describe('ChatShell: a chat without a folder', () => {
         expect(chats.create).not.toHaveBeenCalled()
     })
 
+    it('has the cursor in the message box on the start screen, ready to type', async () => {
+        await mount(engine())
+        const field = await box()
+        await waitFor(() => expect(field).toHaveFocus())
+        await userEvent.keyboard('hello')
+        expect(field).toHaveValue('hello')
+    })
+
     it('keeps the folders used before one click away', async () => {
         const { store } = await mount(engine(), {
             settings: memory({ restoreLastChat: false }),
