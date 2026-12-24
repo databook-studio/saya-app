@@ -1,0 +1,19 @@
+{
+    "version": "0.1.0",
+    "notes": "https://saya.databookstudio.com/releases/v0.1.0-beta/",
+    "pub_date": "2026-12-24T12:57:29.790Z",
+    "platforms": {
+        "darwin-aarch64": {
+            "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSem9nb0NQUWU0ZGJjc3VEUmJCY002c2ZMUXV6eEpPeThLWmRxcXh2Q0hRc3lPS3RGeUZONlY1KzZxWGZtamx3dkFCRnFaYWZQRFc4RlR5SXp4QllZcEJ2WEQrUkVMU3dJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTE3MDI5CWZpbGU6U0FZQV8wLjEuMF91bml2ZXJzYWwuYXBwLnRhci5negl2ZXJzaW9uOjAuMS4wCmovS2FaU2NvUVVzMUhXalptUnFQZ2ExR3FCU29Tb0cyTVpqVDdPbXVNWW5Lb1l4Vm5jRHhDcHU3dnYxWnhNK1ZSYUtsSDZpQlI5UnRwUkVHT2R5dkRnPT0K",
+            "url": "https://github.com/databook-studio/saya-app/releases/download/v0.1.0-beta/SAYA_0.1.0_universal.app.tar.gz"
+        },
+        "darwin-x86_64": {
+            "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSem9nb0NQUWU0ZGJjc3VEUmJCY002c2ZMUXV6eEpPeThLWmRxcXh2Q0hRc3lPS3RGeUZONlY1KzZxWGZtamx3dkFCRnFaYWZQRFc4RlR5SXp4QllZcEJ2WEQrUkVMU3dJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTE3MDI5CWZpbGU6U0FZQV8wLjEuMF91bml2ZXJzYWwuYXBwLnRhci5negl2ZXJzaW9uOjAuMS4wCmovS2FaU2NvUVVzMUhXalptUnFQZ2ExR3FCU29Tb0cyTVpqVDdPbXVNWW5Lb1l4Vm5jRHhDcHU3dnYxWnhNK1ZSYUtsSDZpQlI5UnRwUkVHT2R5dkRnPT0K",
+            "url": "https://github.com/databook-studio/saya-app/releases/download/v0.1.0-beta/SAYA_0.1.0_universal.app.tar.gz"
+        },
+        "windows-x86_64": {
+            "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSem9nb0NQUWU0ZFpUV3ZVMU1sN3RVc25EWGdvdVR6b2kxZllyNmg2Q3B3WUNzRlNXSTlVWG5GNnBJWUZzUXBwVG5WTUpVbWdGMHBXVXBBVFVNQTRJeDlvRDY4eThEb0E4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTE2ODkxCWZpbGU6U0FZQV8wLjEuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjAKSmFadFFHRVJ4Mk9RQkh5cnZtNHJvVkdlbXQydzVXaHRiN1BkamtRNG0rOUd2Ry8ra29mSmpCbFVlemFsbWlzanl4V2w5MWpsTkEybzI5VVNhbjdBQ1E9PQo=",
+            "url": "https://github.com/databook-studio/saya-app/releases/download/v0.1.0-beta/SAYA_0.1.0_x64-setup.exe"
+        }
+    }
+}
