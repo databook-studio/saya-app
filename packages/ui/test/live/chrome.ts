@@ -1,9 +1,9 @@
-import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
+import { removeProfile, startChrome } from './chrome-process'
 
 /** `CHROME_BIN`, or the usual place on a Mac: a real browser to decode and encode images with. */
 export const chromeBin = [
@@ -41,9 +41,7 @@ export async function openPage(): Promise<Page> {
     // Never the system keychain: with a throwaway home, Chrome would stop to ask for one.
     const keys = ['--use-mock-keychain', '--password-store=basic']
     const flags = ['--headless=new', '--remote-debugging-port=0', '--no-first-run', ...keys]
-    const chrome = spawn(chromeBin!, [...flags, `--user-data-dir=${profile}`, 'about:blank'], {
-        stdio: 'ignore',
-    })
+    const chrome = startChrome(chromeBin!, [...flags, `--user-data-dir=${profile}`, 'about:blank'])
     const portFile = join(profile, 'DevToolsActivePort')
     for (let i = 0; i < 100 && !existsSync(portFile); i++) await pause(100)
     const debug = readFileSync(portFile, 'utf8').split('\n')[0]
@@ -78,12 +76,10 @@ export async function openPage(): Promise<Page> {
             return result.result.value as T
         },
         async close() {
+            await chrome.end(() => void call('Browser.close', {}))
             socket.close()
-            const gone = new Promise(done => chrome.once('exit', done))
-            chrome.kill()
-            await gone
             await server.close()
-            rmSync(profile, { recursive: true, force: true, maxRetries: 5 })
+            removeProfile(profile)
         },
     }
 }
