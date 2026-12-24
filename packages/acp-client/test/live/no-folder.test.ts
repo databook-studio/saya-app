@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+    existsSync,
+    mkdirSync,
+    readFileSync,
+    readdirSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { noGit } from '../support/engine-env'
@@ -64,6 +72,12 @@ describe.skipIf(!bin)('live engine, a chat without a folder (needs SAYA_BIN)', (
             .filter(m => m.role === 'tool')
             .map(m => JSON.stringify(m.content))
             .join('\n')
+    /** What the last command the model ran answered. */
+    const shell = () =>
+        JSON.parse(JSON.parse(results().split('\n').at(-1)!) as string) as {
+            exit_code: number
+            stdout: string
+        }
 
     it('works in the chat’s own folder with the placeholder, and never in the repository above', async () => {
         const cwd = folder('2026-01-01-a', true)
@@ -77,7 +91,12 @@ describe.skipIf(!bin)('live engine, a chat without a folder (needs SAYA_BIN)', (
         await engine.client.prompt(sessionId, 'write me a note and look for a repository')
         expect(readFileSync(join(cwd, 'note.txt'), 'utf8')).toBe('kept here\n')
         expect(asked.length).toBeGreaterThanOrEqual(2)
-        if (!noGit) expect(results()).toContain('not a git repository')
+        if (!noGit) {
+            // Git stops at the placeholder, in words that differ between its versions: what
+            // counts is that it fails and names no working tree.
+            expect(shell().exit_code).toBeGreaterThan(0)
+            expect(shell().stdout).toBe('')
+        }
         // Nothing else is left in the folder that would count as the person's files.
         expect(
             readdirSync(cwd)
@@ -97,7 +116,11 @@ describe.skipIf(!bin)('live engine, a chat without a folder (needs SAYA_BIN)', (
                 { text: 'Done.' }
             )
             await engine.client.prompt(sessionId, 'look for a repository')
-            expect(results()).toContain(join(engine.root, 'home'))
+            // Git writes the folder its own way (forward slashes on Windows): compare the folders.
+            expect(shell().exit_code).toBe(0)
+            expect(realpathSync.native(shell().stdout.trim())).toBe(
+                realpathSync.native(join(engine.root, 'home'))
+            )
         },
         30_000
     )
