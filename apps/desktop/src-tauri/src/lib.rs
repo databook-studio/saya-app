@@ -10,6 +10,7 @@ mod dialog;
 mod engine;
 mod error;
 mod leaving;
+mod login_path;
 mod main_window;
 mod notify;
 mod os;
@@ -66,6 +67,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(Arc::new(engine::EngineState::default()))
         .manage(engine::consent::Gate::default())
+        .manage(Arc::new(login_path::LoginPath::default()))
         .manage(Arc::new(workspace::WorkspaceState::default()))
         .manage(Arc::new(preview::PreviewState::default()))
         .manage(Arc::new(power::KeepAwake::default()))
@@ -75,6 +77,11 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             reach::at_setup(app, start);
+            // Asked early and off the main thread; the engine's start waits for it, no window does.
+            let login = Arc::clone(&app.state::<Arc<login_path::LoginPath>>());
+            std::thread::spawn(move || {
+                login.get();
+            });
             // Saved workspace roots live in a Rust-owned file; the webview cannot touch it.
             if let Ok(dir) = app.path().app_data_dir() {
                 // Before anything reads this folder.

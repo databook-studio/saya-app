@@ -9,6 +9,7 @@ use super::consent::{Gate, Question, Verdict};
 use super::lifecycle::{Diagnostics, Emitter, EngineState, ExitInfo, RelayCtx};
 use super::spawn::{ENGINE_ARGS, sidecar_path, spawn_engine};
 use crate::error::AppError;
+use crate::login_path::LoginPath;
 
 pub const EVENT_LINE: &str = "engine://line";
 pub const EVENT_EXIT: &str = "engine://exit";
@@ -55,9 +56,10 @@ pub async fn engine_start<R: Runtime>(
 ) -> Result<u64, AppError> {
     // A stopping engine still holds its session locks.
     wait_stopped(state.inner()).await?;
+    let path = engine_path(&app).await;
     let mut receiver = None;
     let generation = state.start(|| {
-        let (rx, child) = spawn_engine(&app)?;
+        let (rx, child) = spawn_engine(&app, path)?;
         receiver = Some(rx);
         Ok(child)
     })?;
@@ -75,6 +77,14 @@ pub async fn engine_start<R: Runtime>(
         }
     });
     Ok(generation)
+}
+
+/// The longer `PATH` for the engine, waiting off the async threads while it is being asked for.
+async fn engine_path<R: Runtime>(app: &AppHandle<R>) -> Option<std::ffi::OsString> {
+    let login = Arc::clone(app.try_state::<Arc<LoginPath>>()?.inner());
+    tauri::async_runtime::spawn_blocking(move || login.get().map(ToOwned::to_owned))
+        .await
+        .ok()?
 }
 
 /// Writes one JSON-RPC line to the engine. What would start a program or send data somewhere

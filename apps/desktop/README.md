@@ -19,7 +19,10 @@ npm run tauri -w apps/desktop -- dev                 # dev server + app window
 npm run tauri -w apps/desktop -- build --debug --bundles app   # unsigned debug bundle
 ```
 
-The engine reads the user's own saya config and keys through the inherited environment.
+The engine reads the user's own saya config and keys through the inherited environment. On macOS
+and Linux the app also asks the account's login shell for its `PATH` once per start
+(`login_path`), and gives the engine child, only it, the folders that are new: an app opened from
+the Finder or a desktop menu otherwise finds few tools.
 The app never reads, stores or asks for API keys; setup and missing-key messages come from
 the engine and are shown as text.
 
