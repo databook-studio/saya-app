@@ -52,7 +52,7 @@ async function mount(host: Partial<ChatHost> = {}) {
 }
 
 const startChat = async () => {
-    await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), '/help{Enter}')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '/help{Enter}')
 }
 
 describe('ChatShell: effort and plan mode', () => {

@@ -34,7 +34,7 @@ function Harness(props: {
     )
 }
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 
 describe('Composer: sending', () => {
     it('Enter sends', async () => {
@@ -133,7 +133,7 @@ describe('Composer: slash commands', () => {
         await userEvent.type(box(), '/mo')
         const options = screen.getAllByRole('option')
         expect(options.map(o => o.textContent)).toEqual(['/modelSwitch model', '/modeSwitch mode'])
-        expect(box()).toHaveAttribute('aria-expanded', 'true')
+        expect(box()).toHaveAttribute('aria-controls')
     })
 
     it('suggests nothing when the engine listed no such command, or for ordinary text', async () => {

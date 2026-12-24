@@ -17,13 +17,13 @@ async function mount(setup: Setup = scriptedSetup()) {
     render(
         <ChatShell client={setup.client} workspace="/work/notes" host={{ openExternal: vi.fn() }} />
     )
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
     return { ...setup, sent }
 }
 
 const split = () => fireEvent.keyDown(window, { code: 'Backslash', metaKey: true })
 const second = () => screen.queryByRole('region', { name: 'Second chat' })
-const boxes = () => screen.getAllByRole('combobox', { name: 'Message' })
+const boxes = () => screen.getAllByRole('textbox', { name: 'Message' })
 
 /** Opens the split and puts a recorded chat in it. */
 async function openSplit(title = 'Summarise the meeting notes') {
@@ -32,7 +32,7 @@ async function openSplit(title = 'Summarise the meeting notes') {
     const picker = within(pane).getByRole('combobox', { name: 'Second chat' })
     await userEvent.selectOptions(picker, within(picker).getByRole('option', { name: title }))
     await waitFor(() =>
-        expect(within(pane).getByRole('combobox', { name: 'Message' })).toBeEnabled()
+        expect(within(pane).getByRole('textbox', { name: 'Message' })).toBeEnabled()
     )
     return pane
 }
@@ -83,7 +83,7 @@ describe('ChatShell: split view', () => {
         await userEvent.type(first!, 'draft for the first chat')
         expect(other).toHaveValue('')
         await userEvent.type(
-            within(pane).getByRole('combobox', { name: 'Message' }),
+            within(pane).getByRole('textbox', { name: 'Message' }),
             'hello second{Enter}'
         )
         await waitFor(() => expect(setup.sent.some(l => l.includes('session/prompt'))).toBe(true))
@@ -102,7 +102,7 @@ describe('ChatShell: split view', () => {
         const setup = await mount(scriptedSetup(60))
         const pane = await openSplit()
         await userEvent.type(
-            within(pane).getByRole('combobox', { name: 'Message' }),
+            within(pane).getByRole('textbox', { name: 'Message' }),
             'long task{Enter}'
         )
         await userEvent.click(await within(pane).findByRole('button', { name: 'Stop' }))

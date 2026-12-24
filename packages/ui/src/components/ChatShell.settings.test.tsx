@@ -95,7 +95,7 @@ describe('Settings: General', () => {
             scriptedSetup(60)
         )
         await userEvent.type(
-            screen.getByRole('combobox', { name: 'Message' }),
+            screen.getByRole('textbox', { name: 'Message' }),
             'update the summary{Enter}'
         )
         await userEvent.click(screen.getByRole('button', { name: 'New chat' }))
@@ -137,7 +137,7 @@ describe('Settings: Chats', () => {
         await goTo('Chats')
         expect(dialog.getByRole('combobox', { name: 'Permission mode' })).toBeDisabled()
         await userEvent.keyboard('{Escape}')
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), '/help{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '/help{Enter}')
         await waitFor(() => expect(storeFor(setup.client).active()).toBeDefined())
         const again = await openSettings()
         await goTo('Chats')
@@ -158,7 +158,7 @@ describe('Settings: Chats', () => {
         await userEvent.keyboard('{Escape}')
         await userEvent.click(screen.getByRole('button', { name: 'New chat' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: 'notes' }))
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), '/help{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '/help{Enter}')
         await waitFor(() => {
             const view = storeFor(setup.client).active()
             expect(view?.modes?.currentModeId).toBe('read-only')
@@ -181,7 +181,7 @@ describe('Settings: Chats', () => {
             configOptions: [],
         }))
         await mount({ settings: memory({ defaultMode: 'bypass' }) }, setup)
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'hello{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hello{Enter}')
         await waitFor(() => expect(storeFor(setup.client).active()).toBeDefined())
         const dialog = await openSettings()
         await goTo('Chats')

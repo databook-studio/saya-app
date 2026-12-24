@@ -17,7 +17,7 @@ async function mount(saved?: object) {
             }}
         />
     )
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
     return { ...view, saved: () => kept as { textSize?: number } | undefined }
 }
 const press = (code: string, extra: KeyboardEventInit = {}) =>

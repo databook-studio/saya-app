@@ -44,7 +44,12 @@ export function ProfileFooter({ engine, about, banner, onAbout, onSettings }: Pr
             <Menu
                 side="top"
                 trigger={
-                    <button type="button" className="saya-profile" aria-label="Saya menu">
+                    <button
+                        type="button"
+                        className="saya-profile"
+                        // The name holds the words on the button, so it can be asked for by them.
+                        aria-label={version ? `${name} · ${version} menu` : `${name} menu`}
+                    >
                         <span className="saya-avatar" aria-hidden="true">
                             {name.slice(0, 1).toUpperCase()}
                         </span>

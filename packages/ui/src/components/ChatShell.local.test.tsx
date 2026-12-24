@@ -26,7 +26,7 @@ async function mount(setup: Setup = scriptedSetup(), h: ChatHost = host(), works
 }
 
 const say = (text: string) =>
-    userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 
 describe('ChatShell: first launch without a folder', () => {
     it('shows a clean start with one action instead of a blocking picker, then starts in the folder chosen', async () => {
@@ -36,9 +36,9 @@ describe('ChatShell: first launch without a folder', () => {
         expect(
             screen.getByRole('heading', { name: 'Choose a folder to start' })
         ).toBeInTheDocument()
-        expect(screen.queryByRole('combobox', { name: 'Message' })).toBeNull()
+        expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull()
         await userEvent.click(screen.getByRole('button', { name: 'Choose folder' }))
-        expect(await screen.findByRole('combobox', { name: 'Message' })).toBeInTheDocument()
+        expect(await screen.findByRole('textbox', { name: 'Message' })).toBeInTheDocument()
         await waitFor(() =>
             expect(mem.save).toHaveBeenLastCalledWith({
                 recent: ['/work/new-project'],
@@ -78,14 +78,14 @@ describe('ChatShell: restore', () => {
         const setup = scriptedSetup()
         const mem = memory({ recent: ['/work/notes'], lastSessionId: 'deleted-elsewhere' })
         await mount(setup, host({ memory: mem }))
-        expect(await screen.findByRole('combobox', { name: 'Message' })).toBeInTheDocument()
+        expect(await screen.findByRole('textbox', { name: 'Message' })).toBeInTheDocument()
         expect(storeFor(setup.client).getSnapshot().workspace).toBe('/work/notes')
     })
 
     it('does not override a folder the app was started with', async () => {
         const setup = scriptedSetup()
         await mount(setup, host({ memory: memory({ lastSessionId: 'past-4' }) }), '/work/notes')
-        await screen.findByRole('combobox', { name: 'Message' })
+        await screen.findByRole('textbox', { name: 'Message' })
         expect(storeFor(setup.client).getSnapshot().activeId).toBeUndefined()
     })
 })
@@ -187,7 +187,7 @@ describe('ChatShell: message actions', () => {
     it('Edit and resend puts your message in the composer; sending makes a new turn', async () => {
         const setup = await answered()
         await userEvent.click(screen.getByRole('button', { name: 'Edit and resend' }))
-        const box = screen.getByRole('combobox', { name: 'Message' })
+        const box = screen.getByRole('textbox', { name: 'Message' })
         expect(box).toHaveValue('draft the memo')
         expect(box).toHaveFocus()
         await userEvent.type(box, ' shorter{Enter}')

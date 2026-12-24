@@ -14,7 +14,7 @@ describe('ChatShell: a research turn from the scripted engine', () => {
                 host={{ openExternal: vi.fn() }}
             />
         )
-        const box = await screen.findByRole('combobox', { name: 'Message' })
+        const box = await screen.findByRole('textbox', { name: 'Message' })
         await waitFor(() => expect(box).toBeEnabled())
         await userEvent.type(box, 'research the launch{Enter}')
         expect(await screen.findByText('Thinking')).toBeInTheDocument()

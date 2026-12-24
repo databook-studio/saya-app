@@ -7,7 +7,7 @@ import { errorMessage } from '../state/engine-status'
 import { storeFor } from '../state/hooks'
 import { ChatShell } from './ChatShell'
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const RATE = 'the provider is rate limiting; trying again in 8 s (2 of 8)'
 const AGAIN = 'the provider is rate limiting; trying again in 16 s (3 of 8)'
 

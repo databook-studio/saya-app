@@ -236,7 +236,7 @@ describe('ChatShell: a chat without a folder', () => {
         await mount(setup, { chatFolders: folders({ open }) })
         await userEvent.click(await within(sidebar()).findByRole('button', { name: /^first idea/ }))
         expect(await screen.findByText(/files are gone/)).toBeInTheDocument()
-        expect(screen.queryByRole('combobox', { name: 'Message' })).toBeNull()
+        expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull()
         expect(screen.queryByText(/Files stay in this chat/)).toBeNull()
         expect(open).toHaveBeenCalledWith(FOLDER)
         expect(setup.engine.count('session/load')).toBe(1)

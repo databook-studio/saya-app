@@ -77,7 +77,7 @@ describe('Advanced settings', () => {
         mount()
         await open()
         const compaction = row('Compaction')
-        expect(within(compaction).queryByRole('combobox')).toBeNull()
+        expect(within(compaction).queryByRole('textbox')).toBeNull()
         expect(within(compaction).getByText('Set by Environment')).toBeInTheDocument()
         expect(within(compaction).getByText('off')).toBeInTheDocument()
         const project = row('Compact at (percent of context)')

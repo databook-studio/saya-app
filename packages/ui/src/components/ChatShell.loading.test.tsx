@@ -5,7 +5,7 @@ import { fakeSetup, MODES, SILENT } from '../../test/fake-engine'
 import { storeFor } from '../state/hooks'
 import { ChatShell } from './ChatShell'
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const HERO = 'What should we work on?'
 const SLOW =
     'Still waiting for the engine. Your computer may be asking for permission to read your saved key.'

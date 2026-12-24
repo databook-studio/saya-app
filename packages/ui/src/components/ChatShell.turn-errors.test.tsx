@@ -6,7 +6,7 @@ import { storeFor } from '../state/hooks'
 import { ChatShell } from './ChatShell'
 import type { ChatHost } from './types'
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const REJECTED = 'the provider rejected the API key — check the key set for this provider'
 const SHOWN = 'The provider rejected the API key — check the key set for this provider'
 const SETTINGS = 'Open provider settings'

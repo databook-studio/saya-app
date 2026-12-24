@@ -365,7 +365,7 @@
 .saya-turn-footer {
     margin-top: 0;
     margin-bottom: var(--saya-space-lg);
-    color: var(--saya-text-tertiary);
+    color: var(--saya-text-secondary);
     font-size: var(--saya-text-sm);
 }
 

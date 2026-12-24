@@ -11,8 +11,8 @@ async function mount(host: ChatHost = { openExternal: vi.fn() }) {
     const setup = fakeSetup({ questions: true })
     setup.engine.on('session/prompt', () => SILENT)
     render(<ChatShell client={setup.client} workspace="/work/notes" host={host} />)
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
-    await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'pick one{Enter}')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'pick one{Enter}')
     await waitFor(() => expect(setup.engine.count('session/prompt')).toBe(1))
     return setup
 }

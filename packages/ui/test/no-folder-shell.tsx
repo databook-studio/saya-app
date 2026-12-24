@@ -77,7 +77,7 @@ export async function mount(setup: ReturnType<typeof engine>, over: Partial<Chat
     return { host, store, chats: host.chatFolders as ChatFolderHost }
 }
 
-export const box = () => screen.findByRole('combobox', { name: 'Message' })
+export const box = () => screen.findByRole('textbox', { name: 'Message' })
 export const sidebar = () => screen.getByRole('navigation', { name: 'Sessions' })
 export const sent = (setup: ReturnType<typeof engine>, method: string) =>
     setup.engine.received

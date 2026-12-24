@@ -18,7 +18,7 @@ async function mount() {
     return { ...setup, prompts }
 }
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const paste = (text: string) =>
     fireEvent.paste(box(), { clipboardData: { files: [], getData: () => text } })
 

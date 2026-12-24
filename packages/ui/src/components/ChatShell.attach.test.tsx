@@ -45,7 +45,7 @@ async function mount({ attach = true, host = {} as Partial<ChatHost> } = {}) {
     return { prompts, open }
 }
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const files = () => screen.queryByRole('list', { name: 'Attached files' })
 const notes = (text = 'line one\n') => new File([text], 'notes.log', { type: 'text/plain' })
 const picker = () => screen.getByLabelText('Choose files', { selector: 'input' })

@@ -13,7 +13,7 @@ function setup(port = new FakeEnginePort(), h = host()) {
     return { port, host: h, ...view }
 }
 
-const composer = () => screen.findByRole('combobox', { name: 'Message' })
+const composer = () => screen.findByRole('textbox', { name: 'Message' })
 
 /** The real chat, with a folder chosen and the engine connected. */
 async function chatReady() {

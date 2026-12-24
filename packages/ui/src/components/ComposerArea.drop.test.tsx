@@ -19,7 +19,7 @@ async function mount(resolve: ChatHost['resolveDropped']) {
         },
     }
     const view = render(<ChatShell client={setup.client} workspace="/work/notes" host={host} />)
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
     // jsdom has no layout: the composer reports a fixed place.
     const area = view.container.querySelector('.saya-composer-wrap') as HTMLElement
     area.getBoundingClientRect = () =>

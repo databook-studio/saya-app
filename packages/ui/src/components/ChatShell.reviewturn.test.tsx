@@ -27,7 +27,7 @@ const tool = (id: string, status: string) => ({
     status,
 })
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 
 beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn()

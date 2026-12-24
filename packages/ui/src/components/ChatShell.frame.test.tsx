@@ -14,13 +14,13 @@ async function mount(
     const view = render(
         <ChatShell client={setup.client} workspace="/work/notes" host={base} {...over} />
     )
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
     const root = view.container.querySelector('.saya-root')!
     return { ...view, ...setup, root }
 }
 
 const say = (text: string) =>
-    userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 const press = (init: KeyboardEventInit) => fireEvent.keyDown(window, init)
 
 describe('ChatShell: frame', () => {
@@ -220,7 +220,7 @@ describe('ChatShell: frame', () => {
         await mount()
         await userEvent.click(screen.getByRole('button', { name: 'Add' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: 'Slash commands' }))
-        expect(screen.getByRole('combobox', { name: 'Message' })).toHaveValue('/')
+        expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('/')
     })
 })
 

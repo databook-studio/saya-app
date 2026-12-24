@@ -215,8 +215,6 @@ export function Composer({
                     rows={1}
                     value={value}
                     disabled={disabledReason !== undefined}
-                    role="combobox"
-                    aria-expanded={shown !== undefined}
                     aria-controls={shown ? listId : undefined}
                     aria-activedescendant={shown ? `${listId}-${active}` : undefined}
                     aria-autocomplete="list"
