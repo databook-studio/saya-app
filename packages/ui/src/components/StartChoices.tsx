@@ -16,6 +16,7 @@ const SHOWN = 3
 export function StartChoices({ recent, onFolder, onChoose }: Props) {
     return (
         <section className="saya-hero saya-start-choices" aria-label="Get started">
+            <span className="saya-logo" data-shape="stacked" aria-hidden="true" />
             <h2>What should we work on?</h2>
             <p>
                 Write below to start a chat without a folder. Its files stay in the chat until you

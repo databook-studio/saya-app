@@ -204,3 +204,12 @@
 .saya-root[data-no-folder] section[aria-label='This project'] {
     display: none;
 }
+
+/* The logo sits above the opening words, without pushing them down the screen. */
+.saya-start-choices {
+    margin-top: max(var(--saya-space-lg), calc(18vh - 6rem));
+}
+
+.saya-start-choices .saya-logo {
+    margin: 0 auto var(--saya-space-md);
+}
