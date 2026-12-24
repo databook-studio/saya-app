@@ -1,6 +1,7 @@
 import { AcpClient, createMemoryPair } from '@saya/acp-client'
 import { StrictMode, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { DiagramDemo, DiagramPrintDemo } from './diagram-demo'
 import { AnswerDemo, PrintDemo } from './print-demo'
 import { ChatShell, SetupGate, storeFor } from '../src'
 import type { GatePhase, PaneId, ProviderKeys } from '../src'
@@ -62,6 +63,7 @@ if (theme === 'dark' || theme === 'light') document.documentElement.dataset.them
 // engine feature: a question card, a plan waiting for approval, a helper chat, a background job
 // (open the Jobs pane). The recorded chat (default) has named messages, so fork and rewind work;
 // Settings > Hooks lists two invented hooks;
+// ?demo=diagrams and ?demo=diagramprint show diagrams in an answer, on screen and on paper.
 // ?demo=providers: open Settings (Cmd+,) > Providers for the gallery: Active, Connected (Groq),
 //   Key in environment (Gemini) and Not set badges, live and built-in model lists, local runtimes,
 //   and a check that fails until a key is stored. Keys go to an in-page fake store, never anywhere else;
@@ -174,9 +176,12 @@ void store.start(noFolder ? '' : FOLDER).then(async () => {
     else if (demo !== 'empty' && demo !== 'newchat' && !noFolder) await store.openSession('past-1')
 })
 
-if (demo === 'answer') {
+if (demo === 'answer' || demo === 'diagrams' || demo === 'diagramprint') {
     document.documentElement.dataset.theme = params.get('theme') ?? 'light'
-    createRoot(document.getElementById('root')!).render(<AnswerDemo />)
+    const Alone = { answer: AnswerDemo, diagrams: DiagramDemo, diagramprint: DiagramPrintDemo }[
+        demo
+    ]
+    createRoot(document.getElementById('root')!).render(<Alone />)
 } else
     createRoot(document.getElementById('root')!).render(
         <StrictMode>
