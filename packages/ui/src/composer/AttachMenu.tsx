@@ -35,6 +35,11 @@ export function AttachMenu({ disabled, canAttach, onFiles, onSlash, text = '' }:
         ...(prompts
             ? [
                   {
+                      label: 'Insert a saved prompt…',
+                      takesFocus: true,
+                      onSelect: prompts.open,
+                  },
+                  {
                       label: 'Save as a prompt…',
                       disabled: !text.trim(),
                       takesFocus: true,

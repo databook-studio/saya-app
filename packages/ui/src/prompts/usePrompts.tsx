@@ -26,12 +26,12 @@ export function usePrompts(
     useEffect(() => void saved.hydrate(), [saved])
     const [page, setPage] = useState(false)
     const [editing, setEditing] = useState<Editing>()
+    const open = useCallback(() => setPage(true), [])
     const save = useCallback((text: string) => setEditing({ name: nameFor(text), text }), [])
     const value = useMemo(
-        () => (host ? { prompts: state.prompts, save } : undefined),
-        [host, state.prompts, save]
+        () => (host ? { prompts: state.prompts, save, open } : undefined),
+        [host, state.prompts, save, open]
     )
-    const open = useCallback(() => setPage(true), [])
     const insert = (text: string) => {
         const id = store.getSnapshot().activeId ?? ''
         store.outbox.book.update(id, draft => ({

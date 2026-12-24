@@ -36,6 +36,21 @@ describe('saved prompts', () => {
         expect(sent(setup, 'session/prompt')).toEqual([])
     })
 
+    it('inserts one from the "+" menu, after what is already typed', async () => {
+        const setup = engine()
+        await mount(setup, { prompts: memory(saved) })
+        await userEvent.type(await box(), 'First:')
+        await userEvent.click(await button('Add'))
+        await userEvent.click(
+            await screen.findByRole('menuitem', { name: 'Insert a saved prompt…' })
+        )
+        await userEvent.click(await button('Insert Weekly report'))
+        await waitFor(async () =>
+            expect(await box()).toHaveValue('First:\n\nWrite the weekly report.')
+        )
+        expect(sent(setup, 'session/prompt')).toEqual([])
+    })
+
     it('saves from a sent message', async () => {
         const prompts = memory()
         const setup = engine()
