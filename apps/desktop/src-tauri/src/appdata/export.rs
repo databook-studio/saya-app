@@ -28,6 +28,26 @@ const CSV: Kind = Kind {
     title: "Save table",
     filter: "CSV",
 };
+const SVG: Kind = Kind {
+    ending: "svg",
+    title: "Save diagram",
+    filter: "SVG picture",
+};
+const PNG: Kind = Kind {
+    ending: "png",
+    title: "Save diagram",
+    filter: "PNG picture",
+};
+
+/// A diagram's kind, by the name's ending, when the content is that kind of file.
+fn picture(name: &str, data: &[u8]) -> Result<Kind, AppError> {
+    let kind = match () {
+        _ if name.ends_with(".svg") && data.starts_with(b"<svg ") => SVG,
+        _ if name.ends_with(".png") && data.starts_with(b"\x89PNG\r\n\x1a\n") => PNG,
+        _ => return Err(AppError::Storage("that is not a picture".into())),
+    };
+    Ok(kind)
+}
 
 /// A plain file name with this ending for the dialog's suggestion: no separators or control characters.
 pub fn suggested_name(raw: &str, ending: &str) -> String {
@@ -38,7 +58,11 @@ pub fn suggested_name(raw: &str, ending: &str) -> String {
         })
         .collect();
     let dotted = format!(".{ending}");
-    let fallback = if ending == "md" { "Chat" } else { "Table" };
+    let fallback = match ending {
+        "md" => "Chat",
+        "csv" => "Table",
+        _ => "Diagram",
+    };
     let stem = cleaned.trim().trim_end_matches(&dotted).trim();
     let stem: String = stem.chars().take(MAX_NAME_CHARS).collect();
     let stem = stem.trim().trim_start_matches('.');
@@ -51,11 +75,11 @@ pub fn suggested_name(raw: &str, ending: &str) -> String {
 }
 
 /// Writes the text to the path the user picked. Refuses text over the bound.
-pub fn write_export(path: &Path, text: &str) -> Result<(), AppError> {
-    if text.len() > MAX_EXPORT_BYTES {
+pub fn write_export(path: &Path, content: &[u8]) -> Result<(), AppError> {
+    if content.len() > MAX_EXPORT_BYTES {
         return Err(AppError::Storage("that is too large to save".into()));
     }
-    std::fs::write(path, text).map_err(|_| AppError::Storage("could not save the file".into()))
+    std::fs::write(path, content).map_err(|_| AppError::Storage("could not save the file".into()))
 }
 
 /// Shows the save dialog and writes the file there. False when the user cancels.
@@ -63,9 +87,9 @@ async fn save<R: Runtime>(
     app: AppHandle<R>,
     kind: Kind,
     name: String,
-    text: String,
+    content: Vec<u8>,
 ) -> Result<bool, AppError> {
-    if text.len() > MAX_EXPORT_BYTES {
+    if content.len() > MAX_EXPORT_BYTES {
         return Err(AppError::Storage("that is too large to save".into()));
     }
     let suggestion = suggested_name(&name, kind.ending);
@@ -78,7 +102,7 @@ async fn save<R: Runtime>(
         let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
             return Ok(false);
         };
-        write_export(&path, &text).map(|()| true)
+        write_export(&path, &content).map(|()| true)
     })
     .await
     .map_err(|_| AppError::Storage("the export did not finish".into()))?
@@ -90,7 +114,7 @@ pub async fn export_markdown<R: Runtime>(
     name: String,
     text: String,
 ) -> Result<bool, AppError> {
-    save(app, MARKDOWN, name, text).await
+    save(app, MARKDOWN, name, text.into_bytes()).await
 }
 
 #[tauri::command]
@@ -99,7 +123,17 @@ pub async fn export_csv<R: Runtime>(
     name: String,
     text: String,
 ) -> Result<bool, AppError> {
-    save(app, CSV, name, text).await
+    save(app, CSV, name, text.into_bytes()).await
+}
+
+#[tauri::command]
+pub async fn export_picture<R: Runtime>(
+    app: AppHandle<R>,
+    name: String,
+    data: Vec<u8>,
+) -> Result<bool, AppError> {
+    let kind = picture(&name, &data)?;
+    save(app, kind, name, data).await
 }
 
 /// Opens the system's print panel for this window; saving a PDF is one of its choices. The page
@@ -140,7 +174,7 @@ mod tests {
         assert_eq!(suggested_name("con", "csv"), "Table con.csv");
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("t.csv");
-        write_export(&file, "\u{feff}a,b\r\n").unwrap();
+        write_export(&file, "\u{feff}a,b\r\n".as_bytes()).unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), b"\xef\xbb\xbfa,b\r\n");
     }
 
@@ -148,13 +182,34 @@ mod tests {
     fn writes_the_text_to_the_chosen_path_and_refuses_an_oversized_one() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("chat.md");
-        write_export(&file, "# Title\n").unwrap();
+        write_export(&file, b"# Title\n").unwrap();
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "# Title\n");
         let big = "x".repeat(MAX_EXPORT_BYTES + 1);
-        assert!(write_export(&dir.path().join("big.md"), &big).is_err());
+        assert!(write_export(&dir.path().join("big.md"), big.as_bytes()).is_err());
         assert!(!dir.path().join("big.md").exists());
         // A path that cannot be written is an error, never a panic.
-        assert!(write_export(&dir.path().join("missing/dir/x.md"), "x").is_err());
+        assert!(write_export(&dir.path().join("missing/dir/x.md"), b"x").is_err());
+    }
+
+    #[test]
+    fn only_a_picture_is_saved_as_one() {
+        assert_eq!(
+            picture("Diagram.svg", b"<svg xmlns=").unwrap().ending,
+            "svg"
+        );
+        assert_eq!(
+            picture("a.png", b"\x89PNG\r\n\x1a\n..").unwrap().ending,
+            "png"
+        );
+        for (name, data) in [
+            ("a.svg", &b"<html>"[..]),
+            ("a.png", b"<svg "),
+            ("a.sh", b"<svg "),
+            ("a", b""),
+        ] {
+            assert!(picture(name, data).is_err(), "{name}");
+        }
+        assert_eq!(suggested_name(" ", "png"), "Diagram.png");
     }
 
     #[test]

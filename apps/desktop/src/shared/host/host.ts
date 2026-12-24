@@ -48,6 +48,7 @@ export function createHost(): ChatHost {
         ...(systemOf() === 'mac' ? { keepAwake } : {}),
         exportText: (name, text) => invoke('export_markdown', { name, text }),
         exportCsv: (name, text) => invoke('export_csv', { name, text }),
+        exportPicture: (name, bytes) => invoke('export_picture', { name, data: Array.from(bytes) }),
         printPage: () => invoke('print_window'),
         revealPath,
         gitBranch,

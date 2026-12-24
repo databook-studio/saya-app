@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ModelPrefsProvider } from '../composer/model-prefs'
+import { SavePicture } from '../diagram/files'
 import { TextScaleContext } from '../primitives/text-scale'
 import { RootContext } from '../primitives'
 import type { SettingsStore } from '../settings'
@@ -13,6 +14,7 @@ export function ShellProviders({
     settings,
     onProviderSettings,
     saveTable,
+    savePicture,
     scale,
     children,
 }: {
@@ -23,6 +25,7 @@ export function ShellProviders({
     scale: number
     /** Saves a table from an answer; absent: the host cannot. */
     saveTable?: ChatHost['exportCsv']
+    savePicture?: ChatHost['exportPicture']
     children: ReactNode
 }) {
     return (
@@ -30,7 +33,9 @@ export function ShellProviders({
             <ProviderSettingsContext.Provider value={onProviderSettings}>
                 <TextScaleContext.Provider value={scale}>
                     <SaveTable.Provider value={saveTable}>
-                        <ModelPrefsProvider settings={settings}>{children}</ModelPrefsProvider>
+                        <SavePicture.Provider value={savePicture}>
+                            <ModelPrefsProvider settings={settings}>{children}</ModelPrefsProvider>
+                        </SavePicture.Provider>
                     </SaveTable.Provider>
                 </TextScaleContext.Provider>
             </ProviderSettingsContext.Provider>

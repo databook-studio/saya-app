@@ -119,6 +119,11 @@ description = "Save a table as a CSV file: the user picks the place in a native 
 commands.allow = ["export_csv"]
 
 [[permission]]
+identifier = "allow-export-picture"
+description = "Save a diagram as SVG or PNG to a file chosen in a native dialog."
+commands.allow = ["export_picture"]
+
+[[permission]]
 identifier = "allow-print-window"
 description = "Open the system print panel for the window, to print a chat or save it as PDF."
 commands.allow = ["print_window"]
@@ -386,6 +391,7 @@ permissions = [
     "allow-files-search",
     "allow-export-markdown",
     "allow-export-csv",
+    "allow-export-picture",
     "allow-print-window",
     "allow-drop-resolve",
     "allow-keep-awake",
