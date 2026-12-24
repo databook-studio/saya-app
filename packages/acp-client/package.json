@@ -14,6 +14,6 @@
         "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json",
         "test": "vitest run --coverage",
         "test:replay": "vitest run test/replay",
-        "test:live": "vitest run test/live"
+        "test:live": "vitest run test/live --testTimeout=30000"
     }
 }
