@@ -5,7 +5,7 @@ import { SettingsPage, StepFooter } from '../settings/kit'
 import { StatementView } from './StatementView'
 import { TestOutcome } from './TestOutcome'
 import type { McpConfig } from './types'
-import { NOT_FOUND } from './words'
+import { missing, NOT_FOUND } from './words'
 
 type Props = {
     api: McpConfig
@@ -54,7 +54,7 @@ export function ServerReview({ api, name, plan, onBack, onSaved, onTested }: Pro
         <SettingsPage
             title={`Check ${name}`}
             description="Nothing has been started or saved yet."
-            back={{ to: 'the form', onBack }}
+            back={{ to: 'Details', onBack }}
             takesFocus
             footer={
                 <StepFooter onBack={onBack}>
@@ -64,7 +64,7 @@ export function ServerReview({ api, name, plan, onBack, onSaved, onTested }: Pro
             }
         >
             {statement && <StatementView statement={statement} />}
-            {statement?.kind === 'program' && !statement.foundAt && (
+            {statement && missing(statement) && (
                 <p className="saya-banner" role="alert" data-level="warning">
                     {NOT_FOUND}
                 </p>

@@ -52,9 +52,14 @@ fn one(out: &mut String, server: &Value) {
         return;
     }
     out.push_str(&format!("Program: {}\n", text(&server["command"])));
+    // Only a bare name is looked for; a path already says where it is.
+    let path = server["command"]
+        .as_str()
+        .is_some_and(|c| c.contains(['/', '\\']));
     match server["foundAt"].as_str() {
         Some(_) => out.push_str(&format!("Found at: {}\n", text(&server["foundAt"]))),
-        None => out.push_str("Found at: not found yet\n"),
+        None if !path => out.push_str("Found at: not found yet\n"),
+        None => {}
     }
     let args = server["args"].as_array().cloned().unwrap_or_default();
     for (i, arg) in args.iter().take(MAX_ARGS).enumerate() {

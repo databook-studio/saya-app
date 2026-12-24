@@ -1,3 +1,4 @@
+import type { McpStatement } from '@saya/acp-client'
 import type { McpKeyRow, McpWarning } from '@saya/acp-client'
 import { keyStoreName } from '../providers/key-store'
 
@@ -30,6 +31,10 @@ export const reachText = (reach: string) =>
           : 'On the internet'
 
 /** Apps opened from the desktop see fewer folders than a terminal does. */
+/** A bare name is searched for; a path already says where the program is. */
+export const missing = (s: McpStatement) =>
+    s.kind === 'program' && !s.foundAt && !/[/\\]/.test(s.command)
+
 export const NOT_FOUND =
     'SAYA could not find this program. An app opened from your dock or menu sees only a few folders, so give the full path to the program.'
 

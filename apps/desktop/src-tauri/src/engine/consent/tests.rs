@@ -277,3 +277,12 @@ fn the_search_service_gets_its_own_key_at_its_own_address_only() {
         refused(&gate, &plan(bad));
     }
 }
+
+#[test]
+fn a_program_given_as_a_path_is_not_called_missing() {
+    let mut server = program();
+    server["command"] = json!("/usr/local/bin/docs");
+    server.as_object_mut().unwrap().remove("foundAt");
+    let (_, text) = super::words::question(&[&server]);
+    assert!(!text.contains("Found at"), "{text}");
+}
