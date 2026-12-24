@@ -22,6 +22,8 @@ function mount(
     return { api, set, onSelect }
 }
 
+const advanced = () => userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
+
 describe('LocalRuntimes', () => {
     it('lists what was found with the model count and when it was checked', async () => {
         mount()
@@ -75,6 +77,7 @@ describe('LocalRuntimes', () => {
     it('adds a host on this computer and refuses any other scheme', async () => {
         const { set } = mount()
         await screen.findByText('Ollama')
+        await advanced()
         const field = screen.getByLabelText('Add a host')
         await userEvent.type(field, 'ftp://nas:11434')
         await userEvent.click(screen.getByRole('button', { name: 'Add host' }))
@@ -91,10 +94,11 @@ describe('LocalRuntimes', () => {
         async address => {
             const { set } = mount()
             await screen.findByText('Ollama')
+            await advanced()
             await userEvent.type(screen.getByLabelText('Add a host'), address)
             await userEvent.click(screen.getByRole('button', { name: 'Add host' }))
             expect(set).not.toHaveBeenCalled()
-            expect(screen.getByRole('alert')).toHaveTextContent(/Custom endpoint/)
+            expect(screen.getByRole('alert')).toHaveTextContent(/OpenAI-compatible endpoint/)
         }
     )
 
@@ -103,6 +107,7 @@ describe('LocalRuntimes', () => {
         async address => {
             const { set } = mount()
             await screen.findByText('Ollama')
+            await advanced()
             await userEvent.click(screen.getByLabelText('Add a host'))
             await userEvent.paste(address)
             await userEvent.click(screen.getByRole('button', { name: 'Add host' }))
@@ -113,6 +118,7 @@ describe('LocalRuntimes', () => {
     it('refuses a host that has a password in it', async () => {
         const { set } = mount()
         await screen.findByText('Ollama')
+        await advanced()
         await userEvent.type(screen.getByLabelText('Add a host'), 'http://u:p@nas:11434')
         await userEvent.click(screen.getByRole('button', { name: 'Add host' }))
         expect(set).not.toHaveBeenCalled()

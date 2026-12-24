@@ -74,3 +74,25 @@
 .saya-page .saya-mono {
     font-family: var(--saya-font-mono);
 }
+
+.saya-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--saya-space-md);
+    padding: var(--saya-space-2xl) 0;
+    text-align: center;
+}
+
+.saya-done svg {
+    color: var(--saya-success);
+}
+
+/* Messages sit on the column's edges, and the page's action sits at the right of its foot. */
+.saya-page .saya-banner {
+    margin: 0;
+}
+
+.saya-page-foot .saya-actions {
+    justify-content: flex-end;
+}

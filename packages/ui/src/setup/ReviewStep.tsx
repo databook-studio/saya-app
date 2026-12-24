@@ -39,7 +39,7 @@ export function ReviewStep({ api, request, title, onBack, onSaved }: Props) {
     }
     return (
         <>
-            <h3 className="saya-section-title">{title}</h3>
+            <h3 className="saya-heading">{title}</h3>
             {planned.state === 'loading' && <p role="status">Preparing the change…</p>}
             {planned.state === 'error' && (
                 <p className="saya-banner" role="alert" data-level="error">
@@ -52,7 +52,7 @@ export function ReviewStep({ api, request, title, onBack, onSaved }: Props) {
                     {failure}
                 </p>
             )}
-            <div className="saya-field-actions">
+            <div className="saya-actions">
                 <button
                     type="button"
                     className="saya-btn"

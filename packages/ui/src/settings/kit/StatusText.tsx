@@ -9,7 +9,7 @@ const ICONS = { ok: CircleCheck, warning: CircleAlert, error: CircleX, neutral: 
 export function StatusText({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
     const Icon = ICONS[tone]
     return (
-        <span className="saya-status" data-tone={tone}>
+        <span className="saya-state-words" data-tone={tone}>
             <Icon size={14} aria-hidden="true" />
             <span>{children}</span>
         </span>

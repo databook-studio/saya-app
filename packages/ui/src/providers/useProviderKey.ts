@@ -54,8 +54,10 @@ export function useProviderKey({
             setStored(false)
             setFresh(false)
             onKeysChanged()
+            return true
         } catch {
             setFailure('The stored key could not be removed.')
+            return false
         }
     }
 

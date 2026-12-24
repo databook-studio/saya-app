@@ -201,3 +201,8 @@
     gap: var(--saya-space-md);
     font: var(--saya-type-label);
 }
+
+/* A ghost button has no visible box: its words line up with the text above it. */
+.saya-page .saya-actions > .saya-btn[data-variant='ghost']:first-child {
+    margin-left: calc(-1 * var(--saya-space-md));
+}

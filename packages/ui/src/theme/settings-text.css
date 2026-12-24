@@ -30,7 +30,7 @@
     overflow-wrap: anywhere;
 }
 
-.saya-status {
+.saya-state-words {
     display: inline-flex;
     align-items: center;
     gap: var(--saya-space-xs);
@@ -38,19 +38,19 @@
     font: var(--saya-type-help);
 }
 
-.saya-status svg {
+.saya-state-words svg {
     flex: none;
 }
 
-.saya-status[data-tone='ok'] {
+.saya-state-words[data-tone='ok'] {
     color: var(--saya-success);
 }
 
-.saya-status[data-tone='warning'] {
+.saya-state-words[data-tone='warning'] {
     color: var(--saya-warning);
 }
 
-.saya-status[data-tone='error'] {
+.saya-state-words[data-tone='error'] {
     color: var(--saya-error);
 }
 

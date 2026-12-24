@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import type { ProviderPreset } from '@saya/acp-client'
+import { Disclosure } from '../settings/kit'
 import { validBaseUrl } from '../setup/key-name'
 
 /** Whether the text is an address the engine can use; blank means "the provider's own". */
@@ -14,26 +14,12 @@ type Props = {
     required: boolean
 }
 
-/** The base URL: the provider's own address is the placeholder, changing it is a disclosure. */
+/** The base URL: the provider's own address is the placeholder; changing it is an advanced setting. */
 export function AddressField({ provider, value, onChange, required }: Props) {
-    const [open, setOpen] = useState(required || value !== '')
     const placeholder =
         provider.defaultBaseUrl ??
         (provider.id === 'ollama' ? 'http://localhost:11434' : 'https://')
-    if (!open)
-        return (
-            <div className="saya-field-actions">
-                <button
-                    type="button"
-                    className="saya-btn"
-                    data-variant="ghost"
-                    onClick={() => setOpen(true)}
-                >
-                    Use a custom address
-                </button>
-            </div>
-        )
-    return (
+    const field = (
         <div className="saya-setup-field">
             <label htmlFor="saya-setup-url">Base URL</label>
             <input
@@ -45,10 +31,16 @@ export function AddressField({ provider, value, onChange, required }: Props) {
                 onChange={event => onChange(event.target.value)}
             />
             {value !== '' && !validBaseUrl(value) && (
-                <p className="saya-field-hint">
+                <p className="saya-help">
                     Use an http or https address without a user name or password in it.
                 </p>
             )}
         </div>
+    )
+    if (required) return field
+    return (
+        <Disclosure label="Advanced settings" open={value !== ''}>
+            {field}
+        </Disclosure>
     )
 }

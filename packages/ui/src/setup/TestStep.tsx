@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { SetupProbe } from '@saya/acp-client'
+import { CommandsNote } from '../settings/CommandsNote'
+import { SettingsPage } from '../settings/kit'
 import { setupError } from './errors'
 import type { SetupApi } from './types'
 
@@ -20,57 +22,64 @@ export function TestStep({ api, onDone, onChange }: Props) {
         }
     }, [api, round])
     return (
-        <>
+        <SettingsPage
+            title="Test the connection"
+            footer={
+                result && (
+                    <div className="saya-actions">
+                        {result.ok && (
+                            <button
+                                type="button"
+                                className="saya-btn"
+                                data-variant="primary"
+                                onClick={onDone}
+                            >
+                                Start a chat
+                            </button>
+                        )}
+                        {!result.ok && (
+                            <>
+                                <button
+                                    type="button"
+                                    className="saya-btn"
+                                    data-variant="primary"
+                                    onClick={() => {
+                                        setResult(undefined)
+                                        setRound(n => n + 1)
+                                    }}
+                                >
+                                    Try again
+                                </button>
+                                {onChange && (
+                                    <button type="button" className="saya-btn" onClick={onChange}>
+                                        Change settings
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    className="saya-btn"
+                                    data-variant="ghost"
+                                    onClick={onDone}
+                                >
+                                    Continue anyway
+                                </button>
+                            </>
+                        )}
+                    </div>
+                )
+            }
+        >
             {!result && <p role="status">Testing the connection…</p>}
             {result && (
                 <p
-                    className={result.ok ? 'saya-field-hint' : 'saya-banner'}
+                    className={result.ok ? 'saya-help' : 'saya-banner'}
                     role={result.ok ? 'status' : 'alert'}
                     data-level={result.ok ? undefined : 'error'}
                 >
                     {result.message}
                 </p>
             )}
-            <div className="saya-field-actions">
-                {result?.ok && (
-                    <button
-                        type="button"
-                        className="saya-btn"
-                        data-variant="primary"
-                        onClick={onDone}
-                    >
-                        Start using SAYA
-                    </button>
-                )}
-                {result && !result.ok && (
-                    <>
-                        <button
-                            type="button"
-                            className="saya-btn"
-                            data-variant="primary"
-                            onClick={() => {
-                                setResult(undefined)
-                                setRound(n => n + 1)
-                            }}
-                        >
-                            Try again
-                        </button>
-                        {onChange && (
-                            <button type="button" className="saya-btn" onClick={onChange}>
-                                Change settings
-                            </button>
-                        )}
-                        <button
-                            type="button"
-                            className="saya-btn"
-                            data-variant="ghost"
-                            onClick={onDone}
-                        >
-                            Continue anyway
-                        </button>
-                    </>
-                )}
-            </div>
-        </>
+            <CommandsNote />
+        </SettingsPage>
     )
 }

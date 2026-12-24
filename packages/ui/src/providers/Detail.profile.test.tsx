@@ -8,7 +8,7 @@ describe('provider page: Save as profile', () => {
         const onSaveAsProfile = vi.fn()
         mountDetail({ id: 'openai', onSaveAsProfile })
         await userEvent.click(await screen.findByRole('button', { name: /gpt-y/ }))
-        await userEvent.click(screen.getByRole('button', { name: 'Save as profile…' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Add to saved models…' }))
         await waitFor(() =>
             expect(onSaveAsProfile).toHaveBeenCalledWith({ provider: 'openai', model: 'gpt-y' })
         )
@@ -21,7 +21,7 @@ describe('provider page: Save as profile', () => {
             onSaveAsProfile,
             prefill: { baseUrl: 'https://gw.example.test/v1', model: 'm-1' },
         })
-        await userEvent.click(screen.getByRole('button', { name: 'Save as profile…' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Add to saved models…' }))
         await waitFor(() =>
             expect(onSaveAsProfile).toHaveBeenCalledWith({
                 provider: 'openai_compatible',
@@ -33,11 +33,11 @@ describe('provider page: Save as profile', () => {
 
     it('is not offered where profiles are not (first run, or an engine without them)', () => {
         mountDetail({ id: 'openai' })
-        expect(screen.queryByRole('button', { name: 'Save as profile…' })).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Add to saved models…' })).toBeNull()
     })
 
     it('waits for a model, like the other buttons', () => {
         mountDetail({ id: 'mistral', onSaveAsProfile: vi.fn(), prefill: { model: '' } })
-        expect(screen.getByRole('button', { name: 'Save as profile…' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Add to saved models…' })).toBeDisabled()
     })
 })

@@ -23,6 +23,8 @@ const STATUS = {
     problems: [],
 }
 
+const UNSET = { configured: false, keySource: 'none', problems: [] }
+
 async function mount(options: { advertise?: boolean; keys?: boolean; status?: object } = {}) {
     const { advertise = true, keys = true, status = STATUS } = options
     const setup = fakeSetup()
@@ -74,13 +76,18 @@ describe('Settings: Providers', () => {
         expect(a.dialog.queryByRole('tab', { name: 'Providers' })).toBeNull()
     })
 
-    it('shows the provider, model, endpoint host and where the key lives', async () => {
+    const card = (dialog: ReturnType<typeof within>) =>
+        dialog.findByRole('button', { name: /Alpha AI/ })
+
+    it('lists the provider in use with its model and where its key is, and its page the host', async () => {
         const { dialog } = await mount()
         await open(dialog)
-        expect(await dialog.findByText('alpha')).toBeInTheDocument()
-        expect(dialog.getByText('a-1')).toBeInTheDocument()
-        expect(dialog.getByText('api.alpha.example')).toBeInTheDocument()
-        expect(dialog.getByText(/system key store/i)).toBeInTheDocument()
+        const provider = await card(dialog)
+        expect(provider).toHaveTextContent('In use')
+        expect(provider).toHaveTextContent('a-1')
+        expect(provider).toHaveTextContent('Key kept in Keychain')
+        await userEvent.click(provider)
+        expect(dialog.getByText(/api\.alpha\.example/)).toBeInTheDocument()
     })
 
     it('shows the problems the engine reports', async () => {
@@ -88,8 +95,9 @@ describe('Settings: Providers', () => {
             status: { ...STATUS, configured: false, keySource: 'none', problems: ['no key found'] },
         })
         await open(dialog)
-        expect(await dialog.findByText('no key found')).toBeInTheDocument()
-        expect(dialog.queryByRole('button', { name: 'Remove stored key' })).toBeNull()
+        expect(await dialog.findByText('No key found')).toBeInTheDocument()
+        expect(await card(dialog)).toHaveTextContent('Key missing')
+        expect(dialog.queryByRole('button', { name: 'Remove provider' })).toBeNull()
     })
 
     it('handles a key from a file: no key name, no remove button', async () => {
@@ -103,9 +111,12 @@ describe('Settings: Providers', () => {
             },
         })
         await open(dialog)
-        expect(await dialog.findByText('A file')).toBeInTheDocument()
-        expect(dialog.queryByRole('button', { name: 'Remove stored key' })).toBeNull()
-        expect(dialog.getByRole('button', { name: 'Test connection' })).toBeEnabled()
+        const provider = await card(dialog)
+        expect(provider).toHaveTextContent('Key from a file')
+        await userEvent.click(provider)
+        expect(dialog.queryByRole('button', { name: 'Remove key' })).toBeNull()
+        expect(dialog.queryByRole('button', { name: 'Remove provider' })).toBeNull()
+        expect(dialog.getByRole('button', { name: 'Test' })).toBeEnabled()
     })
 
     it('says a check is already running when the engine refuses a second test', async () => {
@@ -114,37 +125,62 @@ describe('Settings: Providers', () => {
             throw { code: -32001, message: 'probe running' }
         })
         await open(dialog)
-        await userEvent.click(await dialog.findByRole('button', { name: 'Test connection' }))
+        await userEvent.click(await card(dialog))
+        await userEvent.click(dialog.getByRole('button', { name: 'Test' }))
         expect(await dialog.findByText(/A check is already running/)).toBeInTheDocument()
     })
 
-    it('lists the providers with their state, and opens one in the same panel', async () => {
+    it('opens a provider in the same panel and returns the focus to its card', async () => {
         const { dialog } = await mount()
         await open(dialog)
-        await userEvent.click(await dialog.findByRole('button', { name: /Alpha AI/ }))
+        await userEvent.click(await card(dialog))
         expect(await dialog.findByLabelText('Model')).toHaveValue('a-1')
-        await userEvent.click(dialog.getByRole('button', { name: 'Back to list' }))
-        expect(dialog.getByLabelText('Search providers')).toBeInTheDocument()
+        expect(dialog.getByRole('heading', { name: 'Alpha AI' })).toHaveFocus()
+        await userEvent.click(dialog.getByRole('button', { name: 'Back to Providers' }))
+        await waitFor(() => expect(dialog.getByRole('button', { name: /Alpha AI/ })).toHaveFocus())
     })
 
     it('tests the connection and says what the engine answered', async () => {
         const { dialog } = await mount()
         await open(dialog)
-        await userEvent.click(await dialog.findByRole('button', { name: 'Test connection' }))
+        await userEvent.click(await card(dialog))
+        await userEvent.click(dialog.getByRole('button', { name: 'Test' }))
         expect(await dialog.findByText('Reached Alpha.')).toBeInTheDocument()
+        await userEvent.click(dialog.getByRole('button', { name: 'Back to Providers' }))
+        expect(await card(dialog)).toHaveTextContent('Working')
     })
 
-    it('choosing a provider runs the same flow: key, review, save, and restart', async () => {
-        const { dialog, providerKeys, restart, engine } = await mount()
+    it('adding a provider runs the three steps and restarts once its success page is left', async () => {
+        const { dialog, providerKeys, restart, engine } = await mount({ status: UNSET })
         await open(dialog)
-        await userEvent.click(await dialog.findByRole('button', { name: /Alpha AI/ }))
+        await userEvent.click(await dialog.findByRole('button', { name: 'Add a provider' }))
+        await userEvent.click(await card(dialog))
         await userEvent.type(await dialog.findByLabelText('API key'), FAKE_KEY)
-        await userEvent.click(dialog.getByRole('button', { name: 'Use this provider' }))
+        await userEvent.click(dialog.getByRole('button', { name: 'Continue' }))
+        await userEvent.click(await dialog.findByRole('button', { name: 'Finish' }))
         await dialog.findByLabelText(/Changes to/)
         await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
-        await waitFor(() => expect(restart).toHaveBeenCalled())
+        expect(await dialog.findByRole('heading', { name: 'Alpha AI is ready' })).toHaveFocus()
+        expect(restart).not.toHaveBeenCalled()
+        await userEvent.click(dialog.getByRole('button', { name: 'Start a chat' }))
+        await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
+        expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
         expect(providerKeys.store).toHaveBeenCalledWith('alpha', FAKE_KEY)
         expect(engine.count('_saya/setup/apply')).toBe(1)
         expect(document.body.textContent).not.toContain(FAKE_KEY)
+    })
+
+    it('restarts after a save also when Settings is closed from the success page', async () => {
+        const { dialog, restart } = await mount({ status: UNSET })
+        await open(dialog)
+        await userEvent.click(await dialog.findByRole('button', { name: 'Add a provider' }))
+        await userEvent.click(await card(dialog))
+        await userEvent.type(await dialog.findByLabelText('API key'), FAKE_KEY)
+        await userEvent.click(dialog.getByRole('button', { name: 'Continue' }))
+        await userEvent.click(await dialog.findByRole('button', { name: 'Finish' }))
+        await userEvent.click(await dialog.findByRole('button', { name: 'Save' }))
+        await dialog.findByRole('button', { name: 'Start a chat' })
+        await userEvent.click(dialog.getByRole('button', { name: 'Close settings' }))
+        await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
     })
 })

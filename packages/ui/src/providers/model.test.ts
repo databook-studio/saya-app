@@ -7,7 +7,7 @@ const find = (id: string) => CATALOGUE.find(p => p.id === id)!
 
 describe('badgeOf', () => {
     it('says Active before anything else', () => {
-        expect(badgeOf(find('openai'), undefined)?.label).toBe('Active')
+        expect(badgeOf(find('openai'), undefined)?.label).toBe('In use')
     })
     it('says Connected for a stored key, and names the variable for an environment key', () => {
         expect(badgeOf(find('groq'), 'openai')?.label).toBe('Connected')
@@ -18,7 +18,7 @@ describe('badgeOf', () => {
     })
     it('badges only the active provider when the engine sends no connection facts', () => {
         const bare: ProviderPreset = { id: 'groq', name: 'Groq', needsBaseUrl: false }
-        expect(badgeOf(bare, 'groq')?.label).toBe('Active')
+        expect(badgeOf(bare, 'groq')?.label).toBe('In use')
         expect(badgeOf(bare, 'openai')).toBeUndefined()
     })
 })

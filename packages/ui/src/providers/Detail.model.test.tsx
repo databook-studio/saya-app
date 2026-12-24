@@ -10,7 +10,7 @@ describe('Detail: models', () => {
         const list = within(await screen.findByRole('list', { name: 'Models' }))
         expect(list.getByText('gpt-x')).toBeInTheDocument()
         expect(list.getByText('128k context')).toBeInTheDocument()
-        expect(list.getByText('Vision')).toBeInTheDocument()
+        expect(list.getByText('Reads images')).toBeInTheDocument()
         expect(list.getByText('Tools')).toBeInTheDocument()
         expect(list.getByText('Reasoning')).toBeInTheDocument()
         expect(list.getByText('$1.5 in · $6 out per Mtok')).toBeInTheDocument()
@@ -99,7 +99,7 @@ describe('Detail: models', () => {
         mountDetail({ id: 'groq', api: v1Api() })
         expect(screen.getByLabelText('Model')).toHaveValue('g-1')
         expect(screen.queryByRole('list', { name: 'Models' })).toBeNull()
-        expect(screen.queryByRole('button', { name: 'Check' })).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Test' })).toBeNull()
     })
 })
 
@@ -107,7 +107,7 @@ describe('Detail: address', () => {
     it('hides the address behind a disclosure and shows the default as the placeholder', async () => {
         mountDetail({ id: 'openai' })
         expect(screen.queryByLabelText('Base URL')).toBeNull()
-        await userEvent.click(screen.getByRole('button', { name: 'Use a custom address' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
         expect(screen.getByLabelText('Base URL')).toHaveAttribute(
             'placeholder',
             'https://api.openai.example/v1'

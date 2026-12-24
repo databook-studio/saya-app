@@ -39,6 +39,8 @@ export type ContentProps = {
     /** Present only when the engine offers setup and the host stores keys. */
     providers?: ProvidersPage
     onClose: () => void
+    /** Leaves for an empty chat. */
+    onStartChat?: (() => void) | undefined
 }
 
 type Props = ContentProps & {
@@ -68,7 +70,14 @@ export function SettingsContent(props: Props) {
                 />
             )}
             {section === 'Providers' && providers && (
-                <ProvidersSection page={providers} onSaveAsProfile={onSaveAsProfile} />
+                <ProvidersSection
+                    page={providers}
+                    onSaveAsProfile={onSaveAsProfile}
+                    onStartChat={() => {
+                        props.onStartChat?.()
+                        onClose()
+                    }}
+                />
             )}
             {section === 'Models' && providers && (
                 <ModelsSection page={providers} prefill={draft} />

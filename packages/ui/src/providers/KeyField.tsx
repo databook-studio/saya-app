@@ -1,12 +1,13 @@
 import type { RefObject } from 'react'
+import { keyStoreName } from './key-store'
 import type { KeyInput } from './useKeyInput'
 
 type Props = {
     inputRef: RefObject<HTMLInputElement | null>
     input: KeyInput
     keyName: string
-    /** "Save key" stores it now; otherwise the key is stored with Check or Use. */
-    onSave(): void
+    /** "Save key" stores it now; otherwise the key is stored when the page's action runs. */
+    onSave?: (() => void) | undefined
     busy: boolean
 }
 
@@ -28,18 +29,20 @@ export function KeyField({ inputRef, input, keyName, onSave, busy }: Props) {
                 <button type="button" className="saya-btn" onClick={() => void input.paste()}>
                     Paste from clipboard
                 </button>
-                <button
-                    type="button"
-                    className="saya-btn"
-                    disabled={!input.hasKey || busy}
-                    onClick={onSave}
-                >
-                    Save key
-                </button>
+                {onSave && (
+                    <button
+                        type="button"
+                        className="saya-btn"
+                        disabled={!input.hasKey || busy}
+                        onClick={onSave}
+                    >
+                        Save key
+                    </button>
+                )}
             </div>
-            <p className="saya-field-hint">
+            <p className="saya-help">
                 {input.note ??
-                    `Stored in your system key store as "${keyName}". SAYA never shows it again.`}
+                    `Kept in your ${keyStoreName()} as “${keyName}”. SAYA never shows it again.`}
             </p>
             {input.failure && (
                 <p className="saya-banner" role="alert" data-level="error">

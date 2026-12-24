@@ -22,7 +22,7 @@ export function CheckResult({
         result.code === 'ok' || result.code === 'other' ? undefined : NEXT_STEP[result.code]
     return (
         <div
-            className={result.ok ? 'saya-field-hint' : 'saya-banner'}
+            className={result.ok ? 'saya-help' : 'saya-banner'}
             role={result.ok ? 'status' : 'alert'}
             data-level={result.ok ? undefined : 'error'}
         >

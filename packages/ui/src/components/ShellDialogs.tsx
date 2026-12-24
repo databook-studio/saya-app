@@ -116,6 +116,7 @@ export function ShellDialogs({
                     pages={pages}
                     providers={providers}
                     onClose={onCloseSettings}
+                    onStartChat={() => store.newChat()}
                 />
             )}
             {skillsOpen && (

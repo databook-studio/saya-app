@@ -58,8 +58,7 @@ describe('screens taller than the window', () => {
 
     it('lines a ghost button up with the text above it in setup', () => {
         const setup = read('../src/theme/setup.css')
-        const ghost =
-            ".saya-setup .saya-field-actions > .saya-btn[data-variant='ghost']:first-child"
+        const ghost = ".saya-setup .saya-actions > .saya-btn[data-variant='ghost']:first-child"
         expect(declarations(setup, ghost)).toMatch(
             /margin-left: calc\(-1 \* var\(--saya-space-md\)\);/
         )

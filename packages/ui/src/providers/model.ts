@@ -7,13 +7,34 @@ import type {
 } from '@saya/acp-client'
 import { providerName } from '../utils/provider-name'
 
-export const GROUPS: readonly { id: ProviderGroup; title: string }[] = [
+/** Where a provider is offered: the usual ones, the ones on this computer, then all the rest. */
+export type Shelf = 'popular' | 'local' | 'all'
+
+export const SHELVES: readonly { id: Shelf; title: string }[] = [
     { id: 'popular', title: 'Popular' },
-    { id: 'hosted', title: 'More providers' },
-    { id: 'local', title: 'Local' },
-    { id: 'custom', title: 'Custom endpoint' },
-    { id: 'cloud', title: 'Cloud' },
+    { id: 'local', title: 'On this computer' },
+    { id: 'all', title: 'All providers' },
 ]
+
+export function shelfOf(p: ProviderPreset): Shelf {
+    if (kindOf(p) === 'local') return 'local'
+    return groupOf(p) === 'popular' ? 'popular' : 'all'
+}
+
+const ORDER = { popular: 0, local: 1, hosted: 2, cloud: 3, custom: 4 }
+
+/** Within a shelf: hosted services, then company clouds, then an address of one's own. */
+export const shelved = (list: readonly ProviderPreset[], shelf: Shelf): ProviderPreset[] =>
+    list.filter(p => shelfOf(p) === shelf).sort((a, b) => ORDER[groupOf(a)] - ORDER[groupOf(b)])
+
+/** One line on what connecting it asks for. */
+export const needOf = (p: ProviderPreset): string =>
+    ({
+        key: 'API key',
+        local: 'Runs on this computer',
+        compatible: 'Your own address',
+        cloud: 'Company sign-in',
+    })[kindOf(p)]
 
 const POPULAR = new Set(['openai', 'anthropic', 'gemini', 'openrouter', 'ollama'])
 const CLOUD = new Set(['azure', 'vertex', 'bedrock'])
@@ -65,7 +86,7 @@ export interface Badge {
 export function badgeOf(p: ProviderPreset, activeId: string | undefined): Badge | undefined {
     const c = p.connection
     if (c?.active || (activeId !== undefined && p.id === activeId))
-        return { label: 'Active', tone: 'success' }
+        return { label: 'In use', tone: 'success' }
     if (!c) return undefined
     if (c.keyStored) return { label: 'Connected', tone: 'info' }
     if (c.envKey)

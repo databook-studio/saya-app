@@ -82,7 +82,7 @@ describe('Settings: Models', () => {
         await userEvent.click(dialog.getByRole('tab', { name: 'Providers' }))
         await userEvent.click(await dialog.findByRole('button', { name: /^OpenAI(?!-)/ }))
         await userEvent.click(await dialog.findByRole('button', { name: /gpt-y/ }))
-        await userEvent.click(dialog.getByRole('button', { name: 'Save as profile…' }))
+        await userEvent.click(dialog.getByRole('button', { name: 'Add to saved models…' }))
         expect(await dialog.findByLabelText('Profile name')).toBeInTheDocument()
         expect(dialog.getByRole('tab', { name: 'Models' })).toHaveAttribute('aria-selected', 'true')
         expect(dialog.getByLabelText('Provider')).toHaveValue('openai')

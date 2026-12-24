@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from '
 import { BackButton } from './BackButton'
 import { NavBack } from './nav-back'
 
-type Props = {
+export type SettingsPageProps = {
     title: string
     /** One sentence on what the page is for. */
     description?: string | undefined
@@ -18,7 +18,7 @@ type Props = {
 }
 
 /** One page of Settings (and of first run): a fixed header, a scrolling body, a fixed foot. */
-export function SettingsPage(props: Props) {
+export function SettingsPage(props: SettingsPageProps) {
     const { title, description, back, above, footer, takesFocus = false, children } = props
     const navBack = useContext(NavBack)
     const heading = useRef<HTMLHeadingElement>(null)

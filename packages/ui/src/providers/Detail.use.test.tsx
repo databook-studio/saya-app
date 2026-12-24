@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { FAKE_KEY, v2Api } from '../../test/providers-fakes'
 import { mountDetail } from '../../test/providers-mount'
 
-const check = () => screen.getByRole('button', { name: 'Check' })
+const check = () => screen.getByRole('button', { name: 'Test' })
 
 describe('Detail: check before saving', () => {
     it('checks the candidate with its key name and shows the result', async () => {
@@ -62,7 +62,7 @@ describe('Detail: check before saving', () => {
 describe('Detail: use this provider', () => {
     it('hands over the choice: model, key name and address', async () => {
         const { onUse } = mountDetail({ id: 'groq' })
-        await userEvent.click(screen.getByRole('button', { name: 'Use a custom address' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
         await userEvent.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
         await userEvent.click(screen.getByRole('button', { name: 'Use this provider' }))
         await waitFor(() => expect(onUse).toHaveBeenCalled())
@@ -119,7 +119,7 @@ describe('Detail: use this provider', () => {
 
     it('goes back to the list', async () => {
         const { onBack } = mountDetail({ id: 'groq' })
-        await userEvent.click(screen.getByRole('button', { name: 'Back to list' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Back to Providers' }))
         expect(onBack).toHaveBeenCalled()
     })
 })

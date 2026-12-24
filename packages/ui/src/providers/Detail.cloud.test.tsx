@@ -5,12 +5,15 @@ import { FAKE_KEY, v2Api } from '../../test/providers-fakes'
 import { mountDetail } from '../../test/providers-mount'
 
 const field = (label: string) => screen.getByLabelText(label)
-const check = () => screen.getByRole('button', { name: 'Check' })
+const advanced = () => userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
+const check = () => screen.getByRole('button', { name: 'Test' })
 const use = () => screen.getByRole('button', { name: 'Use this provider' })
 
 describe('Detail: a cloud route', () => {
-    it("draws the route's own questions with required marks and placeholders", () => {
+    it("draws the route's own questions with required marks and placeholders", async () => {
         mountDetail({ id: 'azure' })
+        expect(screen.queryByLabelText('API version')).toBeNull()
+        await advanced()
         expect(field('Endpoint')).toBeRequired()
         expect(field('Endpoint')).toHaveAttribute(
             'placeholder',
@@ -97,6 +100,7 @@ describe('Detail: a cloud route', () => {
     it('hands the route to the review as the whole answer', async () => {
         const { onUse } = mountDetail({ id: 'bedrock' })
         await userEvent.type(field('AWS region'), 'eu-west-1')
+        await advanced()
         await userEvent.type(field('Shared-credentials profile'), 'work')
         await userEvent.click(use())
         await waitFor(() => expect(onUse).toHaveBeenCalled())

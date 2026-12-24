@@ -14,7 +14,7 @@ function mount(over: Partial<SetupApiV2> = {}) {
 }
 
 const open = async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Advanced' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
     return screen.findByLabelText('Temperature')
 }
 const row = (label: string) => screen.getByText(label, { selector: 'label' }).closest('li')!
@@ -23,18 +23,18 @@ const save = () => screen.getByRole('button', { name: 'Save changes' })
 describe('Advanced settings', () => {
     it('is closed until asked, and asks the engine only then', async () => {
         const { api } = mount()
-        expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute(
+        expect(screen.getByRole('button', { name: 'Advanced settings' })).toHaveAttribute(
             'aria-expanded',
             'false'
         )
         expect(api.settings).not.toHaveBeenCalled()
         await open()
-        expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute(
+        expect(screen.getByRole('button', { name: 'Advanced settings' })).toHaveAttribute(
             'aria-expanded',
             'true'
         )
         expect(api.settings).toHaveBeenCalledTimes(1)
-        await userEvent.click(screen.getByRole('button', { name: 'Advanced' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
         expect(screen.queryByLabelText('Temperature')).toBeNull()
     })
 
@@ -185,7 +185,7 @@ describe('Advanced settings', () => {
 
     it('shows a list that could not load as a message', async () => {
         mount({ settings: vi.fn().mockRejectedValue(new Error('x')) })
-        await userEvent.click(screen.getByRole('button', { name: 'Advanced' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
         expect(await screen.findByRole('alert')).toBeInTheDocument()
     })
 

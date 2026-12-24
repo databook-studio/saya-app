@@ -78,7 +78,7 @@ describe('SetupGate', () => {
     it('goes straight to the connection test after the engine restarted', async () => {
         const a = api(UNCONFIGURED)
         const { onPhase } = mount(a, 'testing')
-        await userEvent.click(await screen.findByRole('button', { name: 'Start using SAYA' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Start a chat' }))
         expect(onPhase).toHaveBeenCalledWith('dismissed')
         expect(a.status).not.toHaveBeenCalled()
     })

@@ -1,100 +1,193 @@
-import { useState } from 'react'
-import type { KeySource, SetupProbe } from '@saya/acp-client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ProviderPreset } from '@saya/acp-client'
 import { useLoad } from '../panel/useLoad'
 import { Advanced } from '../providers/Advanced'
-import { CheckResult } from '../providers/CheckResult'
+import { Detail } from '../providers/Detail'
+import { named, shownProblems } from '../providers/model'
+import type { Outcome } from '../providers/ProviderStatus'
 import { ProvidersFlow } from '../providers/ProvidersFlow'
-import { providerName } from '../utils/provider-name'
-import { setupError } from '../setup/errors'
-import type { ProfileDraft } from '../providers/types'
+import { requestOf, type Choice, type ProfileDraft } from '../providers/types'
+import { ReviewStep } from '../setup/ReviewStep'
 import { isPhased, isV2 } from '../setup/types'
 import type { ProvidersPage } from './host-types'
-
-const KEY_TEXT: Record<KeySource, string> = {
-    env: 'An environment variable',
-    keyring: 'Your system key store',
-    file: 'A file',
-    none: 'None found',
-}
+import { SettingsPage } from './kit'
+import { connected, inUse } from './provider-card'
+import { ProviderAdded } from './ProviderAdded'
+import { useReturnFocus } from './useReturnFocus'
+import { YourProviders } from './YourProviders'
 
 type Props = {
     page: ProvidersPage
-    /** The provider page's "Save as profile…": opens Settings > Models with the draft. */
+    /** The provider page's "Add to saved models…": opens Settings > Models with the draft. */
     onSaveAsProfile?: ((draft: ProfileDraft) => void) | undefined
+    /** Leaves Settings for an empty chat. */
+    onStartChat(): void
 }
 
-/** What the engine uses now, a test of it, and the gallery to choose or add another provider. */
-export function ProvidersSection({ page, onSaveAsProfile }: Props) {
+type View =
+    | { at: 'list' }
+    | { at: 'provider'; id: string }
+    | { at: 'review'; choice: Choice }
+    | { at: 'add' }
+    | { at: 'added'; choice: Choice; used: boolean }
+
+/**
+ * The restart a new provider needs is put off until the success page is left, so that page is not
+ * lost with the engine. Leaving in any way (a button, another page, closing Settings) runs it.
+ */
+function useOwedRestart(restart: () => void) {
+    const owed = useRef(false)
+    const latest = useRef(restart)
+    useEffect(() => {
+        latest.current = restart
+    })
+    const settle = useCallback(() => {
+        if (!owed.current) return
+        owed.current = false
+        latest.current()
+    }, [])
+    useEffect(() => settle, [settle])
+    const owe = useCallback(() => {
+        owed.current = true
+    }, [])
+    return { owe, settle }
+}
+
+/** The providers that are set up, each one's page, and the steps that add another. */
+export function ProvidersSection({ page, onSaveAsProfile, onStartChat }: Props) {
     const { api, keys, hosts, restart } = page
-    const status = useLoad(() => api.status(), 'status')
-    const [testing, setTesting] = useState<SetupProbe | 'running'>()
-    const data = status.state === 'ready' ? status.data : undefined
-    const test = async () => {
-        setTesting('running')
-        try {
-            setTesting(await api.probe())
-        } catch (e) {
-            setTesting({ ok: false, message: setupError(e) })
-        }
+    const [view, setView] = useState<View>({ at: 'list' })
+    const [round, setRound] = useState(0)
+    const [tested, setTested] = useState<ReadonlyMap<string, Outcome>>(new Map())
+    const status = useLoad(() => api.status(), 'status', round)
+    const providers = useLoad(() => api.providers().then(named), 'providers', round)
+    const owed = useOwedRestart(restart)
+    const ready = providers.state === 'ready'
+    const { root: listRef, returnTo } = useReturnFocus(view.at === 'list', ready)
+    const info = status.state === 'ready' ? status.data : undefined
+    const list = providers.state === 'ready' ? providers.data : []
+    const reload = () => setRound(n => n + 1)
+    const toList = () => {
+        owed.settle()
+        setView({ at: 'list' })
     }
-    return (
-        <>
-            {status.state === 'loading' && <p className="saya-empty">Loading…</p>}
-            {status.state === 'error' && (
-                <p className="saya-banner" role="alert" data-level="error">
-                    {status.message}
-                </p>
-            )}
-            {data && (
-                <dl className="saya-approval-facts">
-                    <dt>Provider</dt>
-                    <dd>{data.provider ? providerName(data.provider) : 'Not set'}</dd>
-                    <dt>Model</dt>
-                    <dd>{data.model ?? 'Not set'}</dd>
-                    {data.endpointHost && (
-                        <>
-                            <dt>Endpoint</dt>
-                            <dd>{data.endpointHost}</dd>
-                        </>
-                    )}
-                    <dt>Key</dt>
-                    <dd>{KEY_TEXT[data.keySource]}</dd>
-                </dl>
-            )}
-            {data && data.problems.length > 0 && (
-                <ul className="saya-setup-problems" aria-label="What needs fixing">
-                    {data.problems.map(p => (
-                        <li key={p}>{p}</li>
-                    ))}
-                </ul>
-            )}
-            <div className="saya-field-actions">
-                <button
-                    type="button"
-                    className="saya-btn"
-                    disabled={testing === 'running'}
-                    onClick={() => void test()}
-                >
-                    Test connection
-                </button>
-            </div>
-            {testing === 'running' && <p role="status">Testing the connection…</p>}
-            {testing && testing !== 'running' && testing.code && (
-                <CheckResult result={{ ...testing, code: testing.code }} />
-            )}
-            {testing && testing !== 'running' && !testing.code && (
-                <p className="saya-field-hint" role={testing.ok ? 'status' : 'alert'}>
-                    {testing.message}
-                </p>
-            )}
-            {isV2(api) && <Advanced api={api} onSaved={restart} />}
+
+    if (view.at === 'add')
+        return (
             <ProvidersFlow
                 api={api}
                 keys={keys}
                 hosts={hosts}
-                onSaved={restart}
-                onSaveAsProfile={isPhased(api) ? onSaveAsProfile : undefined}
+                back={{ to: 'Providers', onBack: () => (reload(), toList()) }}
+                onSaved={(choice, used) => {
+                    if (used) owed.owe()
+                    reload()
+                    setView({ at: 'added', choice, used })
+                }}
             />
-        </>
+        )
+    if (view.at === 'added')
+        return (
+            <ProviderAdded
+                choice={view.choice}
+                used={view.used}
+                onBack={toList}
+                onStartChat={onStartChat}
+            />
+        )
+    const provider = view.at === 'provider' ? list.find(p => p.id === view.id) : undefined
+    const open = (p: ProviderPreset) => {
+        returnTo(p.id)
+        setView({ at: 'provider', id: p.id })
+    }
+    if (view.at === 'review')
+        return (
+            <SettingsPage
+                title="Review the change"
+                back={{ to: 'Providers', onBack: toList }}
+                takesFocus
+            >
+                <ReviewStep
+                    api={api}
+                    request={requestOf(view.choice)}
+                    title={`What will change for ${view.choice.label ?? view.choice.provider.name}`}
+                    onBack={() => setView({ at: 'provider', id: view.choice.provider.id })}
+                    onSaved={() => {
+                        toList()
+                        reload()
+                        restart()
+                    }}
+                />
+            </SettingsPage>
+        )
+    if (provider)
+        return (
+            <Detail
+                key={provider.id}
+                api={api}
+                keys={keys}
+                provider={provider}
+                activeModel={inUse(provider, info) ? info?.model : undefined}
+                status={{
+                    active: inUse(provider, info),
+                    endpointHost: inUse(provider, info) ? info?.endpointHost : undefined,
+                    hasKey: info !== undefined && info.keySource !== 'none',
+                }}
+                onTested={outcome => setTested(was => new Map(was).set(provider.id, outcome))}
+                onBack={toList}
+                onKeysChanged={reload}
+                onSaveAsProfile={isPhased(api) ? onSaveAsProfile : undefined}
+                onUse={choice => setView({ at: 'review', choice })}
+            />
+        )
+    const problems = shownProblems(info?.problems ?? [])
+    return (
+        <SettingsPage title="Providers" description="Where the models that answer you come from.">
+            <div ref={listRef} className="saya-page-column">
+                {(status.state === 'loading' || providers.state === 'loading') && (
+                    <p role="status">Loading…</p>
+                )}
+                {[status, providers].map(
+                    (load, i) =>
+                        load.state === 'error' && (
+                            <p key={i} className="saya-banner" role="alert" data-level="error">
+                                {load.message}
+                            </p>
+                        )
+                )}
+                {problems.length > 0 && (
+                    <ul className="saya-setup-problems" aria-label="What needs fixing">
+                        {problems.map(p => (
+                            <li key={p}>{p}</li>
+                        ))}
+                    </ul>
+                )}
+                {ready && (
+                    <>
+                        <YourProviders
+                            providers={connected(list, info)}
+                            status={info}
+                            tested={tested}
+                            onOpen={open}
+                        />
+                        <div className="saya-actions">
+                            <button
+                                type="button"
+                                className="saya-btn"
+                                data-variant="primary"
+                                data-return="add"
+                                onClick={() => {
+                                    returnTo('add')
+                                    setView({ at: 'add' })
+                                }}
+                            >
+                                Add a provider
+                            </button>
+                        </div>
+                    </>
+                )}
+                {isV2(api) && <Advanced api={api} onSaved={restart} />}
+            </div>
+        </SettingsPage>
     )
 }

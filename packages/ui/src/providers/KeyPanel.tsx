@@ -3,6 +3,7 @@ import { ConfirmDialog } from '../primitives'
 import type { ProviderKeys } from '../setup/types'
 import { KeyField } from './KeyField'
 import { kindOf } from './model'
+import { keyStoreName } from './key-store'
 import type { ProviderKey } from './useProviderKey'
 
 type Props = {
@@ -11,17 +12,28 @@ type Props = {
     keyName: string | undefined
     state: ProviderKey
     busy: boolean
-    onSave(): void
+    /** Absent: the key is stored when the step is continued. */
+    onSave?: (() => void) | undefined
+    /** Whether a stored key is removed here; a provider's own removal may sit elsewhere. */
+    removeHere?: boolean
 }
 
 /** Where the key stands (stored, in the environment, optional) and the ways to change it. */
-export function KeyPanel({ provider, keys, keyName, state: k, busy, onSave }: Props) {
+export function KeyPanel({
+    provider,
+    keys,
+    keyName,
+    state: k,
+    busy,
+    onSave,
+    removeHere = true,
+}: Props) {
     return (
         <>
             {k.stored && (
                 <div className="saya-setup-field">
-                    <p className="saya-field-hint">A key is stored in your system key store.</p>
-                    <div className="saya-field-actions">
+                    <p className="saya-help">A key is stored in your {keyStoreName()}.</p>
+                    <div className="saya-actions">
                         <button
                             type="button"
                             className="saya-btn"
@@ -29,18 +41,21 @@ export function KeyPanel({ provider, keys, keyName, state: k, busy, onSave }: Pr
                         >
                             Replace key
                         </button>
-                        <button
-                            type="button"
-                            className="saya-btn"
-                            onClick={() => k.setAsking(true)}
-                        >
-                            Remove key
-                        </button>
+                        {removeHere && (
+                            <button
+                                type="button"
+                                className="saya-btn"
+                                data-variant="danger-text"
+                                onClick={() => k.setAsking(true)}
+                            >
+                                Remove key
+                            </button>
+                        )}
                     </div>
                 </div>
             )}
             {!k.stored && k.env && (
-                <p className="saya-field-hint">
+                <p className="saya-help">
                     Using {provider.keyEnvVar} from your environment. To remove it, unset the
                     variable.
                 </p>
@@ -67,7 +82,7 @@ export function KeyPanel({ provider, keys, keyName, state: k, busy, onSave }: Pr
                 />
             )}
             {kindOf(provider) === 'key' && keys.openKeyPage && (
-                <div className="saya-field-actions">
+                <div className="saya-actions">
                     <button
                         type="button"
                         className="saya-btn"
@@ -83,7 +98,7 @@ export function KeyPanel({ provider, keys, keyName, state: k, busy, onSave }: Pr
                     {k.failure}
                 </p>
             )}
-            {k.asking && keyName && (
+            {removeHere && k.asking && keyName && (
                 <ConfirmDialog
                     title="Remove the stored key?"
                     description="SAYA cannot reach this provider until you add a key again. The settings stay as they are."

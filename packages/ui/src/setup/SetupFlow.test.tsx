@@ -47,12 +47,17 @@ function mount(over: Partial<SetupFlowProps> = {}, a: SetupApi = api()) {
 const keyField = () => screen.getByLabelText('API key') as HTMLInputElement
 const row = (name: string) => screen.getByText(name, { selector: '.saya-provider-name' })
 
-/** Gallery → Alpha AI page → key typed → Use this provider → the review. */
+const next = (user: ReturnType<typeof userEvent.setup>, name = 'Continue') =>
+    user.click(screen.getByRole('button', { name }))
+
+/** Choose Alpha AI → key typed → Continue → the model step → Finish → the review. */
 async function toReview(typeKey = true, user = userEvent.setup()) {
     await screen.findByLabelText('Search providers')
     await user.click(row('Alpha AI'))
     if (typeKey) await user.type(await screen.findByLabelText('API key'), FAKE_KEY)
-    await user.click(screen.getByRole('button', { name: 'Use this provider' }))
+    await next(user)
+    await screen.findByRole('button', { name: 'Finish' })
+    await next(user, 'Finish')
     await screen.findByText(/What will change/)
     return user
 }
@@ -63,15 +68,17 @@ describe('SetupFlow: gallery and provider page', () => {
         await screen.findByLabelText('Search providers')
         expect(row('Alpha AI')).toBeInTheDocument()
         await userEvent.click(row('Alpha AI'))
-        expect(screen.getByLabelText('Model')).toHaveValue('a-1')
+        await userEvent.type(screen.getByLabelText('API key'), FAKE_KEY)
+        await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+        expect(await screen.findByLabelText('Model')).toHaveValue('a-1')
     })
 
-    it('goes back to the list from a provider page', async () => {
+    it('goes back to the list from the connect step', async () => {
         mount()
         await userEvent.click(
             await screen.findByText('Custom endpoint', { selector: '.saya-provider-name' })
         )
-        await userEvent.click(screen.getByRole('button', { name: 'Back to list' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Back' }))
         expect(screen.getByLabelText('Search providers')).toBeInTheDocument()
     })
 
@@ -124,8 +131,9 @@ describe('SetupFlow: key and review', () => {
         const user = userEvent.setup()
         await user.click(await screen.findByText('Alpha AI', { selector: '.saya-provider-name' }))
         await user.type(keyField(), FAKE_KEY)
-        await user.click(screen.getByRole('button', { name: 'Use this provider' }))
+        await next(user)
         expect(await screen.findByRole('alert')).toHaveTextContent(/could not be stored/i)
+        expect(screen.queryByRole('button', { name: 'Finish' })).toBeNull()
         expect(document.body.textContent).not.toContain(FAKE_KEY)
         expect(a.plan).not.toHaveBeenCalled()
         expect(a.apply).not.toHaveBeenCalled()
@@ -147,11 +155,11 @@ describe('SetupFlow: key and review', () => {
         const { keys } = mount()
         const user = userEvent.setup()
         await user.click(await screen.findByText('Alpha AI', { selector: '.saya-provider-name' }))
-        expect(screen.getByRole('button', { name: 'Use this provider' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
         expect(keys.store).not.toHaveBeenCalled()
     })
 
-    it('Back from the review returns to the provider page', async () => {
+    it('Back from the review returns to the model step', async () => {
         mount()
         const user = await toReview()
         await user.click(screen.getByRole('button', { name: 'Back' }))
@@ -163,7 +171,7 @@ describe('SetupFlow: test connection', () => {
     it('probes and offers to finish when it works', async () => {
         const { props } = mount({ startAt: 'test' })
         expect(await screen.findByText('Reached the provider.')).toBeInTheDocument()
-        await userEvent.click(screen.getByRole('button', { name: 'Start using SAYA' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Start a chat' }))
         expect(props.onDone).toHaveBeenCalled()
     })
 

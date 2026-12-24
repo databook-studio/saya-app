@@ -72,17 +72,20 @@ const NAMES: Record<string, string> = {
     openai_compatible: 'OpenAI-compatible endpoint',
 }
 
-/** Gallery → the provider's page (key typed when it needs one) → Use this provider. */
-async function choose(
-    id: string,
-    extra?: (user: ReturnType<typeof userEvent.setup>) => Promise<void>,
-    typeKey = id === 'openai'
-) {
+type User = ReturnType<typeof userEvent.setup>
+
+/** Continue from the connect step, then Finish on the model step. */
+async function finish(user: User) {
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.click(await screen.findByRole('button', { name: 'Finish' }))
+}
+
+/** Choose → connect (key typed when it needs one) → pick a model → the review. */
+async function choose(id: string, typeKey = id === 'openai') {
     const user = userEvent.setup()
     await user.click(await screen.findByText(NAMES[id]!, { selector: '.saya-provider-name' }))
-    await extra?.(user)
     if (typeKey) await user.type(key(), FAKE_KEY)
-    await user.click(screen.getByRole('button', { name: 'Use this provider' }))
+    await finish(user)
     return user
 }
 
@@ -129,9 +132,9 @@ describe('key and endpoint rules per provider', () => {
         await user.click(
             await screen.findByText(NAMES.openai_compatible!, { selector: '.saya-provider-name' })
         )
-        expect(screen.getByRole('button', { name: 'Use this provider' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
         await user.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
-        await user.click(screen.getByRole('button', { name: 'Use this provider' }))
+        await finish(user)
         await screen.findByRole('table')
         expect(a.plan).toHaveBeenLastCalledWith({
             provider: 'openai_compatible',
@@ -152,7 +155,7 @@ describe('key and endpoint rules per provider', () => {
         await user.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
         await user.click(screen.getByLabelText('This endpoint needs an API key'))
         await user.type(key(), FAKE_KEY)
-        await user.click(screen.getByRole('button', { name: 'Use this provider' }))
+        await finish(user)
         await screen.findByRole('table')
         expect(keys.store).toHaveBeenCalledWith('openai_compatible', FAKE_KEY)
         expect(a.plan).toHaveBeenLastCalledWith(
