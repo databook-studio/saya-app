@@ -124,8 +124,51 @@ function Write-Without-Folder($process) {
     Start-Sleep 5
     Shot '4-written'
 }
-function Look-At-Settings($process) {
+# Whether the Settings dialog is up, waiting a few seconds for it.
+function Settings-Open($process) {
+    $process.Refresh()
+    $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+    $by = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'Close settings')
+    for ($i = 0; $i -lt 8; $i++) {
+        if ($window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $by)) { return $true }
+        Start-Sleep 1
+    }
+    $false
+}
+# "Saya menu", then its Settings item, whose name also carries the shortcut.
+function Settings-From-Menu($process) {
+    Click $process 'Saya menu'
+    Start-Sleep 2
+    $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+    $items = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+        (New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+            [System.Windows.Automation.ControlType]::MenuItem)))
+    $settings = $items | Where-Object { $_.Current.Name -like 'Settings*' } | Select-Object -First 1
+    if (-not $settings) { throw "no Settings item in the menu: $(($items | ForEach-Object { $_.Current.Name }) -join '; ')" }
+    Click-Element $settings
+}
+# Ctrl+, must open Settings. When it does not, the run still finds out why (lost focus, the key,
+# or the dialog itself), takes the pictures through the menu, and then fails.
+function Open-Settings($process) {
     [System.Windows.Forms.SendKeys]::SendWait('^,')
+    Start-Sleep 1
+    Shot '6-after-ctrl-comma'
+    if (Settings-Open $process) { return 'the shortcut' }
+    $r = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle).Current.BoundingRectangle
+    [void][Win32.Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+    [Win32.Mouse]::mouse_event(2, 0, 0, 0, [System.UIntPtr]::Zero)
+    [Win32.Mouse]::mouse_event(4, 0, 0, 0, [System.UIntPtr]::Zero)
+    [System.Windows.Forms.SendKeys]::SendWait('^,')
+    if (Settings-Open $process) { return 'the shortcut, only after a click in the window' }
+    Settings-From-Menu $process
+    if (Settings-Open $process) { return 'the menu only' }
+    throw 'Settings opened neither from Ctrl+, nor from the menu'
+}
+function Look-At-Settings($process) {
+    $way = Open-Settings $process
+    "settings opened by $way" | Tee-Object -Append (Join-Path $Look 'chat.txt')
     foreach ($page in 'Providers', 'Models') {
         Click $process $page ([System.Windows.Automation.ControlType]::TabItem)
         Start-Sleep 3
@@ -133,6 +176,7 @@ function Look-At-Settings($process) {
     }
     Click $process 'Close settings'
     Start-Sleep 1
+    if ($way -ne 'the shortcut') { throw "Ctrl+, did not open Settings at once: it opened by $way" }
 }
 
 $running = Start-Process $App -PassThru

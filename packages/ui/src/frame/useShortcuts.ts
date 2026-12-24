@@ -75,18 +75,30 @@ const TEXT_KEYS: Partial<Record<string, 1 | -1 | 0>> = {
     Numpad0: 0,
 }
 
+/**
+ * The key's place on the keyboard. Software that types (a remote desktop, an on-screen keyboard,
+ * automation) can send none; the character then says which key was meant.
+ */
+function place(event: KeyboardEvent): string {
+    if (event.code) return event.code
+    if (/^[a-z]$/i.test(event.key)) return `Key${event.key.toUpperCase()}`
+    if (event.key === '\\') return 'Backslash'
+    return event.key === '`' ? 'Backquote' : ''
+}
+
 function pick(event: KeyboardEvent, on: Shortcuts): (() => void) | undefined {
-    const size = TEXT_KEYS[event.code]
+    const code = place(event)
+    const size = TEXT_KEYS[code]
     if (size !== undefined && !event.altKey && (size === 1 || !event.shiftKey))
         return () => on.textSize(size)
-    if (event.altKey && !event.shiftKey) return event.code === 'KeyB' ? on.togglePanel : undefined
+    if (event.altKey && !event.shiftKey) return code === 'KeyB' ? on.togglePanel : undefined
     if (event.shiftKey && !event.altKey) {
-        if (event.code === 'KeyD') return on.changes
-        if (event.code === 'KeyT') return on.tasks
-        if (event.code === 'KeyA') return on.activity
-        if (event.code === 'KeyJ') return on.jobs
-        if (event.code === 'KeyF') return on.files
-        if (event.code === 'KeyP') return on.preview
+        if (code === 'KeyD') return on.changes
+        if (code === 'KeyT') return on.tasks
+        if (code === 'KeyA') return on.activity
+        if (code === 'KeyJ') return on.jobs
+        if (code === 'KeyF') return on.files
+        if (code === 'KeyP') return on.preview
         return undefined
     }
     if (
@@ -94,16 +106,17 @@ function pick(event: KeyboardEvent, on: Shortcuts): (() => void) | undefined {
         !event.metaKey &&
         !event.altKey &&
         !event.shiftKey &&
-        event.code === 'Backquote'
+        code === 'Backquote'
     ) {
         return on.terminal
     }
     if (event.altKey || event.shiftKey) return undefined
-    if (event.code === 'KeyB') return on.toggleSidebar
-    if (event.code === 'KeyK') return on.search
-    if (event.code === 'KeyN') return on.newChat
-    if (event.code === 'KeyF') return on.find
-    if (event.code === 'Comma') return on.settings
-    if (event.code === 'Backslash') return on.split
+    if (code === 'KeyB') return on.toggleSidebar
+    if (code === 'KeyK') return on.search
+    if (code === 'KeyN') return on.newChat
+    if (code === 'KeyF') return on.find
+    // The comma is elsewhere on some layouts (AZERTY), and the label promises the character.
+    if (code === 'Comma' || event.key === ',') return on.settings
+    if (code === 'Backslash') return on.split
     return undefined
 }
