@@ -129,6 +129,8 @@ export interface ChatHost {
      * and keeps no copy. Absent: no setup flow and no Providers page.
      */
     providerKeys?: ProviderKeys
+    /** A native file chooser for an MCP server's program. Absent: the path is typed. */
+    pickProgram?(): Promise<string | null>
     /** A line at the foot of the sidebar, such as "Relaunch to update". */
     banner?: { label: string; onAction(): void }
 }

@@ -28,6 +28,8 @@ export function SettingsDialog(props: Props) {
         providers: providers !== undefined,
         models: providers !== undefined && isPhased(providers.api),
         bypass: providers !== undefined && isV2(providers.api),
+        servers: props.servers !== undefined,
+        search: props.search !== undefined,
     })
     const body = useRef<HTMLDivElement>(null)
     const select = (name: Section, open: boolean) => {

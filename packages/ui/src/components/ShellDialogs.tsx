@@ -9,6 +9,7 @@ import { LinkConfirm } from './LinkConfirm'
 import { TrayBridge } from './TrayBridge'
 import { useChatPages } from './useChatPages'
 import { hasProviderPage } from './provider-page'
+import { mcpConfig, webSearchConfig } from './tool-pages'
 import { SHORTCUT_GROUPS } from './shortcut-groups'
 import type { ChatHost } from './types'
 
@@ -87,6 +88,16 @@ export function ShellDialogs({
                 : undefined,
         [offered, providerKeys, restart, store, prefs.localHosts, onPrefs]
     )
+    // What the engine offers is known once it is ready.
+    const ready = state.engine.state === 'ready'
+    const servers = useMemo(
+        () => (ready ? mcpConfig(store.client, host) : undefined),
+        [ready, store, host]
+    )
+    const search = useMemo(
+        () => (ready ? webSearchConfig(store.client, host) : undefined),
+        [ready, store, host]
+    )
     return (
         <>
             <TrayBridge
@@ -116,6 +127,8 @@ export function ShellDialogs({
                     reach={host.reach}
                     pages={pages}
                     providers={providers}
+                    servers={servers}
+                    search={search}
                     onClose={onCloseSettings}
                     onStartChat={() => store.newChat()}
                 />

@@ -1,0 +1,229 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { McpEntry, McpServerRow, McpStatement, SetupPlan } from '@saya/acp-client'
+import { McpPage } from './McpPage'
+import type { McpConfig } from './types'
+
+const SAVED: McpServerRow = {
+    name: 'docs',
+    kind: 'program',
+    command: '/usr/local/bin/docs',
+    args: ['--stdio'],
+    folder: '/h',
+    foundAt: '/usr/local/bin/docs',
+    alsoPassed: ['PATH'],
+    env: [{ name: 'T', from: 'keyring', key: 'mcp.docs.t', ownKey: true, resolves: false }],
+    warnings: [],
+    digest: 'd1',
+    layer: 'user',
+    editable: true,
+    used: true,
+}
+const PROJECT: McpServerRow = {
+    ...SAVED,
+    name: 'theirs',
+    env: [],
+    digest: 'd2',
+    layer: 'project',
+    editable: false,
+    used: false,
+}
+
+function statement(entry: McpEntry): McpStatement[] {
+    if (!('command' in entry)) return []
+    return [
+        {
+            name: entry.name,
+            kind: 'program',
+            command: entry.command,
+            args: entry.args ?? [],
+            folder: '/h',
+            alsoPassed: ['PATH'],
+            env: [],
+            warnings: [{ field: 'args', reason: 'hidden-characters' }],
+            digest: 'new',
+        },
+    ]
+}
+
+function fake(servers: McpServerRow[] = []) {
+    const calls: unknown[] = []
+    const api = {
+        key: {},
+        max: 8,
+        keys: {
+            store: vi.fn(async (name: string) => void calls.push(['store', name])),
+            remove: vi.fn(async (name: string) => void calls.push(['remove', name])),
+        },
+        list: vi.fn(async () => ({ servers, truncated: false })),
+        test: vi.fn(async () => ({
+            ok: true,
+            tools: [{ name: 'read', description: '<img src=x>' }],
+            dropped: [],
+        })),
+        plan: vi.fn(async (entries: McpEntry[]): Promise<SetupPlan> => {
+            calls.push(['plan', entries])
+            const first = entries[0]!
+            return {
+                planId: 'plan-1',
+                file: 'c',
+                created: false,
+                changes: [],
+                mcp: statement(first),
+                keysNoLongerUsed: 'remove' in first ? ['mcp.docs.t'] : [],
+            }
+        }),
+        apply: vi.fn(async (planId: string) => void calls.push(['apply', planId])),
+        pickProgram: vi.fn(async () => '/opt/tools/npx'),
+    } satisfies McpConfig
+    return { api, calls }
+}
+
+async function open(servers?: McpServerRow[]) {
+    const ctx = fake(servers)
+    const view = render(<McpPage api={ctx.api} cwd="/work" />)
+    await screen.findByRole('button', { name: 'Add a server' })
+    return { ...ctx, ...view, user: userEvent.setup() }
+}
+
+const type = async (user: ReturnType<typeof userEvent.setup>, label: string, text: string) =>
+    user.type(screen.getByLabelText(label), text)
+
+describe('McpPage list', () => {
+    it('says what each server is, where its keys are, and why one cannot be changed', async () => {
+        const { api } = await open([SAVED, PROJECT])
+        expect(api.list).toHaveBeenCalledWith('/work')
+        const docs = within(screen.getByRole('listitem', { name: 'docs' }))
+        expect(docs.getByText('/usr/local/bin/docs --stdio')).toBeInTheDocument()
+        expect(docs.getByText(/T: mcp\.docs\.t in .*\(not found\)/)).toBeInTheDocument()
+        expect(docs.getByText('Not tested since SAYA started.')).toBeInTheDocument()
+        const theirs = within(screen.getByRole('listitem', { name: 'theirs' }))
+        expect(theirs.getByText(/folder’s own settings file/)).toBeInTheDocument()
+        expect(theirs.queryByRole('button')).not.toBeInTheDocument()
+    })
+
+    it('tests a saved server and shows what it wrote as text', async () => {
+        const { api, user } = await open([SAVED])
+        await user.click(screen.getByRole('button', { name: 'Test' }))
+        expect(api.test).toHaveBeenCalledWith({ name: 'docs', digest: 'd1' })
+        expect(await screen.findByText('<img src=x>')).toBeInTheDocument()
+        expect(document.querySelector('img')).toBeNull()
+    })
+
+    it('removes after asking, then asks separately about its keys', async () => {
+        const { api, user } = await open([SAVED])
+        await user.click(screen.getByRole('button', { name: 'Remove' }))
+        expect(api.plan).not.toHaveBeenCalled()
+        await user.click(
+            within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' })
+        )
+        await waitFor(() => expect(api.apply).toHaveBeenCalledWith('plan-1'))
+        expect(api.plan).toHaveBeenCalledWith([{ name: 'docs', remove: true }])
+        const keys = await screen.findByRole('alertdialog', { name: 'Delete its stored keys too?' })
+        expect(api.keys.remove).not.toHaveBeenCalled()
+        await user.click(within(keys).getByRole('button', { name: 'Delete' }))
+        expect(api.keys.remove).toHaveBeenCalledWith('mcp.docs.t')
+    })
+})
+
+describe('McpPage adding', () => {
+    async function fill(user: ReturnType<typeof userEvent.setup>) {
+        await user.click(screen.getByRole('button', { name: 'Add a server' }))
+        await type(user, 'Name', 'files')
+        await type(user, 'Program', 'npx')
+        await user.click(screen.getByRole('button', { name: 'Add an argument' }))
+        await type(user, 'Argument 1', '-y')
+        await user.click(screen.getByRole('button', { name: 'Add a variable' }))
+        await type(user, 'Name of variable 1', 'TOKEN')
+        await type(user, 'Value of TOKEN', 'sk-very-secret')
+    }
+
+    it('stores the key, plans by name only, shows what would run, and saves on Save', async () => {
+        const { api, calls, user } = await open()
+        await fill(user)
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await screen.findByRole('heading', { name: 'Check files' })
+        expect(calls[0]).toEqual(['store', 'mcp.files.token'])
+        expect(JSON.stringify(api.plan.mock.calls)).not.toContain('secret')
+        expect(document.body.innerHTML).not.toContain('secret')
+        expect(
+            screen.getByText('This program runs on this computer with your rights.')
+        ).toBeInTheDocument()
+        expect(screen.getByText(/has characters that cannot be seen/)).toBeInTheDocument()
+        expect(screen.getByText(/could not find this program/)).toBeInTheDocument()
+        expect(api.apply).not.toHaveBeenCalled()
+        await user.click(screen.getByRole('button', { name: 'Test' }))
+        expect(api.test).toHaveBeenCalledWith({ planId: 'plan-1', name: 'files' })
+        await screen.findByText('It works: 1 tool')
+        await user.click(screen.getByRole('button', { name: 'Save' }))
+        expect(
+            await screen.findByText(/files is saved\. It starts in new chats/)
+        ).toBeInTheDocument()
+        expect(api.apply).toHaveBeenCalledWith('plan-1')
+        expect(api.keys.remove).not.toHaveBeenCalled()
+    })
+
+    it('takes back a key stored for a server that is not saved', async () => {
+        const { api, user, unmount } = await open()
+        await fill(user)
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await screen.findByRole('heading', { name: 'Check files' })
+        unmount()
+        expect(api.keys.remove).toHaveBeenCalledWith('mcp.files.token')
+    })
+
+    it('asks before a server is given a key that is not its own', async () => {
+        const { api, user } = await open()
+        await user.click(screen.getByRole('button', { name: 'Add a server' }))
+        await type(user, 'Name', 'files')
+        await type(user, 'Program', 'npx')
+        await user.click(screen.getByRole('button', { name: 'Add a variable' }))
+        await type(user, 'Name of variable 1', 'TOKEN')
+        await user.selectOptions(screen.getByLabelText('Where TOKEN comes from'), 'env')
+        await type(user, 'Environment variable for TOKEN', 'OPENAI_API_KEY')
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        const ask = screen.getByRole('alertdialog')
+        expect(ask).toHaveTextContent('the environment variable OPENAI_API_KEY')
+        expect(api.plan).not.toHaveBeenCalled()
+        await user.click(within(ask).getByRole('button', { name: 'Cancel' }))
+        expect(api.plan).not.toHaveBeenCalled()
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await user.click(screen.getByRole('button', { name: 'Let it use the key' }))
+        await waitFor(() => expect(api.plan).toHaveBeenCalled())
+        expect(api.plan.mock.calls[0]![0][0]).toMatchObject({
+            env: { TOKEN: { env: 'OPENAI_API_KEY', chosen: true } },
+        })
+    })
+
+    it('fills the form from a pasted description without saving anything', async () => {
+        const { api, calls, user } = await open()
+        await user.click(screen.getByRole('button', { name: 'Add a server' }))
+        await user.click(screen.getByRole('button', { name: 'Paste a description instead' }))
+        const box = screen.getByLabelText(/The JSON from/)
+        await user.click(box)
+        await user.paste(
+            '{"mcpServers":{"files":{"command":"npx","args":["-y"],"env":{"TOKEN":"sk-pasted"}}}}'
+        )
+        await user.click(screen.getByRole('button', { name: 'Fill the form' }))
+        expect(screen.getByLabelText('Name')).toHaveValue('files')
+        expect(screen.getByLabelText('Argument 1')).toHaveValue('-y')
+        expect(box).toHaveValue('')
+        expect(calls).toEqual([])
+        await user.click(screen.getByRole('button', { name: 'Choose…' }))
+        expect(screen.getByLabelText('Program')).toHaveValue('/opt/tools/npx')
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await screen.findByRole('heading', { name: 'Check files' })
+        expect(api.keys.store).toHaveBeenCalledWith('mcp.files.token', 'sk-pasted')
+        expect(JSON.stringify(api.plan.mock.calls)).not.toContain('sk-pasted')
+    })
+
+    it('keeps the form and says why when the plan is refused', async () => {
+        const { api, user } = await open()
+        api.plan.mockRejectedValueOnce(new Error('an argument reads as a key'))
+        await fill(user)
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        expect(await screen.findByText(/reads as a key/)).toBeInTheDocument()
+        expect(screen.getByLabelText('Name')).toHaveValue('files')
+    })
+})

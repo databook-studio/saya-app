@@ -1,6 +1,10 @@
 import type { ShortcutGroup } from '../composer/shortcuts'
 import type { EngineState } from '../state/types'
+import { McpPage } from '../mcp/McpPage'
+import type { McpConfig } from '../mcp/types'
 import { ModelsSection } from '../models/ModelsSection'
+import type { WebSearchConfig } from '../websearch/types'
+import { WebSearchPage } from '../websearch/WebSearchPage'
 import type { ReachHost } from './ReachSettings'
 import type { ProfileDraft } from '../providers/types'
 import { isV2 } from '../setup/types'
@@ -12,7 +16,7 @@ import { GeneralSection } from './GeneralSection'
 import { HooksSection } from './HooksSection'
 import type { AboutHost, EngineHost, ProvidersPage } from './host-types'
 import { InstructionsSection } from './InstructionsSection'
-import { McpSection } from './McpSection'
+import { ChatServers, McpSection } from './McpSection'
 import { MemorySection } from './MemorySection'
 import { PermissionsPage } from './PermissionsPage'
 import { ProvidersSection } from './ProvidersSection'
@@ -41,6 +45,10 @@ export type ContentProps = {
     pages: ChatPages
     /** Present only when the engine offers setup and the host stores keys. */
     providers?: ProvidersPage
+    /** Present when the engine lets MCP servers be configured. */
+    servers?: McpConfig | undefined
+    /** Present when the engine lets web search be set up. */
+    search?: WebSearchConfig | undefined
     onClose: () => void
     /** Leaves for an empty chat. */
     onStartChat?: (() => void) | undefined
@@ -113,9 +121,15 @@ export function SettingsContent(props: Props) {
             {section === 'Instructions' && pages.instructions && (
                 <InstructionsSection pages={{ ...pages, instructions: pages.instructions }} />
             )}
-            {section === 'MCP servers' && pages.mcp && (
-                <McpSection pages={{ ...pages, mcp: pages.mcp }} />
-            )}
+            {section === 'MCP servers' &&
+                (props.servers ? (
+                    <McpPage api={props.servers} cwd={pages.cwd || undefined}>
+                        {pages.mcp && <ChatServers pages={{ ...pages, mcp: pages.mcp }} />}
+                    </McpPage>
+                ) : (
+                    pages.mcp && <McpSection pages={{ ...pages, mcp: pages.mcp }} />
+                ))}
+            {section === 'Web search' && props.search && <WebSearchPage api={props.search} />}
             {section === 'Permissions' && (
                 <PermissionsPage
                     pages={pages}
