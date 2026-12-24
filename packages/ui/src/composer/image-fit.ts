@@ -1,4 +1,4 @@
-import { MAX_SENT_IMAGE_BYTES } from '../state/limits'
+import { MAX_SENT_IMAGE_LENGTH } from '../state/limits'
 import { inspect, stripMetadata, type ImageType } from './image-bytes'
 
 /** Opens an image and draws it again at another size. The browser's own, except in tests. */
@@ -109,7 +109,7 @@ async function ladder(
 
 /**
  * The image as it should be sent in at most `room` base64 characters, and never over the
- * engine's bound for one picture: as it is (without its location data) when that fits,
+ * most one picture is sent as: as it is (without its location data) when that fits,
  * otherwise made smaller. Never enlarged.
  */
 export async function fitImage(
@@ -120,7 +120,7 @@ export async function fitImage(
     timeLimit = FIT_TIME_LIMIT_MS,
     declared = 'image/png'
 ): Promise<FitResult> {
-    const max = Math.min(room, base64Length(MAX_SENT_IMAGE_BYTES))
+    const max = Math.min(room, MAX_SENT_IMAGE_LENGTH)
     const info = inspect(bytes)
     const { width = 0, height = 0 } = info
     if (width * height > MAX_PIXELS || Math.max(width, height) > MAX_SIDE)

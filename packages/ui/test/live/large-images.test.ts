@@ -70,6 +70,8 @@ describe.skipIf(!bin || !chromeBin)('live engine: large images (needs SAYA_BIN, 
 
     const report = (names: string[], made: Attached) =>
         made.items.forEach((item, i) => {
+            // The same size whatever the engine reads: it is sent again with every turn.
+            expect(item.data.length).toBeLessThan(1024 * 1024)
             const bytes = Buffer.from(item.data, 'base64')
             const { width, height } = inspect(bytes)
             process.stdout.write(
