@@ -1,6 +1,7 @@
 //! The sidecar: spawn, lifecycle, relay and the commands that expose them.
 
 pub mod commands;
+pub mod consent;
 mod lifecycle;
 mod relay;
 mod spawn;

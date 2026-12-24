@@ -2,8 +2,10 @@
 
 use std::sync::Arc;
 
-use tauri::{AppHandle, Emitter as _, Runtime, State};
+use tauri::{AppHandle, Emitter as _, Manager as _, Runtime, State};
+use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 
+use super::consent::{Gate, Question, Verdict};
 use super::lifecycle::{Diagnostics, Emitter, EngineState, ExitInfo, RelayCtx};
 use super::spawn::{ENGINE_ARGS, sidecar_path, spawn_engine};
 use crate::error::AppError;
@@ -11,6 +13,7 @@ use crate::error::AppError;
 pub const EVENT_LINE: &str = "engine://line";
 pub const EVENT_EXIT: &str = "engine://exit";
 pub const EVENT_STDERR: &str = "engine://stderr";
+const ALLOW: &str = "Allow";
 
 #[derive(Clone, serde::Serialize)]
 struct LinePayload {
@@ -29,6 +32,10 @@ struct TauriEmitter<R: Runtime>(AppHandle<R>);
 
 impl<R: Runtime> Emitter for TauriEmitter<R> {
     fn line(&self, generation: u64, line: String) {
+        // Before the page sees it, so that a question can be asked about what it names next.
+        if let Some(gate) = self.0.try_state::<Gate>() {
+            gate.observe(generation, &line);
+        }
         let _ = self.0.emit(EVENT_LINE, LinePayload { generation, line });
     }
     fn stderr(&self, generation: u64, line: String) {
@@ -70,13 +77,56 @@ pub async fn engine_start<R: Runtime>(
     Ok(generation)
 }
 
-/// Writes one JSON-RPC line to the engine. The line is forwarded unchanged.
+/// Writes one JSON-RPC line to the engine. What would start a program or send data somewhere
+/// new waits for a native yes first (see `consent`); a no is answered in the engine's place.
 #[tauri::command]
-pub async fn engine_send(line: String, state: State<'_, Arc<EngineState>>) -> Result<(), AppError> {
+pub async fn engine_send<R: Runtime>(
+    app: AppHandle<R>,
+    line: String,
+    state: State<'_, Arc<EngineState>>,
+    gate: State<'_, Gate>,
+) -> Result<(), AppError> {
+    let generation = state.diagnostics().generation;
+    let answer = |line: Option<String>| {
+        if let Some(line) = line {
+            let _ = app.emit(EVENT_LINE, LinePayload { generation, line });
+        }
+        Ok(())
+    };
+    let line = match gate.check(generation, &line)? {
+        Verdict::Send(line) => line,
+        Verdict::Refuse(refusal) => return answer(refusal),
+        Verdict::Ask(question) => {
+            let yes = ask(&app, &question).await;
+            match gate.answer(*question, yes) {
+                Ok(line) => line,
+                Err(refusal) => return answer(refusal),
+            }
+        }
+    };
     let engine = Arc::clone(state.inner());
-    tauri::async_runtime::spawn_blocking(move || engine.send(&line))
+    tauri::async_runtime::spawn_blocking(move || engine.send_to(generation, &line))
         .await
         .map_err(|e| AppError::Write(e.to_string()))?
+}
+
+/// The native question. Anything but the allow button is a no.
+async fn ask<R: Runtime>(app: &AppHandle<R>, question: &Question) -> bool {
+    let (app, title, text) = (app.clone(), question.title, question.text.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let answer = crate::dialog::message(&app, text)
+            .title(title)
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                ALLOW.into(),
+                "Don't allow".into(),
+            ))
+            .blocking_show_with_result();
+        matches!(&answer, MessageDialogResult::Custom(label) if label == ALLOW)
+            || matches!(answer, MessageDialogResult::Ok)
+    })
+    .await
+    .unwrap_or(false)
 }
 
 /// Stops the engine. Safe to call when it is not running.

@@ -64,6 +64,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .manage(Arc::new(engine::EngineState::default()))
+        .manage(engine::consent::Gate::default())
         .manage(Arc::new(workspace::WorkspaceState::default()))
         .manage(Arc::new(preview::PreviewState::default()))
         .manage(Arc::new(power::KeepAwake::default()))
