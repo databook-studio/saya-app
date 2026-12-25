@@ -43,13 +43,15 @@ export function usePopup({
     const matches = suggestCommands(value, commands)
     const saved = matchPrompts(value, prompts)
     if (matches.length === 0 && saved.length === 0) return undefined
+    // The person's own come first: below a long list of commands they are out of sight.
+    const own = saved.map(p => ({ id: `prompt:${p.id}`, primary: p.name, group: 'Saved prompts' }))
+    const rest = own.length > 0 ? { group: 'Commands' } : {}
     const options = matches.map(c => ({
         id: c.name,
         primary: `/${bareName(c)}`,
         secondary: c.description,
-        ...(c.kind === 'skill' ? { group: 'Skills' } : {}),
+        ...(c.kind === 'skill' ? { group: 'Skills' } : rest),
     }))
-    const own = saved.map(p => ({ id: `prompt:${p.id}`, primary: p.name, group: 'Saved prompts' }))
-    const all = [...options, ...own]
+    const all = [...own, ...options]
     return { kind: 'slash', label: 'Commands', options: all, commands: matches, prompts: saved }
 }

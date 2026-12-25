@@ -48,7 +48,7 @@ describe('saved prompts', () => {
         await waitFor(() => expect(prompts.save).toHaveBeenCalled())
     })
 
-    it('is offered after "/", below the engine’s own commands, and only fills the box', async () => {
+    it('is offered after "/", above the engine’s own commands, and only fills the box', async () => {
         const setup = engine()
         listed(setup)
         const { store } = await mount(setup, { prompts: memory(saved) })
@@ -57,6 +57,12 @@ describe('saved prompts', () => {
         expect(
             within(screen.getByRole('group', { name: 'Saved prompts' })).getByRole('option')
         ).toBe(option)
+        await userEvent.clear(await box())
+        await userEvent.type(await box(), '/')
+        const first = screen.getAllByRole('option')[0]!
+        expect(first).toHaveTextContent('Weekly report')
+        await userEvent.clear(await box())
+        await userEvent.type(await box(), '/week')
         await userEvent.keyboard('{Enter}')
         expect(await box()).toHaveValue('Write the weekly report.')
         expect(sent(setup, 'session/prompt')).toEqual([])

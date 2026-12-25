@@ -152,8 +152,8 @@ export function Composer({
     const pick = (index: number) => {
         if (!shown) return
         if (shown.kind === 'slash') {
-            const command = shown.commands[index]
-            const saved = shown.prompts[index - shown.commands.length]
+            const saved = shown.prompts[index]
+            const command = shown.commands[index - shown.prompts.length]
             if (command) edit(commandInsert(command), commandInsert(command).length)
             else if (saved) edit(saved.text, saved.text.length)
         } else {

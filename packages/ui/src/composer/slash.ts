@@ -39,3 +39,11 @@ export function hintFor(draft: string, commands: readonly AvailableCommand[]): s
     if (!match) return undefined
     return commands.find(c => bareName(c) === match[1])?.inputHint
 }
+
+/** The commands that work on a folder; a chat without one has nothing for them to act on. */
+export function offered(
+    commands: readonly AvailableCommand[],
+    noFolder: boolean
+): readonly AvailableCommand[] {
+    return noFolder ? commands.filter(c => !['commit', 'pr'].includes(bareName(c))) : commands
+}

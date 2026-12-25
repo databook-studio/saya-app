@@ -1,3 +1,4 @@
+import { offered } from '../composer/slash'
 import type { AvailableCommand } from '@saya/acp-client'
 import { useContext, useEffect, useMemo, useRef } from 'react'
 import {
@@ -131,7 +132,7 @@ export function ComposerArea({
                 focusSignal={fill?.seq}
                 startHere={!state.activeId && Boolean(state.chatsRoot)}
                 turn={session?.turn.status ?? 'idle'}
-                commands={session?.commands ?? folderCommands ?? []}
+                commands={offered(session?.commands ?? folderCommands ?? [], noFolder)}
                 history={history}
                 searchFiles={searchFiles}
                 onMention={flow.addMention}
