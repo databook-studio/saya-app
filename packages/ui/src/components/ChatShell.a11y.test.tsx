@@ -24,7 +24,7 @@ describe('what a screen reader is told', () => {
     })
 
     it('wraps what a message’s PDF line says, at the message’s side', () => {
-        const css = readFileSync('src/theme/messages.css', 'utf8')
+        const css = readFileSync('src/theme/documents.css', 'utf8')
         const rule = (selector: string) => css.slice(css.indexOf(`${selector} {`)).split('}')[0]!
         expect(rule('.saya-user-documents .saya-chip-size')).toContain('white-space: normal;')
         expect(rule('.saya-user-documents .saya-chip')).toContain('flex-wrap: wrap;')

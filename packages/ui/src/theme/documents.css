@@ -1,0 +1,28 @@
+/* The PDFs of a sent message, and the note when a reopened chat no longer has them. */
+.saya-user-documents {
+    justify-content: flex-end;
+    max-width: 100%;
+    padding: 0;
+}
+
+.saya-user-documents .saya-chip {
+    flex-wrap: wrap;
+    height: auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.saya-user-documents .saya-chip-size {
+    white-space: normal;
+}
+
+.saya-documents-lost {
+    max-width: 80%;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    text-align: right;
+}
+
+.saya-documents-lost .saya-link {
+    margin-left: var(--saya-space-xs);
+}
