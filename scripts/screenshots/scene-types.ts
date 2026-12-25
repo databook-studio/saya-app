@@ -29,4 +29,6 @@ export interface Scene {
     answers?: Record<string, unknown>
     host?: Partial<NonNullable<ComponentProps<typeof ChatShell>['host']>>
     pane?: 'changes'
+    /** Saya requests that need their parameters; undefined falls back to `answers`. */
+    handle?(method: string, params: Record<string, unknown>): unknown
 }

@@ -5,11 +5,15 @@ import { createRoot } from 'react-dom/client'
 import { ChatShell, createChatClient, storeFor } from '../../packages/ui/src'
 import { plan, test } from './code'
 import { scriptEngine } from './engine'
+import { appReminders, diagram, mcp, providers, reminders } from './settings'
 import { ask, changes, chat } from './everyday'
 import type { Scene } from './scene-types'
 import { pr, team } from './team'
 
-const SCENES: Record<string, Scene> = { chat, ask, changes, test, plan, team, pr }
+const SCENES: Record<string, Scene> = {
+    ...{ chat, ask, changes, test, plan, team, pr },
+    ...{ diagram, reminders, providers, mcp },
+}
 
 const scene = SCENES[new URLSearchParams(window.location.search).get('scene') ?? '']!
 const pair = createMemoryPair()
@@ -53,6 +57,13 @@ createRoot(document.getElementById('root')!).render(
                 settings: memory(),
                 metadata: memory(),
                 memory: memory(),
+                reminders: appReminders,
+                prompts: memory(),
+                exportCsv: async () => true,
+                exportText: async () => true,
+                exportPicture: async () => true,
+                // The release these pictures are for. The app reads it from its own build.
+                about: { info: async () => ({ appVersion: '0.2.0', build: 'release' }) },
                 ...scene.host,
             }}
         />
