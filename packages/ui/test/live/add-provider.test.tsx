@@ -43,7 +43,10 @@ describe.skipIf(!bin)('live engine: adding a provider (needs SAYA_BIN)', () => {
         await user.clear(model)
         await user.type(model, 'scripted')
         await user.click(screen.getByRole('button', { name: 'Continue' }))
-        await user.click(await screen.findByRole('button', { name: 'Save' }, WAIT))
+        // Off until the engine has said what the change is, which a busy machine takes a while over.
+        const save = await screen.findByRole('button', { name: 'Save' }, WAIT)
+        await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false), WAIT)
+        await user.click(save)
         await waitFor(() => expect(onSaved).toHaveBeenCalled(), WAIT)
 
         expect(keys.store).not.toHaveBeenCalled()
