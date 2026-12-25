@@ -14,6 +14,7 @@ import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
 import { trimPictures } from './kept-pictures'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
+import { REVIEW_STARTED, reviewLabel } from './review-turn'
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
 import { addUsage } from './totals'
 import { trackTurns } from './turn-log'
@@ -161,10 +162,16 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
             }
             return { ...next, turn: { status: 'idle' }, retry: undefined, failedPrompt }
         }
-        case 'review_started':
-            return { ...view, turn: { status: 'running' }, unread: undefined }
-        case 'review_stopped':
-            return { ...view, turn: { status: 'idle' } }
+        case 'review_started': {
+            const said = pushItem(view, { kind: 'notice', level: 'info', text: REVIEW_STARTED })
+            return { ...said, turn: { status: 'running' }, unread: undefined }
+        }
+        case 'review_stopped': {
+            const last = view.items.at(-1)
+            const unsaid = last?.kind === 'notice' && last.text === REVIEW_STARTED
+            const items = unsaid ? view.items.slice(0, -1) : view.items
+            return { ...view, items, turn: { status: 'idle' } }
+        }
         case 'cancel_requested':
             return view.turn.status === 'running'
                 ? { ...view, turn: { status: 'cancelling' } }
@@ -240,6 +247,8 @@ function applyEnded(view: SessionView, ended: TurnEnded): SessionView {
 /** The engine echoes history on load; during a live local turn the prompt is already shown. */
 function userChunk(view: SessionView, text: string, messageId?: string): SessionView {
     if (view.turn.status !== 'idle') return view
+    const review = reviewLabel(text)
+    if (review) return pushItem(view, { kind: 'notice', level: 'info', text: review })
     return appendText(view, 'user', text, 'engine', messageId)
 }
 
