@@ -106,10 +106,14 @@ describe('the logo on the site', () => {
 })
 
 describe('the screenshots', () => {
-    const names = ['chat', 'ask', 'changes', 'test', 'plan', 'team', 'pr']
+    const names = [
+        ...['chat', 'ask', 'changes', 'test', 'plan', 'team', 'pr'],
+        ...['diagram', 'reminders', 'providers', 'mcp'],
+    ]
     const inReadme = ['test', 'team', 'chat', 'ask']
     const examples = read('examples.html').replace(/\s+/g, ' ')
     const home = read('index.html').replace(/\s+/g, ' ')
+    const help = read('help.html').replace(/\s+/g, ' ')
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 
     /** [width, height] of a WebP, and the names of its chunks. */
@@ -144,7 +148,11 @@ describe('the screenshots', () => {
                 `<img src="images/${name}-light.webp" width="${width / 2}" height="${height / 2}"` +
                 `( loading="lazy")? alt="[^"]{30,}" />`
         )
-        expect(`${home} ${examples}`).toMatch(picture)
+        expect(`${home} ${examples} ${help}`).toMatch(picture)
+    })
+
+    it('shows at most five pictures on the front page', () => {
+        expect(home.match(/<picture /g).length).toBeLessThanOrEqual(5)
     })
 
     it.each(inReadme)('%s: the README shows both themes', name => {
@@ -191,5 +199,30 @@ describe('code and everyday work', () => {
 
     it('has a part on working on code in the help', () => {
         expect(read('help.html')).toContain('<h2 id="code">Working on code</h2>')
+    })
+})
+
+describe('what the next version changes', () => {
+    const texts = () => [
+        ...pages.map(page => [page, read(page)]),
+        ['README.md', readFileSync(new URL('../README.md', import.meta.url), 'utf8')],
+    ]
+
+    it('never asks anyone to type "Go ahead" after approving a plan', () => {
+        for (const [name, text] of texts()) expect(text, name).not.toContain('Go ahead')
+    })
+
+    // The engine's PDF reading may miss the release: each sentence about it is between
+    // two markers, so dropping the marked parts leaves nothing that promises it.
+    it('marks every sentence about reading PDFs', () => {
+        const marked = /<!-- pdf -->[\s\S]*?<!-- \/pdf -->/g
+        for (const [name, text] of texts()) {
+            const rest = text.replace(marked, '')
+            expect(rest, name).not.toMatch(/<!-- \/?pdf -->/)
+            expect(
+                rest.replaceAll(/Save as PDF|as PDF|a PDF\.|save a PDF|tables and PDF/g, ''),
+                name
+            ).not.toMatch(/PDF/)
+        }
     })
 })

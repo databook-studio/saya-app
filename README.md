@@ -45,6 +45,11 @@ On Windows there is no sandbox for commands, and Read only mode runs none.
     <img src="site/images/team-light.webp" alt="The Team panel in SAYA with two finished workers; the new test file one of them made is open for review, with an Apply button." />
 </picture>
 
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/diagram-dark.webp" />
+    <img src="site/images/diagram-light.webp" alt="An answer in SAYA with a flowchart showing how the parts of a recipe project depend on each other, drawn in the chat." />
+</picture>
+
 ## For everything else
 
 It sums up and writes documents, sorts and renames files with commands you approve, reads web
@@ -53,7 +58,7 @@ what to type, are on [the website](https://saya.databookstudio.com/examples.html
 
 - A chat without a folder, when there are no files to start from.
 - Pictures you attach (large ones are made smaller, and location data is removed from JPEG, PNG
-  and WebP), PDFs when the engine reads them, formulas drawn as formulas, tables saved as CSV and
+  and WebP), <!-- pdf -->PDFs when the engine reads them,<!-- /pdf --> formulas drawn as formulas, tables saved as CSV and
   chats saved as PDF.
 - Timers and reminders, set on their own page or asked for in a chat. They go off while SAYA is
   running.
@@ -65,6 +70,11 @@ what to type, are on [the website](https://saya.databookstudio.com/examples.html
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/images/chat-dark.webp" />
     <img src="site/images/chat-light.webp" alt="SAYA with a list of chats on the left and, in the open one, an answer that sums up household notes and a budget as a short list and a table." />
+</picture>
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/reminders-dark.webp" />
+    <img src="site/images/reminders-light.webp" alt="The Reminders page in SAYA with three reminders waiting, such as watering the tomatoes every day, and a form for a new timer." />
 </picture>
 
 In Ask mode, SAYA shows you a file change and waits until you allow or reject it.

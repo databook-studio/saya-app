@@ -120,6 +120,22 @@
                 <li>Pick a model.</li>
                 <li>Read what will change, choose <strong>Save</strong>, then start a chat.</li>
             </ol>
+            <figure>
+                <picture class="shot">
+                    <source
+                        media="(prefers-color-scheme: dark)"
+                        srcset="images/providers-dark.webp"
+                    />
+                    <img
+                        src="images/providers-light.webp"
+                        width="1000"
+                        height="700"
+                        loading="lazy"
+                        alt="The Providers page in SAYA Settings, listing three providers, one of them in use, with an Add a provider button."
+                    />
+                </picture>
+                <figcaption>Settings, Providers.</figcaption>
+            </figure>
             <p>
                 The key is kept in your computer's key store: Keychain on a Mac, Credential Manager
                 on Windows. Models that run on your own computer need no key. Azure, Amazon Bedrock
@@ -280,6 +296,7 @@
                     and SAYA says so. Location data and notes are removed from the copy of a JPEG,
                     PNG or WebP picture that is sent. Your file is not changed.
                 </li>
+                <!-- pdf -->
                 <li>
                     With an engine that reads PDFs, you can attach one: pick it, paste it or drop it
                     on the message box. SAYA sends the file to the engine on your computer, which
@@ -289,6 +306,7 @@
                     reopened chat no longer has the document: attach it again. Only the file's name
                     is remembered.
                 </li>
+                <!-- /pdf -->
                 <li>
                     <strong>Save as CSV</strong> under a table saves it as a file for a spreadsheet.
                     Text that a spreadsheet could run as a formula is saved as plain text.
@@ -325,7 +343,7 @@
 
             <h2 id="reminders">Timers and reminders</h2>
             <p>
-                <strong>Reminders</strong> in the sidebar sets a timer (5 seconds to 24 hours) or a
+                <strong>Reminders</strong> in the sidebar sets a timer (up to 24 hours) or a
                 reminder for a date and time, once or repeating: every day, Monday to Friday, every
                 week or every month. A monthly one on the 31st uses the last day of a shorter month.
                 A due one shows a card in SAYA until you answer it, and a system notification with
@@ -405,6 +423,19 @@
                     program's full path.
                 </li>
             </ul>
+            <figure>
+                <picture class="shot">
+                    <source media="(prefers-color-scheme: dark)" srcset="images/mcp-dark.webp" />
+                    <img
+                        src="images/mcp-light.webp"
+                        width="1000"
+                        height="860"
+                        loading="lazy"
+                        alt="The step in SAYA Settings that shows what an MCP server will run, the program, where it is and its arguments, before anything starts."
+                    />
+                </picture>
+                <figcaption>What will run, shown before anything is started or saved.</figcaption>
+            </figure>
             <p>
                 Servers set by a folder's own settings file are listed but changed only in that
                 file.
