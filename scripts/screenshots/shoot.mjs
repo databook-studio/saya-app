@@ -33,16 +33,18 @@ const SCENES = [
         height: 880,
         // The file's diff opens when its row is chosen.
         steps: [click('.saya-panel button', 'summary.md')],
-        ready: shows('new file mode'),
+        // A line of the file, in the panel: Git's own header lines are not shown.
+        ready: `document.querySelector('.saya-panel')?.innerText.includes('Book the boiler service')`,
     },
     {
         name: 'test',
         height: 860,
-        // Both test runs are opened, to show what they printed.
+        // The edit and both test runs are opened, to show the change and what the runs printed.
         steps: [
+            click('main button.saya-tool-head', 'Edit src/card-date.js'),
             `[...document.querySelectorAll('main button.saya-tool-head')].filter(b => b.textContent.includes('npm test')).map(b => b.click()).length === 2`,
         ],
-        ready: shows('12 passed'),
+        ready: `${shows('12 passed')} && ${shows('getUTCDate')}`,
     },
     { name: 'plan', width: 900, height: 700, ready: shows('Keep planning') },
     {
