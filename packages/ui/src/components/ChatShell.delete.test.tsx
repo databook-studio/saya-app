@@ -190,6 +190,34 @@ describe('ChatShell: deleting a chat for good', () => {
         await waitFor(() => expect(lastSaved(s.app)).toContain('cleanupAsked'))
     })
 
+    it('asks again another time while some of them could not be deleted', async () => {
+        const meta = { c2: { deleted: true } }
+        const s = await mount(saved(3), { meta })
+        await asked()
+        s.refusals.set('c2', 'running')
+        await press('Delete it')
+        await waitFor(() => expect(s.engine.count('session/delete')).toBe(1))
+        expect(await screen.findByText(/will be asked about again/)).toBeInTheDocument()
+        expect(lastSaved(s.app)).not.toContain('cleanupAsked')
+    })
+
+    it('never shows a hidden chat among the saved chats a search finds', async () => {
+        const meta = { c2: { deleted: true } }
+        const s = await mount(saved(3), { meta, app: { cleanupAsked: true } })
+        s.engine.on('_saya/sessions/search', () => ({
+            hits: ['c2', 'c9'].map(sessionId => ({
+                sessionId,
+                cwd: '/work/notes',
+                title: `Found ${sessionId}`,
+                snippet: 'words',
+            })),
+            truncated: false,
+        }))
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Search chats' }), 'words')
+        expect(await within(nav()).findByText('Found c9')).toBeInTheDocument()
+        expect(within(nav()).queryByText('Found c2')).toBeNull()
+    })
+
     it('with an engine that cannot delete, hides the chat and says where it still is', async () => {
         const s = await mount(saved(3), { engine: { remove: false } })
         await userEvent.click(

@@ -11,7 +11,9 @@ import type { SessionView, StoreState } from '../state/types'
 export function useChatSearch(
     store: SayaStore,
     state: StoreState,
-    findIn: (query: string) => void
+    findIn: (query: string) => void,
+    /** Chats the app only hid: a search must not bring them back. */
+    hidden: (sessionId: string) => boolean
 ): {
     openChats: SessionView[]
     searchText: (query: string) => ReadonlySet<string>
@@ -27,7 +29,10 @@ export function useChatSearch(
         () =>
             offered
                 ? {
-                      search: query => store.client.saya.searchSessions(query),
+                      search: async query => {
+                          const found = await store.client.saya.searchSessions(query)
+                          return { ...found, hits: found.hits.filter(h => !hidden(h.sessionId)) }
+                      },
                       // The chat is read first, so the words are there to be found.
                       open: (hit, query) =>
                           void store
@@ -35,7 +40,7 @@ export function useChatSearch(
                               .then(() => findIn(query)),
                   }
                 : undefined,
-        [offered, store, findIn]
+        [offered, store, findIn, hidden]
     )
     return { openChats, searchText, saved }
 }

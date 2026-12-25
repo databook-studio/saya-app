@@ -30,6 +30,9 @@ export function historyEngine(
         agentCapabilities: {
             ...INIT.agentCapabilities,
             sessionCapabilities: { close: {}, list: {}, ...(remove ? { delete: {} } : {}) },
+            _meta: {
+                saya: { sessionSearch: { minQueryChars: 2, maxQueryChars: 100, maxHits: 50 } },
+            },
         },
     }))
     // Closing a chat stops its work; a chat at work elsewhere cannot be closed from here.

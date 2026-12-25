@@ -33,19 +33,22 @@ export function useCleanup(store: SayaStore, state: StoreState, local: LocalStor
 
     if (found.length === 0) return null
     const one = found.length === 1
-    const answered = () => {
+    const keep = () => {
         setFound([])
         memory.setCleanupAsked()
     }
     const clean = async () => {
         const ids = found
-        answered()
+        setFound([])
         let left = 0
         for (const id of ids) {
             if ((await store.deleteSession(id)) === 'deleted') meta.forget(id)
             else left += 1
         }
-        if (left) store.showNote(`${left} of them could not be deleted and stayed hidden.`)
+        // Answered for good only once nothing is left: otherwise the next start asks again.
+        if (!left) return memory.setCleanupAsked()
+        const rest = `${left} of them could not be deleted and stayed hidden.`
+        store.showNote(`${rest} They will be asked about again next time SAYA starts.`)
     }
     return (
         <ConfirmDialog
@@ -55,7 +58,7 @@ export function useCleanup(store: SayaStore, state: StoreState, local: LocalStor
             cancelLabel={one ? 'Keep it hidden' : 'Keep them hidden'}
             danger
             onConfirm={() => void clean()}
-            onCancel={answered}
+            onCancel={keep}
         />
     )
 }

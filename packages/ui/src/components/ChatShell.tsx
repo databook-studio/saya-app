@@ -76,7 +76,8 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
     const jobs = useJobsApi(store, state, session)
     const split = useSplit(store, state, titleOf)
     const finding = useFindTarget(split.open)
-    const { openChats, searchText, saved } = useChatSearch(store, state, finding.findIn)
+    const hidden = useCallback((id: string) => local.metaMap[id]?.deleted === true, [local.metaMap])
+    const { openChats, searchText, saved } = useChatSearch(store, state, finding.findIn, hidden)
     useShellShortcuts({
         dispatch,
         host,
