@@ -6,6 +6,7 @@ import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
 import { trimPictures } from './kept-pictures'
 import { guardStop, STOP_NOTICES } from './engine-words'
+import { pausedTurn } from './paused-turn'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
 import { REVIEW_STARTED, reviewLabel } from './review-turn'
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
@@ -86,7 +87,8 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
             const text = STOP_NOTICES[action.stopReason]
             const read = action.documents ? stampDocuments(view, action.documents) : view
             const named = action.messageId ? stampTurn(read, action.messageId) : read
-            const next = text ? pushItem(named, { kind: 'notice', level: 'info', text }) : named
+            const told = text ? pushItem(named, { kind: 'notice', level: 'info', text }) : named
+            const next = action.stopped ? pausedTurn(told, action.stopped) : told
             const totals = addUsage(view.totals, action.usage)
             return {
                 ...next,
@@ -150,7 +152,7 @@ function applyUpdate(view: SessionView, update: SessionUpdate): SessionView {
             const stop = guardStop(blockText(update.content))
             if (stop) return pushItem(view, { kind: 'notice', level: 'info', ...stop })
             return appendText(
-                { ...view, retry: undefined },
+                { ...view, retry: undefined, lastSaid: blockText(update.content) },
                 'agent',
                 blockText(update.content),
                 'engine',

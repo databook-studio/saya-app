@@ -33,6 +33,7 @@ export type {
     SessionSummary,
     SessionPage,
     StopReason,
+    StopGuard,
     TurnUsage,
 } from './results'
 export { plainPath } from './paths'

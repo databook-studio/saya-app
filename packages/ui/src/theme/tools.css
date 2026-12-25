@@ -46,6 +46,12 @@
     color: var(--saya-error);
 }
 
+.saya-tool-ended {
+    flex: none;
+    color: var(--saya-error);
+    font-size: 0.75rem;
+}
+
 .saya-counts {
     display: inline-flex;
     gap: var(--saya-space-xs);

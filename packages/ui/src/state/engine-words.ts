@@ -1,11 +1,21 @@
 /**
- * The engine also writes for the terminal. Until it sends a reason a program can read, what it
- * says today is put into the app's own words, and its commands are never shown.
+ * The engine also writes for the terminal. A paused turn is put into the app's own words, by
+ * the reason the engine names, and its commands are never shown.
  */
-import type { StopReason } from '@saya/acp-client'
+import type { StopGuard, StopReason } from '@saya/acp-client'
 
 type Stop = { text: string; resume: boolean }
 
+/** The app's words for each guard the engine names. */
+export const PAUSED: Record<StopGuard, Stop> = {
+    noProgress: { text: 'SAYA paused: it was not making progress.', resume: true },
+    repeating: { text: 'SAYA paused: it kept getting the same result.', resume: true },
+    wallClock: { text: 'SAYA paused: it reached the time limit for one go.', resume: true },
+    cost: { text: 'SAYA stopped: it reached the spending limit.', resume: false },
+    limit: { text: 'SAYA paused: it reached a limit.', resume: true },
+}
+
+/** An engine without reasons (0.5.11) only says it in words, so those are matched. */
 const GUARDS: readonly [RegExp, Stop][] = [
     [
         /^(no progress for \d+ of \d+ turns \(|no material progress for \d+ calls;)/,

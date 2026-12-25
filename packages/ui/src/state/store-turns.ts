@@ -85,10 +85,11 @@ export abstract class StoreTurns extends StoreHistory {
         try {
             const { content, context } = promptRequest(trimmed, extra, sendable, attached)
             const answer = await this.client.prompt(id, content, context ? { context } : undefined)
-            const { stopReason, usage, messageId, documents: read } = answer
+            const { stopReason, stopped, usage, messageId, documents: read } = answer
             this.dispatch(id, {
                 type: 'prompt_done',
                 stopReason,
+                ...(stopped ? { stopped } : {}),
                 ...(usage ? { usage } : {}),
                 ...(messageId ? { messageId } : {}),
                 ...(read ? { documents: read } : {}),

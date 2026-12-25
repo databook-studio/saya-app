@@ -5,6 +5,7 @@ import type {
     SessionDetails,
     SessionModes,
     SessionUpdate,
+    StopGuard,
     StopReason,
     TurnUsage,
     WorkspaceAccess,
@@ -37,6 +38,7 @@ export type SessionAction =
     | {
           type: 'prompt_done'
           stopReason: StopReason
+          stopped?: StopGuard
           usage?: TurnUsage
           messageId?: string
           documents?: DocumentRead[]

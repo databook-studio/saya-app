@@ -60,7 +60,7 @@ describe('ChatShell: deleting a chat for good', () => {
     it('leaves the other rows where they were, with the pointer over the list', async () => {
         const s = await mount(saved(5))
         const names = () =>
-            [...nav().querySelectorAll('.saya-session-title')].map(e => e.textContent)
+            Array.from(nav().querySelectorAll('.saya-session-title'), e => e.textContent)
         await userEvent.hover(nav().querySelector<HTMLElement>('.saya-sidebar-scroll')!)
         await choose('Chat 3', /^Delete/)
         await press('Delete')

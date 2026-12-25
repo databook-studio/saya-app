@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sent, setup } from '../test/support/client-setup'
 import { INIT_RESULT } from '../test/support/test-agent'
 import { CapabilityError, RpcError } from './protocol/errors'
+import { parsePromptResult } from './protocol/results'
 
 async function engine(remove = true) {
     const ctx = setup()
@@ -60,5 +61,16 @@ describe('saved sessions', () => {
         const { client, agent } = await engine(false)
         await expect(client.deleteSession('s1')).rejects.toBeInstanceOf(CapabilityError)
         expect(sent(agent, 'session/delete')).toHaveLength(0)
+    })
+})
+
+describe('why a turn stopped', () => {
+    const result = (stopped: unknown) =>
+        parsePromptResult({ stopReason: 'end_turn', _meta: { saya: { stopped } } })
+
+    it('reads the reason, and drops one it does not know', () => {
+        expect(result({ reason: 'repeating' }).stopped).toBe('repeating')
+        expect(result({ reason: 'sunspots' }).stopped).toBeUndefined()
+        expect(result('nonsense').stopped).toBeUndefined()
     })
 })

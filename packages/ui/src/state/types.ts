@@ -89,6 +89,8 @@ export interface SessionView {
     items: TranscriptItem[]
     tools: Record<string, ToolCallView>
     plan: PlanEntry[]
+    /** The last piece of reply text, kept to lift out a pause the engine wrote into it. */
+    lastSaid?: string
     usage: UsageView | undefined
     /** The title the engine sent after the first answered prompt (a rename here wins over it). */
     title?: string

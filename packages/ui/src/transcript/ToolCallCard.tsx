@@ -11,6 +11,7 @@ import {
 import { memo, useId, useState } from 'react'
 import type { ToolStatus } from '@saya/acp-client'
 import { IconButton } from '../primitives'
+import { commandEnding } from '../state/command-ending'
 import { toolOutputText } from '../state/content'
 import { buildDiff } from '../utils/diff-lines'
 import { bound } from '../utils/format'
@@ -55,6 +56,7 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
     const status = stopped ? { label: 'Stopped', Icon: XCircle } : STATUS[tool.status]
     const diffs = tool.content.flatMap(item => (item.type === 'diff' ? [item] : []))
     const output = toolOutputText(tool.content)
+    const ended = tool.status === 'failed' ? commandEnding(output) : undefined
     const args = describeInput(tool.rawInput)
     const counts = diffs.reduce(
         (sum, d) => {
@@ -90,6 +92,7 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
                     <span className="saya-sr-only">{status.label}</span>
                 </span>
                 <span className="saya-tool-title">{tool.title}</span>
+                {ended && <span className="saya-tool-ended">{ended}</span>}
                 {diffs.length > 0 && (
                     <span className="saya-counts">
                         <span data-tone="add">{`+${counts.added}`}</span>

@@ -186,7 +186,19 @@ export interface TurnUsage {
     cost?: { amount: number; currency: string }
 }
 
+/** The guards that can pause a turn (`_meta.saya.stopped.reason`). */
+const STOP_GUARDS = ['noProgress', 'repeating', 'wallClock', 'cost', 'limit'] as const
+export type StopGuard = (typeof STOP_GUARDS)[number]
+
+function stopGuardOf(meta: unknown): StopGuard | undefined {
+    if (!isObj(meta) || !isObj(meta.saya) || !isObj(meta.saya.stopped)) return undefined
+    const { reason } = meta.saya.stopped
+    return STOP_GUARDS.find(known => known === reason)
+}
+
 export interface PromptResult {
+    /** Why the turn paused, when a guard paused it. */
+    stopped?: StopGuard
     stopReason: StopReason
     usage?: TurnUsage
     /** The turn this prompt recorded (`_meta.saya.messageId`), when the engine names it. */
@@ -203,6 +215,8 @@ export function parsePromptResult(value: unknown): PromptResult {
     if (usage) result.usage = usage
     const messageId = messageIdOf(o._meta)
     if (messageId) result.messageId = messageId
+    const stopped = stopGuardOf(o._meta)
+    if (stopped) result.stopped = stopped
     const documents = parseDocumentsRead(o._meta)
     if (documents) result.documents = documents
     return result
