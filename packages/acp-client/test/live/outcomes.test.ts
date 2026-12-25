@@ -18,6 +18,7 @@ describe.skipIf(!bin)('live turn outcomes (needs SAYA_BIN)', () => {
     let engine: LiveEngine
     const steps: Step[] = []
     const events: AcpEvent[] = []
+    let paused = ''
 
     beforeAll(async () => {
         provider = await startProvider(steps)
@@ -48,18 +49,36 @@ describe.skipIf(!bin)('live turn outcomes (needs SAYA_BIN)', () => {
                 ? [u.content.text]
                 : []
         )
-        return { result, updates, said }
+        return { sessionId, result, updates, said }
     }
 
     it('says why it paused: by reason, or on 0.5.11 in words the app knows', async () => {
         const repeats = Array.from({ length: 8 }, () => read)
-        const { result, said } = await ask(...repeats, { text: 'stopping here' })
+        const { sessionId, result, said } = await ask(...repeats, { text: 'stopping here' })
+        paused = sessionId
         if (result.stopped) {
             expect(result.stopped).toBe('repeating')
             expect(said.at(-1)).not.toMatch(/saya |limits\./)
         } else {
             expect(said.at(-1)).toMatch(/^stopped: \S+ returned the same result \d+ times/)
         }
+    }, 60_000)
+
+    it('replays a paused turn with how it ended and the reason', async () => {
+        await engine.client.closeSession(paused)
+        events.length = 0
+        await engine.client.loadSession({ sessionId: paused, cwd: engine.workspace })
+        const ended = events.flatMap(e =>
+            e.type === 'session_update' && e.update.sessionUpdate === 'session_info_update'
+                ? (e.update.ended ?? [])
+                : []
+        )
+        // The app words the pause from this: the saved sentence, or a reason name.
+        expect(ended).toHaveLength(1)
+        expect(ended[0]!.how).toBe('paused')
+        expect(ended[0]!.stopped ?? ended[0]!.reason).toMatch(
+            /^(repeating$|stopped: \S+ returned the same result \d+ times)/
+        )
     }, 60_000)
 
     it('settles a command that exits 2, saying the code where it says it failed', async () => {

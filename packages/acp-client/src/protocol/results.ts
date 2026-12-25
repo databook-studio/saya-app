@@ -1,3 +1,4 @@
+import { stopGuardOf, type StopGuard } from './stop-guard'
 import { parseDocumentsRead, type DocumentRead } from '../saya/documents'
 import { plainPath } from './paths'
 import { parseSayaCapabilities, type SayaAgentCapabilities } from '../saya/capabilities'
@@ -186,16 +187,6 @@ export interface TurnUsage {
     cost?: { amount: number; currency: string }
 }
 
-/** The guards that can pause a turn (`_meta.saya.stopped.reason`). */
-const STOP_GUARDS = ['noProgress', 'repeating', 'wallClock', 'cost', 'limit'] as const
-export type StopGuard = (typeof STOP_GUARDS)[number]
-
-function stopGuardOf(meta: unknown): StopGuard | undefined {
-    if (!isObj(meta) || !isObj(meta.saya) || !isObj(meta.saya.stopped)) return undefined
-    const { reason } = meta.saya.stopped
-    return STOP_GUARDS.find(known => known === reason)
-}
-
 export interface PromptResult {
     /** Why the turn paused, when a guard paused it. */
     stopped?: StopGuard
@@ -247,3 +238,5 @@ export function parseConfigOptionsResult(value: unknown): ConfigOption[] {
     const r = new Reader('session/set_config_option')
     return parseConfigOptions(r, r.obj(value, 'result').configOptions, 'result.configOptions')
 }
+
+export type { StopGuard }
