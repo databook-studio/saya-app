@@ -1,3 +1,6 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startEngine, type LiveEngine } from './engine'
@@ -40,6 +43,28 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
         expect(await mcp.test({ name: 'fake', digest: saved!.digest })).toMatchObject({ ok: true })
         await setup.apply((await setup.plan({ mcp: [{ name: 'fake', remove: true }] })).planId)
         expect((await mcp.list()).servers).toEqual([])
+    })
+
+    it('starts a server through npx, from a folder and with nothing fetched', async ({ skip }) => {
+        // Beside this Node, as an installer leaves it; not every Node comes with one.
+        const npx = join(dirname(process.execPath), 'npx')
+        if (!can || !existsSync(npx)) skip()
+        const folder = mkdtempSync(join(tmpdir(), 'saya npx '))
+        try {
+            const lines = `#!/usr/bin/env node\n${readFileSync(server, 'utf8')}`
+            writeFileSync(join(folder, 'server.mjs'), lines)
+            const bin = { name: 'saya-npx-fixture', version: '1.0.0', bin: 'server.mjs' }
+            writeFileSync(join(folder, 'package.json'), JSON.stringify(bin))
+            const { mcp, setup } = engine.client.saya
+            const args = ['--offline', '--yes', folder]
+            const plan = await setup.plan({ mcp: [{ name: 'viax', command: npx, args }] })
+            const [statement] = plan.mcp!
+            expect(statement).toMatchObject({ found: true, foundAt: expect.any(String) })
+            const tried = await mcp.test({ planId: plan.planId, name: 'viax' })
+            expect(tried).toMatchObject({ ok: true, tools: [{ name: 'hello' }] })
+        } finally {
+            rmSync(folder, { recursive: true, force: true })
+        }
     })
 
     it('names a key that is not the server’s own, and a program it cannot find', async ({

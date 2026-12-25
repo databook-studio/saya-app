@@ -62,6 +62,54 @@ function Saved-Servers {
     $false
 }
 
+# Removes the one server that is saved.
+function Remove-Server($process) {
+    Press $process 'Remove'
+    Start-Sleep 1
+    # The question's own "Remove" is the last one on the page.
+    $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
+    $by = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'Remove')
+    $all = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $by)
+    Click-Element $all[$all.Count - 1]
+    Start-Sleep 3
+    if (Saved-Servers) { throw 'the server was not removed' }
+}
+# A server started the way most are, through npx (npx.cmd here). Its package is made here, in a
+# folder with a space in its name, and npm is told to stay offline: nothing is fetched.
+function Try-Npx($process) {
+    $package = Join-Path $env:TEMP 'saya npx fixture'
+    New-Item -ItemType Directory -Force $package | Out-Null
+    $server = Get-Content (Join-Path $PSScriptRoot '../../packages/acp-client/test/support/fake-mcp.mjs') -Raw
+    # npm writes a launcher for a package's program, and reads this line for what runs it.
+    [IO.File]::WriteAllText((Join-Path $package 'server.mjs'), "#!/usr/bin/env node`n$server")
+    [IO.File]::WriteAllText((Join-Path $package 'package.json'), '{"name":"saya-npx-fixture","version":"1.0.0","bin":"server.mjs"}')
+    # Once by hand: it shows npx itself works, and the first start is the slow one.
+    $hello = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | & npx.cmd --offline --yes $package
+    if ("$hello" -notmatch 'hello') { throw "npx cannot start the fixture by itself: $hello" }
+
+    Press $process 'Add a server'
+    Fill $process 'Name' 'fixture'
+    Fill $process 'Program' 'npx'
+    $at = 0
+    foreach ($word in '--offline', '--yes', $package) {
+        $at++
+        Press $process 'Add an argument'
+        Fill $process "Argument $at" $word
+    }
+    Press $process 'Continue'
+    Shot '10-mcp-npx-review'
+    Press $process 'Test'
+    Answer $process 'Allow'
+    Shown $process 'It works: 1 tool'
+    Shot '10-mcp-npx-tested'
+    Press $process 'Save'
+    Start-Sleep 3
+    if (-not (Saved-Servers)) { throw 'the npx server was not saved' }
+    Remove-Server $process
+    "tool server through npx: tested, saved and removed" | Tee-Object -Append (Join-Path $Look 'chat.txt')
+}
+
 # Called with Settings closed; leaves it closed.
 function Try-Mcp($process) {
     $mark = Join-Path $env:TEMP 'saya-fake-mcp-started'
@@ -99,17 +147,9 @@ function Try-Mcp($process) {
     if (-not (Saved-Servers)) { throw 'the server was not saved' }
     Shot '10-mcp-saved'
 
-    Press $process 'Remove'
-    Start-Sleep 1
-    # The question's own "Remove" is the last one on the page.
-    $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
-    $by = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::NameProperty, 'Remove')
-    $all = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $by)
-    Click-Element $all[$all.Count - 1]
-    Start-Sleep 3
-    if (Saved-Servers) { throw 'the server was not removed' }
+    Remove-Server $process
     "tool server: refused, then tested, saved and removed" | Tee-Object -Append (Join-Path $Look 'chat.txt')
+    Try-Npx $process
     Press $process 'Close settings'
     Start-Sleep 1
 }
