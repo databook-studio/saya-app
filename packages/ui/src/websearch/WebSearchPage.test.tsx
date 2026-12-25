@@ -145,7 +145,9 @@ describe('a search service on this computer', () => {
         const user = userEvent.setup()
         render(<WebSearchPage api={fake()} />)
         await user.selectOptions(await screen.findByLabelText('Service'), 'searxng')
-        const note = screen.getByText(/on this computer over http cannot be used yet/)
+        const note = screen.getByText(
+            /runs on this computer cannot be used yet, over http or https/
+        )
         const field = screen.getByLabelText('Address')
         expect(note.compareDocumentPosition(field)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
         expect(field).toHaveAccessibleDescription(/cannot be used yet/)
