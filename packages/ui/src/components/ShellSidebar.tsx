@@ -1,6 +1,7 @@
 import type { Dispatch, ReactNode } from 'react'
 import { KEYS, NavControls, type LayoutAction, type LayoutState } from '../frame'
 import { Sidebar } from '../sidebar'
+import { useListedChats } from './useListedChats'
 import type { SayaStore } from '../state/store'
 import type { StoreState } from '../state/types'
 import type { ChatHost } from './types'
@@ -35,6 +36,7 @@ type Props = {
 export function ShellSidebar(props: Props) {
     const { layout, dispatch, state, store, host, shell, dialogs, repos, extras } = props
     const { startIn, startInWorktree, chooseFolder, actions, recent, place } = shell
+    const older = useListedChats(store, state, props.local)
     return (
         <Sidebar
             open={layout.sidebarOpen}
@@ -70,6 +72,7 @@ export function ShellSidebar(props: Props) {
             }
             actions={actions}
             onRetry={() => void store.refreshList()}
+            older={older}
             onAbout={mode => dialogs.openAbout(mode, host.about !== undefined)}
             onSkills={state.features.skills ? dialogs.openSkills : undefined}
             onSettings={() => dialogs.openSettings()}

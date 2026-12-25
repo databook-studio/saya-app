@@ -64,9 +64,13 @@ export function SessionRowItem({ row, active, disabled, canClose, showFolder, ac
               ]
             : []),
         {
-            label: 'Delete (removes it from the list)',
-            hint: 'Ends the chat and removes it from your list.',
-            disabled: row.isOpen && !canClose,
+            ...(actions.deletesForGood
+                ? { label: 'Delete…', hint: 'Deletes the chat and its history for good.' }
+                : {
+                      label: 'Delete (removes it from the list)',
+                      hint: 'The app cannot bring it back; the SAYA engine still keeps it.',
+                      disabled: row.isOpen && !canClose,
+                  }),
             onSelect: () => actions.onDelete(id),
         },
     ]

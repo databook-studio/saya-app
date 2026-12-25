@@ -10,6 +10,8 @@ import type { AboutMode } from './AboutDialog'
 import { ProfileFooter, type SidebarBanner } from './ProfileFooter'
 import { NewChatMenu } from './NewChatMenu'
 import { OtherSaved } from './OtherSaved'
+import { OlderButton } from './OlderButton'
+import { useOlderChats, type OlderChats } from './useOlderChats'
 import { SessionList } from './SessionList'
 import { SnippetContext } from './Snippet'
 import { useSavedSearch, type SavedChats } from './useSavedSearch'
@@ -58,6 +60,8 @@ type Props = {
     onOpenFolder: (() => void) | undefined
     shortcuts: { search: string; newChat: string }
     open: boolean
+    /** Present when the engine sends its chats a page at a time. */
+    older?: OlderChats | undefined
     /** The drag handle that resizes the sidebar. */
     resizer: ReactNode
 }
@@ -80,7 +84,14 @@ export function Sidebar(props: Props) {
 
     const hits = useMemo(() => searchText?.(query), [searchText, query])
     const found = useSavedSearch(query, saved)
-    const shown = filterSidebar(model, query, new Set([...(hits ?? []), ...found.hits.keys()]))
+    const matching = filterSidebar(model, query, new Set([...(hits ?? []), ...found.hits.keys()]))
+    const older = useOlderChats(matching, list, query, props.older)
+    const shown = older.model
+    const archivedElsewhere = older.unread && props.older?.archivedElsewhere === true
+    const toggleArchived = () => {
+        if (!showArchived && older.unread) void props.older?.loadAll()
+        setShowArchived(value => !value)
+    }
     const listed = new Set(
         [...model.pinned, ...model.archived, ...model.groups.flatMap(g => g.sessions)].flatMap(
             row => [row.sessionId, ...(row.children ?? []).map(c => c.sessionId)]
@@ -120,7 +131,7 @@ export function Sidebar(props: Props) {
                     }}
                 />
             </div>
-            <div className="saya-sidebar-scroll">
+            <div className="saya-sidebar-scroll" onScroll={older.onScroll}>
                 <NewChatMenu
                     recent={props.recent}
                     disabled={disabled}
@@ -219,16 +230,17 @@ export function Sidebar(props: Props) {
                             actions={actions}
                         />
                     ))}
-                    {shown.archived.length > 0 && (
+                    <OlderButton more={older.more} reading={older.reading} onShow={older.show} />
+                    {(shown.archived.length > 0 || archivedElsewhere) && (
                         <section className="saya-workspace" aria-label="Archived">
                             <button
                                 type="button"
                                 className="saya-nav-row"
                                 aria-expanded={showArchived || query !== ''}
-                                onClick={() => setShowArchived(value => !value)}
+                                onClick={toggleArchived}
                             >
                                 <Archive size={16} aria-hidden="true" />
-                                {`Archived (${shown.archived.length})`}
+                                {older.unread ? 'Archived' : `Archived (${shown.archived.length})`}
                             </button>
                             {(showArchived || query !== '') && (
                                 <SessionList rows={shown.archived} showFolder {...list_} />

@@ -6,6 +6,8 @@ export interface RowActions {
     onArchive: (sessionId: string, archived: boolean) => void
     /** Closes the chat in the engine when it is live and archives it locally. */
     onDelete: (sessionId: string) => void
+    /** Delete removes the chat from the engine too, after asking. */
+    deletesForGood?: true
     /** Present when the host can save files: the row offers "Export as Markdown…". */
     onExport?: (sessionId: string) => void
     /** Prints the chat, which is also how it is saved as PDF. */

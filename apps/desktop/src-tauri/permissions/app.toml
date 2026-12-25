@@ -369,6 +369,11 @@ description = "Delete a chat's folder the app made; asks in a native dialog when
 commands.allow = ["chat_folder_delete"]
 
 [[permission]]
+identifier = "allow-chat-folder-confirm-delete"
+description = "Ask in a native dialog about deleting a chat's folder; removes nothing."
+commands.allow = ["chat_folder_confirm_delete"]
+
+[[permission]]
 identifier = "allow-reminders-list"
 description = "Read the timers and reminders."
 commands.allow = ["reminders_list"]
@@ -494,4 +499,5 @@ permissions = [
     "allow-chat-folder-open",
     "allow-chat-folder-save",
     "allow-chat-folder-delete",
+    "allow-chat-folder-confirm-delete",
 ]

@@ -7,6 +7,7 @@ type Props = {
     /** The thing being changed, shown in monospace so the user sees exactly what it is. */
     detail?: string
     confirmLabel: string
+    cancelLabel?: string
     /** The change is risky: the confirm button is drawn as a warning. */
     danger?: boolean
     onConfirm: () => void
@@ -19,6 +20,7 @@ export function ConfirmDialog({
     description,
     detail,
     confirmLabel,
+    cancelLabel = 'Cancel',
     danger = false,
     onConfirm,
     onCancel,
@@ -37,7 +39,7 @@ export function ConfirmDialog({
                     <div className="saya-approval-actions">
                         <AlertDialog.Cancel asChild>
                             <button type="button" className="saya-btn">
-                                Cancel
+                                {cancelLabel}
                             </button>
                         </AlertDialog.Cancel>
                         <button

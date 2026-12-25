@@ -25,6 +25,11 @@ export function useShellReminders(
     const log = remindersLogFor(client)
     const cards = useMemo(() => ({ log, host, listing }), [log, host, listing])
     const reminders = listing?.reminders ?? []
+    // A reminder's chat may be pages back: read on, so that it can still be opened.
+    const unlisted = reminders.some(r => r.chat && !known.has(r.chat))
+    useEffect(() => {
+        if (unlisted) void store.loadEveryChat()
+    }, [unlisted, known, store])
     return {
         cards,
         /** For the sidebar. */

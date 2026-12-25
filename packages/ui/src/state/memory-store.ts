@@ -6,6 +6,8 @@ export const MAX_RECENT = 10
 export interface ShellMemory {
     recent: string[]
     lastSessionId: string | undefined
+    /** The one offer to clean up chats that earlier versions only hid was answered. */
+    cleanupAsked?: true
 }
 
 const folders = (raw: unknown): string[] => {
@@ -30,6 +32,7 @@ export class ShellMemoryStore extends PersistedStore<ShellMemory> {
         return {
             recent: folders(value['recent']),
             lastSessionId: typeof last === 'string' && last ? last : undefined,
+            ...(value['cleanupAsked'] === true ? { cleanupAsked: true as const } : {}),
         }
     }
 
@@ -37,6 +40,7 @@ export class ShellMemoryStore extends PersistedStore<ShellMemory> {
         return {
             recent: folders([...current.recent, ...loaded.recent]),
             lastSessionId: current.lastSessionId ?? loaded.lastSessionId,
+            ...(current.cleanupAsked || loaded.cleanupAsked ? { cleanupAsked: true as const } : {}),
         }
     }
 
@@ -44,6 +48,10 @@ export class ShellMemoryStore extends PersistedStore<ShellMemory> {
     visit(folder: string): void {
         if (!folder || this.snapshot.recent[0] === folder) return
         this.change({ ...this.snapshot, recent: folders([folder, ...this.snapshot.recent]) })
+    }
+
+    setCleanupAsked(): void {
+        if (!this.snapshot.cleanupAsked) this.change({ ...this.snapshot, cleanupAsked: true })
     }
 
     setLast(sessionId: string | undefined): void {

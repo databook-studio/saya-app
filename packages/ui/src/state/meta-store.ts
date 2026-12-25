@@ -96,6 +96,13 @@ export class ChatMetaStore extends PersistedStore<ChatMetaMap> {
         this.edit(id, { documents: next })
     }
 
+    /** Everything kept about a chat that no longer exists. */
+    forget(id: string): void {
+        if (!(id in this.snapshot)) return
+        const { [id]: _gone, ...rest } = this.snapshot
+        this.change(rest)
+    }
+
     private edit(id: string, patch: Partial<ChatMeta>): void {
         const next = cleanEntry({ ...this.snapshot[id], ...patch })
         const { [id]: _old, ...rest } = this.snapshot

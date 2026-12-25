@@ -13,6 +13,11 @@ export interface ChatFolderHost {
     save(folder: string): Promise<SavedFiles | null>
     /** Deletes the chat's folder. When it holds files, the shell asks first. */
     remove(folder: string): Promise<'deleted' | 'kept' | 'cancelled'>
+    /**
+     * Asks, in the shell's own dialog, about deleting a chat whose folder holds files; `empty`
+     * when it holds none, so nothing was asked. After `delete`, `remove` does not ask again.
+     */
+    confirmRemove?(folder: string): Promise<'delete' | 'keep' | 'cancel' | 'empty'>
 }
 
 export interface SavedFiles {

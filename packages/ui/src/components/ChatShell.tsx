@@ -177,7 +177,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     onNewChat={dialogs.newChat}
                 />
                 {extras.view}
-                {shell.printView}
+                {shell.views}
             </div>
         </ShellProviders>
     )

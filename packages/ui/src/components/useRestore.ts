@@ -22,6 +22,7 @@ export function useRestore(args: {
 }): void {
     const { store, state, memory, remembered, loaded, enabled = true, folders } = args
     const restored = useRef(false)
+    const looked = useRef(false)
     const ready = state.engine.state === 'ready' && state.list.status !== 'loading'
     const { activeId, workspace } = state
     const items = state.list.status === 'ready' ? state.list.items : []
@@ -29,9 +30,19 @@ export function useRestore(args: {
     useEffect(() => {
         if (restored.current || !loaded || !ready || state.list.status === 'idle') return
         if (folders && state.chatsRoot === undefined) return
+        const last = remembered.lastSessionId
+        const unread = state.list.status === 'ready' && state.list.nextCursor !== undefined
+        // The last chat may be an old one: read further back before settling for a new one.
+        if (enabled && !activeId && !workspace && last && unread && !looked.current) {
+            if (!items.some(s => s.sessionId === last)) {
+                looked.current = true
+                void store.loadEveryChat()
+                return
+            }
+        }
+        if (looked.current && unread && !items.some(s => s.sessionId === last)) return
         restored.current = true
         if (!enabled || activeId || workspace) return
-        const last = remembered.lastSessionId
         if (last && items.some(s => s.sessionId === last)) void store.openSession(last)
         else if (remembered.recent[0]) store.newChatIn(remembered.recent[0])
     })

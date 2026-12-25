@@ -111,7 +111,7 @@ describe('ChatShell: local chat metadata', () => {
         )
     })
 
-    it('deleting closes a live chat in the engine and archives it locally', async () => {
+    it('deleting, with an engine that only closes, ends the chat and hides it', async () => {
         const meta = memory()
         const setup = fakeSetup()
         setup.engine.on('session/close', () => ({}))
@@ -128,8 +128,7 @@ describe('ChatShell: local chat metadata', () => {
             expect(meta.save).toHaveBeenLastCalledWith({ s1: { archived: true, deleted: true } })
         )
         expect(screen.queryByRole('button', { name: /^hello/ })).toBeNull()
-        await userEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
-        expect(screen.getByRole('button', { name: /^hello/ })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /^Archived/ })).toBeNull()
     })
 })
 

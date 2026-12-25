@@ -9,6 +9,8 @@ import type { Place } from '../composer/PlaceControls'
 import { hostError, type WorktreeMap } from '../state/worktrees'
 import { isChatFolder } from '../utils/format'
 import { useChatFolders } from './useChatFolders'
+import { useCleanup } from './useCleanup'
+import { useDeleteChat } from './useDeleteChat'
 import type { ChatHost } from './types'
 import type { LocalStores } from './useLocalStores'
 
@@ -22,7 +24,9 @@ export function useShellActions(
 ) {
     const { meta, memory } = local
     const folders = useChatFolders(store, state, local, host)
-    const { releaseFiles } = folders
+    const { releaseFiles, folderOf } = folders
+    const forGood = state.features.delete === true
+    const cleanup = useCleanup(store, state, local)
     const startIn = useCallback(
         (cwd: string) => {
             // The shell's own folders are not ones to come back to.
@@ -152,20 +156,24 @@ export function useShellActions(
         },
         [store, titleOf, readWhole, print]
     )
+    const isCopy = useCallback((cwd: string) => worktrees.map.has(cwd), [worktrees.map])
+    const deleter = useDeleteChat({ store, local, host, folderOf, titleOf, isCopy })
     const actions = useMemo<RowActions>(
         () => ({
             onOpen: id => void store.openSession(id),
             onRename: (id, title) => meta.rename(id, title),
             onPin: (id, pinned) => meta.setPinned(id, pinned),
             onArchive: (id, archived) => meta.setArchived(id, archived),
-            // Delete ends a live chat in the engine, then hides it here. The engine keeps no
-            // delete of its own, so this app's list is what makes it gone.
+            ...(forGood ? { deletesForGood: true as const } : {}),
+            // An engine that cannot delete: the chat is closed, then hidden in this app.
             onDelete: id =>
-                void releaseFiles(id).then(async go => {
-                    if (!go || !(await store.closeSession(id))) return
-                    meta.setDeleted(id)
-                    store.outbox.book.drop(id)
-                }),
+                forGood
+                    ? void deleter.ask(id)
+                    : void releaseFiles(id).then(async go => {
+                          if (!go || !(await store.closeSession(id))) return
+                          meta.setDeleted(id)
+                          store.outbox.book.drop(id)
+                      }),
             ...(host.exportText ? { onExport: (id: string) => void exportChat(id) } : {}),
             ...(host.printPage ? { onPrint: (id: string) => void printChat(id) } : {}),
             ...(host.worktrees
@@ -180,12 +188,20 @@ export function useShellActions(
             removeWorktree,
             exportChat,
             releaseFiles,
+            forGood,
+            deleter,
             host.printPage,
             printChat,
         ]
     )
     return {
-        printView: printing.view,
+        views: (
+            <>
+                {printing.view}
+                {deleter.view}
+                {cleanup}
+            </>
+        ),
         startIn,
         startInWorktree,
         chooseFolder,

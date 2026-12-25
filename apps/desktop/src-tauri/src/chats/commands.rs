@@ -2,6 +2,7 @@
 //! destination of a copy and the answer about deleting come from native dialogs.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use serde::Serialize;
 use tauri::{AppHandle, Runtime, State};
@@ -23,6 +24,17 @@ pub enum Outcome {
     Deleted,
     Kept,
     Cancelled,
+}
+
+/// What the person wants done with a chat's files when the chat is deleted for good.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Confirmed {
+    Delete,
+    Keep,
+    Cancel,
+    /// The folder holds nothing, so nothing was asked.
+    Empty,
 }
 
 fn path_text(path: std::path::PathBuf) -> String {
@@ -78,19 +90,68 @@ pub async fn chat_folder_delete<R: Runtime>(
     let chats = Arc::clone(&chats);
     blocking(move || {
         delete_with(&chats, &folder, |files, path| {
-            let answer = crate::dialog::message(&app, question(files, path))
-                .title("Delete this chat?")
-                .kind(MessageDialogKind::Warning)
-                .buttons(MessageDialogButtons::YesNoCancelCustom(
-                    DELETE.into(),
-                    KEEP.into(),
-                    "Cancel".into(),
-                ))
-                .blocking_show_with_result();
-            answered(&answer)
+            ask(&app, question(files, path))
         })
     })
     .await
+}
+
+/// The one question before a chat is deleted for good. Removes nothing: a "delete" answer
+/// lets the next removal of this folder go ahead without asking again.
+#[tauri::command]
+pub async fn chat_folder_confirm_delete<R: Runtime>(
+    app: AppHandle<R>,
+    folder: String,
+    chats: Own<'_>,
+) -> Result<Confirmed, AppError> {
+    let chats = Arc::clone(&chats);
+    blocking(move || {
+        confirm_with(&chats, &folder, |files, path| {
+            ask(&app, question_for_good(files, path))
+        })
+    })
+    .await
+}
+
+fn ask<R: Runtime>(app: &AppHandle<R>, text: String) -> Outcome {
+    let answer = crate::dialog::message(app, text)
+        .title("Delete this chat?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::YesNoCancelCustom(
+            DELETE.into(),
+            KEEP.into(),
+            "Cancel".into(),
+        ))
+        .blocking_show_with_result();
+    answered(&answer)
+}
+
+fn question_for_good(files: usize, path: &str) -> String {
+    format!(
+        "The chat and its history are deleted for good.\n\n{}",
+        question(files, path)
+    )
+}
+
+fn confirm_with(
+    chats: &Chats,
+    folder: &str,
+    ask: impl FnOnce(usize, &str) -> Outcome,
+) -> Result<Confirmed, AppError> {
+    let own = chats.own(folder)?;
+    chats.take_approval(folder);
+    let files = super::count(&own);
+    if files == 0 {
+        return Ok(Confirmed::Empty);
+    }
+    Ok(match ask(files, folder) {
+        Outcome::Deleted => {
+            chats.approve_at(folder, Instant::now());
+            Confirmed::Delete
+        }
+        Outcome::Kept => Confirmed::Keep,
+        Outcome::Cancelled => Confirmed::Cancel,
+    })
 }
 
 fn question(files: usize, path: &str) -> String {
@@ -121,8 +182,10 @@ fn delete_with(
     ask: impl FnOnce(usize, &str) -> Outcome,
 ) -> Result<Outcome, AppError> {
     let own = chats.own(folder)?;
+    let agreed = chats.take_approval(folder);
     let outcome = match super::count(&own) {
         0 => Outcome::Deleted,
+        _ if agreed => Outcome::Deleted,
         files => ask(files, folder),
     };
     if outcome == Outcome::Deleted {

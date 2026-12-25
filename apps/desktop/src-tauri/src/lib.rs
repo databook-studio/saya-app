@@ -162,6 +162,7 @@ pub fn run() {
             chats::commands::chat_folder_open,
             chats::commands::chat_folder_save,
             chats::commands::chat_folder_delete,
+            chats::commands::chat_folder_confirm_delete,
             workspace::commands::pick_workspace,
             workspace::commands::workspace_request,
             workspace::dropped::drop_resolve,

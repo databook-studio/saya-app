@@ -8,9 +8,11 @@ mod name;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use crate::error::AppError;
 
@@ -28,7 +30,12 @@ const RECORD: &str = "chats.json";
 #[derive(Default)]
 pub struct Chats {
     inner: Mutex<Option<Inner>>,
+    /// Folders the person just agreed, in a native dialog, to delete.
+    approved: Mutex<HashMap<String, Instant>>,
 }
+
+/// How long an agreed delete stands, for the engine to do its part first.
+pub const APPROVAL: Duration = Duration::from_secs(300);
 
 struct Inner {
     root: PathBuf,
@@ -125,6 +132,18 @@ impl Chats {
             all.retain(|name| folder != inner.root.join(name));
             keep(&inner.record, &all)
         })
+    }
+
+    pub fn approve_at(&self, folder: &str, at: Instant) {
+        if let Ok(mut approved) = self.approved.lock() {
+            approved.insert(folder.to_string(), at);
+        }
+    }
+
+    /// Whether this folder's delete was agreed and still stands. Asking spends it.
+    pub fn take_approval(&self, folder: &str) -> bool {
+        let at = self.approved.lock().ok().and_then(|mut a| a.remove(folder));
+        at.is_some_and(|at| at.elapsed() < APPROVAL)
     }
 
     fn with<T>(&self, work: impl FnOnce(&Inner) -> Result<T, AppError>) -> Result<T, AppError> {

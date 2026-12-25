@@ -98,6 +98,8 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
     const groups = folders.map(group => {
         const sessions: ChatRow[] = []
         for (const base of group.sessions) {
+            // Deleted: hidden for good, whether or not the engine still keeps it.
+            if (input.meta[base.sessionId]?.deleted) continue
             const chat = row(base)
             if (chat.archived) archived.push(chat)
             else if (chat.pinned) pinned.push(chat)
