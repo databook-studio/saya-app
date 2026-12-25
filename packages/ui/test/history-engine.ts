@@ -23,7 +23,7 @@ export function historyEngine(
 ) {
     const setup = fakeSetup()
     const { engine } = setup
-    /** Why a delete of this chat is refused until it is forced. */
+    /** Why a delete of this chat is refused. */
     const refusals = new Map<string, string>()
     engine.on('initialize', () => ({
         ...INIT,
@@ -32,7 +32,12 @@ export function historyEngine(
             sessionCapabilities: { close: {}, list: {}, ...(remove ? { delete: {} } : {}) },
         },
     }))
-    engine.on('session/close', () => ({}))
+    // Closing a chat stops its work; a chat at work elsewhere cannot be closed from here.
+    engine.on('session/close', params => {
+        const { sessionId } = params as { sessionId: string }
+        if (refusals.get(sessionId) === 'running') refusals.delete(sessionId)
+        return {}
+    })
     engine.on('session/load', () => ({ modes: MODES, configOptions: [] }))
     engine.on('session/list', params => {
         const { cwd, cursor } = params as { cwd?: string; cursor?: string }
@@ -48,7 +53,8 @@ export function historyEngine(
             _meta?: { saya?: { force?: boolean } }
         }
         const reason = refusals.get(sessionId)
-        if (reason && !_meta?.saya?.force) {
+        // Force gives up unapplied changes; it does not delete a chat that is still working.
+        if (reason && (reason !== 'unappliedChanges' || !_meta?.saya?.force)) {
             const frame = [...engine.received].reverse().find(f => f.method === 'session/delete')!
             const error = { code: -32602, message: `refused: ${reason}`, data: { reason } }
             queueMicrotask(() => engine.send({ id: frame.id, error }))

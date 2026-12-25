@@ -106,17 +106,25 @@ export abstract class StoreSessions extends StoreTurns {
      * what is running and gives up changes not applied.
      */
     async deleteSession(sessionId: string, force = false): Promise<DeleteOutcome> {
+        const wasActive = this.snapshot.activeId === sessionId
+        // The engine will not delete a working chat, forced or not: closing it stops the work.
+        if (force && !(await this.closeSession(sessionId))) return 'failed'
         try {
             await this.client.deleteSession(sessionId, { force })
         } catch (error) {
             const reason = reasonOf(error)
             if (reason === 'failed') this.fail(error)
+            if (force && reason === 'running') {
+                const where = 'It is open somewhere else: close it there, then delete it.'
+                this.patch({ notice: `This chat is still working. ${where}` })
+                return 'failed'
+            }
             return reason
         }
         this.gone.add(sessionId)
-        const { list, activeId } = this.snapshot
+        const { list } = this.snapshot
         // Deleting the chat in view leaves an empty one, not whichever chat is next.
-        if (activeId === sessionId) this.newChat()
+        if (wasActive) this.newChat()
         if (this.snapshot.sessions[sessionId]) this.forget(sessionId)
         if (list.status === 'ready')
             this.patch({
@@ -124,6 +132,9 @@ export abstract class StoreSessions extends StoreTurns {
             })
         return 'deleted'
     }
+
+    /** Ends a live chat in the engine and drops it here. False when the engine refused. */
+    abstract closeSession(sessionId: string): Promise<boolean>
 
     /** Leaves the open chat for an empty one. */
     abstract newChat(): void

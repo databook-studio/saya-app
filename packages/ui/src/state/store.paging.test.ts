@@ -82,13 +82,24 @@ describe('SayaStore: deleting a chat', () => {
 
     it('says why the engine refused and keeps the chat, until forced', async () => {
         const { store, ids, refusals } = await started()
+        await store.openSession('c1')
         refusals.set('c1', 'running')
         refusals.set('c2', 'unappliedChanges')
         expect(await store.deleteSession('c1')).toBe('running')
         expect(await store.deleteSession('c2')).toBe('unappliedChanges')
         expect(ids()).toEqual(['c1', 'c2', 'c3'])
         expect(await store.deleteSession('c1', true)).toBe('deleted')
-        expect(ids()).toEqual(['c2', 'c3'])
+        expect(await store.deleteSession('c2', true)).toBe('deleted')
+        expect(ids()).toEqual(['c3'])
+        expect(store.getSnapshot().activeId).toBeUndefined()
+    })
+
+    it('says so when a chat is at work somewhere it cannot be stopped from', async () => {
+        const { store, ids, refusals } = await started()
+        refusals.set('c1', 'running')
+        expect(await store.deleteSession('c1', true)).toBe('failed')
+        expect(store.getSnapshot().notice).toContain('open somewhere else')
+        expect(ids()).toContain('c1')
     })
 
     it('keeps the chat listed when the delete fails', async () => {

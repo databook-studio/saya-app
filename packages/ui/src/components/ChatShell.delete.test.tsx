@@ -102,6 +102,9 @@ describe('ChatShell: deleting a chat for good', () => {
         ],
     ])('explains a refusal (%s) and forces only when told to', async (reason, words, button) => {
         const s = await mount()
+        // A working chat is one open here: stopping it is closing it.
+        await userEvent.click(within(nav()).getByRole('button', { name: /^Chat 2/ }))
+        await waitFor(() => expect(s.store.getSnapshot().sessions['c2']).toBeDefined())
         s.refusals.set('c2', reason)
         await choose('Chat 2', /^Delete/)
         await press('Delete')
