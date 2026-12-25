@@ -1,5 +1,5 @@
 // Takes the pictures on the website and in the README, from the app's own components with a
-// scripted engine (content.ts), at twice the size, as WebP without metadata:
+// scripted engine (scene.tsx), at twice the size, as WebP without metadata:
 //
 //     node scripts/screenshots/shoot.mjs [scene ...]   (--help lists the scenes)
 //
