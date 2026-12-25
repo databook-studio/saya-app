@@ -116,12 +116,15 @@ fn an_empty_folder_needs_no_question_to_confirm() {
 
 #[test]
 fn the_question_for_good_says_the_chat_goes() {
-    let text = question_for_good("Fix the roof", 2, "/some/where");
+    let text = question_for_good("Fix the roof", 2, "/some/where", false);
     assert!(text.starts_with("\"Fix the roof\" and its history are deleted for good."));
     assert!(text.contains("holds 2 files.") && text.contains("/some/where"));
+    assert!(!text.contains("Reminders"));
+    let set = question_for_good("Fix the roof", 2, "/some/where", true);
+    assert!(set.contains("Reminders it set stay."));
     // A title is the model's text: it stays on its line, and short.
-    let text = question_for_good(&format!("a\nb{}", "x".repeat(500)), 1, "/p");
+    let text = question_for_good(&format!("a\nb{}", "x".repeat(500)), 1, "/p", false);
     assert!(!text.lines().next().unwrap().is_empty() && !text.contains("a\nb"));
     assert!(text.lines().next().unwrap().len() < 200);
-    assert!(question_for_good("", 1, "/p").starts_with("The chat and its history"));
+    assert!(question_for_good("", 1, "/p", false).starts_with("The chat and its history"));
 }

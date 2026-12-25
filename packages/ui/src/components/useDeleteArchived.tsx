@@ -52,7 +52,11 @@ export function useDeleteArchived(options: {
                 let removeFiles = folder.files === 'own'
                 const confirm = host.chatFolders?.confirmRemove
                 if (removeFiles && confirm) {
-                    const answer = await confirm(folder.cwd, titleOf(id))
+                    const reminds = await host.reminders?.list().then(
+                        listing => listing.reminders.some(r => r.chat === id),
+                        () => false
+                    )
+                    const answer = await confirm(folder.cwd, titleOf(id), reminds === true)
                     if (answer === 'cancel') return stop(id, 'you cancelled.')
                     removeFiles = answer !== 'keep'
                 }
@@ -71,7 +75,7 @@ export function useDeleteArchived(options: {
     const view = ids.length > 0 && (
         <ConfirmDialog
             title="Delete all archived chats?"
-            description={`${ids.length} archived ${chats} and ${one ? 'its' : 'their'} history are deleted for good. Files in project folders and copies of projects stay. For a chat without a folder that holds files, SAYA asks about them.`}
+            description={`${ids.length} archived ${chats} and ${one ? 'its' : 'their'} history are deleted for good. Files in project folders, copies of projects and reminders those chats set stay. For a chat without a folder that holds files, SAYA asks about them.`}
             confirmLabel={`Delete ${ids.length} ${chats}`}
             danger
             onConfirm={() => void run()}

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { historyEngine, saved, type Saved } from '../../test/history-engine'
+import { remindersHost, timer } from '../../test/reminders-host'
 import { FOLDER, folders, memory, ROOT } from '../../test/no-folder-shell'
 import { storeFor } from '../state/hooks'
 import { ChatShell } from './ChatShell'
@@ -230,6 +231,16 @@ describe('ChatShell: deleting a chat for good', () => {
         await userEvent.type(screen.getByRole('searchbox', { name: 'Search chats' }), 'words')
         expect(await within(nav()).findByText('Found c9')).toBeInTheDocument()
         expect(within(nav()).queryByText('Found c2')).toBeNull()
+    })
+
+    it('says that reminders the chat set stay, only where it set some', async () => {
+        const { host } = remindersHost({ ...timer, chat: 'c2', byModel: true })
+        await mount(saved(3), { host: { reminders: host } })
+        await choose('Chat 2', /^Delete/)
+        expect(await asked()).toHaveTextContent('Reminders it set stay.')
+        await press('Cancel')
+        await choose('Chat 3', /^Delete/)
+        expect(await asked()).not.toHaveTextContent('Reminders')
     })
 
     it('with an engine that cannot delete, hides the chat and says where it still is', async () => {

@@ -1,7 +1,12 @@
 import type { ChatFolder } from './useChatFolders'
 
 /** What deleting a chat takes, in plain words. */
-export function deleteWords({ files }: ChatFolder, copy?: { stays: string }): string {
+export function deleteWords(folder: ChatFolder, copy?: { stays: string }, reminds = false): string {
+    const words = whatGoes(folder, copy)
+    return reminds ? `${words} Reminders it set stay.` : words
+}
+
+function whatGoes({ files }: ChatFolder, copy?: { stays: string }): string {
     const gone = 'The chat and its history are deleted for good.'
     if (copy) {
         const kept = `${gone} Its separate copy of the project stays on disk`

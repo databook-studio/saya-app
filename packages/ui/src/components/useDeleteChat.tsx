@@ -39,6 +39,8 @@ type Asking = {
     removeFiles: boolean
     /** The copy of the project it worked in, if it did. */
     copy?: Copy | undefined
+    /** It set reminders, which outlive it. */
+    reminds?: boolean
     /** The person asked for that copy to go too. */
     removeCopy?: boolean
     /** Why the engine would not delete it. Absent: not tried yet. */
@@ -124,12 +126,17 @@ export function useDeleteChat(options: {
             const title = titleOf(id)
             const folder = await folderOf(id)
             const copy = await offer.look(id, folder.cwd)
-            const what = { id, title, folder, returnTo, copy, removeFiles: folder.files === 'own' }
+            const reminds = await host.reminders?.list().then(
+                listing => listing.reminders.some(r => r.chat === id),
+                () => false
+            )
+            const removeFiles = folder.files === 'own'
+            const what = { id, title, folder, returnTo, copy, reminds, removeFiles }
             const confirm = host.chatFolders?.confirmRemove
             if (folder.files !== 'own' || !confirm) return setAsking(what)
             let answer
             try {
-                answer = await confirm(folder.cwd, title)
+                answer = await confirm(folder.cwd, title, reminds === true)
             } catch (error) {
                 return store.showNotice(hostError(error))
             }
@@ -138,7 +145,7 @@ export function useDeleteChat(options: {
             if (answer === 'cancel') return
             await remove({ ...what, removeFiles: answer === 'delete' }, false)
         },
-        [titleOf, folderOf, host.chatFolders, store, remove, offer]
+        [titleOf, folderOf, host.chatFolders, host.reminders, store, remove, offer]
     )
 
     const refused = asking?.refused ? REFUSED[asking.refused] : undefined
@@ -146,7 +153,9 @@ export function useDeleteChat(options: {
         <ConfirmDialog
             key={asking.refused ?? 'ask'}
             title="Delete this chat?"
-            description={refused?.description ?? deleteWords(asking.folder, asking.copy)}
+            description={
+                refused?.description ?? deleteWords(asking.folder, asking.copy, asking.reminds)
+            }
             detail={asking.title}
             confirmLabel={refused?.confirm ?? 'Delete'}
             danger

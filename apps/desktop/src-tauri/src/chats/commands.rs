@@ -103,12 +103,13 @@ pub async fn chat_folder_confirm_delete<R: Runtime>(
     app: AppHandle<R>,
     folder: String,
     title: String,
+    reminds: bool,
     chats: Own<'_>,
 ) -> Result<Confirmed, AppError> {
     let chats = Arc::clone(&chats);
     blocking(move || {
         confirm_with(&chats, &folder, |files, path| {
-            ask(&app, question_for_good(&title, files, path))
+            ask(&app, question_for_good(&title, files, path, reminds))
         })
     })
     .await
@@ -127,14 +128,19 @@ fn ask<R: Runtime>(app: &AppHandle<R>, text: String) -> Outcome {
     answered(&answer)
 }
 
-fn question_for_good(title: &str, files: usize, path: &str) -> String {
+fn question_for_good(title: &str, files: usize, path: &str, reminds: bool) -> String {
     // Which chat: the dialog stands on its own, away from the row it was asked from.
     let chat = match title.trim() {
         "" => "The chat".to_string(),
         title => format!("\"{}\"", crate::shown::text(title, 80)),
     };
+    let stay = if reminds {
+        " Reminders it set stay."
+    } else {
+        ""
+    };
     format!(
-        "{chat} and its history are deleted for good.\n\n{}",
+        "{chat} and its history are deleted for good.{stay}\n\n{}",
         question(files, path)
     )
 }
