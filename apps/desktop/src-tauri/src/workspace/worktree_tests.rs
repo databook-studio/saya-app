@@ -297,3 +297,29 @@ fn a_worktree_made_before_the_move_still_works_after_it() {
     assert_eq!(unsaved(&record).unwrap().changed_files, 0);
     assert!(remove(path, &records, |_| false).unwrap());
 }
+
+#[test]
+fn what_a_copy_holds_is_told_and_only_an_empty_handed_one_goes_unasked() {
+    let f = fixture();
+    let made = f.make("held");
+    let path = PathBuf::from(&made.path);
+    let none = Unsaved {
+        changed_files: 0,
+        unmerged_commits: 0,
+    };
+    assert_eq!(holds(&path, &f.records).unwrap(), none);
+    // A commit left on a detached HEAD is on no branch at all.
+    git(&path, &["checkout", "-q", "--detach"]);
+    fs::write(path.join("c.txt"), "c\n").unwrap();
+    git(&path, &["add", "."]);
+    git(&path, &["commit", "-q", "-m", "work"]);
+    assert_eq!(holds(&path, &f.records).unwrap().unmerged_commits, 1);
+    assert!(!remove_clean(&path, &f.records).unwrap() && path.exists());
+    git(&path, &["checkout", "-q", &made.branch]);
+    fs::write(path.join("wip.txt"), "unsaved\n").unwrap();
+    assert_eq!(holds(&path, &f.records).unwrap().changed_files, 1);
+    assert!(!remove_clean(&path, &f.records).unwrap() && path.exists());
+    fs::remove_file(path.join("wip.txt")).unwrap();
+    assert!(remove_clean(&path, &f.records).unwrap() && !path.exists());
+    assert!(holds(&path, &f.records).is_err());
+}

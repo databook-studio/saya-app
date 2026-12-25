@@ -159,7 +159,8 @@ pub fn create(
 }
 
 /// What stands in the way of a clean removal.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Unsaved {
     pub changed_files: usize,
     pub unmerged_commits: usize,
@@ -174,13 +175,48 @@ impl Unsaved {
 pub fn unsaved(record: &Record) -> Result<Unsaved, AppError> {
     let wt = Path::new(&record.path);
     let status = run_ok(wt, &["status", "--porcelain", "--untracked-files=normal"])?;
-    let range = format!("HEAD..refs/heads/{}", record.branch);
-    let ahead =
-        run_ok(Path::new(&record.repo), &["rev-list", "--count", &range]).unwrap_or_default();
+    // The app's branch, and whatever the copy has checked out: a detached HEAD is on none.
+    let head = run_ok(wt, &["rev-parse", "HEAD"])?;
+    let mut unmerged = 0;
+    for tip in [format!("refs/heads/{}", record.branch), line(&head).into()] {
+        let range = format!("HEAD..{tip}");
+        let ahead = run_ok(Path::new(&record.repo), &["rev-list", "--count", &range])?;
+        let ahead = ahead
+            .trim()
+            .parse()
+            .map_err(|_| workspace("git could not say what the worktree holds"))?;
+        unmerged = unmerged.max(ahead);
+    }
     Ok(Unsaved {
         changed_files: status.lines().count(),
-        unmerged_commits: ahead.trim().parse().unwrap_or(0),
+        unmerged_commits: unmerged,
     })
+}
+
+/// The record of a copy the app made: the only kind it may look into or remove.
+pub fn record(path: &Path, records: &Records) -> Result<Record, AppError> {
+    let record = records
+        .find(path)
+        .ok_or_else(|| AppError::Denied("the app did not create that worktree".into()))?;
+    if !record.branch.starts_with(BRANCH_PREFIX) {
+        return Err(AppError::Denied(
+            "the app did not create that branch".into(),
+        ));
+    }
+    Ok(record)
+}
+
+/// What a copy holds that exists nowhere else. An error when that cannot be told.
+pub fn holds(path: &Path, records: &Records) -> Result<Unsaved, AppError> {
+    let record = record(path, records)?;
+    git_trust::guard(Path::new(&record.path))?;
+    unsaved(&record)
+}
+
+/// Removes a copy only when nothing would be lost. False, and untouched, otherwise.
+pub fn remove_clean(path: &Path, records: &Records) -> Result<bool, AppError> {
+    holds(path, records)?;
+    remove(path, records, |_| false)
 }
 
 /// Removes an app-created worktree and its app-created branch. `confirm_unsaved` is asked
@@ -191,14 +227,7 @@ pub fn remove(
     records: &Records,
     confirm_unsaved: impl FnOnce(&Unsaved) -> bool,
 ) -> Result<bool, AppError> {
-    let record = records
-        .find(path)
-        .ok_or_else(|| AppError::Denied("the app did not create that worktree".into()))?;
-    if !record.branch.starts_with(BRANCH_PREFIX) {
-        return Err(AppError::Denied(
-            "the app did not create that branch".into(),
-        ));
-    }
+    let record = self::record(path, records)?;
     let repo = PathBuf::from(&record.repo);
     let pending = unsaved(&record)?;
     if pending.any() && !confirm_unsaved(&pending) {

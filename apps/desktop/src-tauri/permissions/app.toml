@@ -274,6 +274,21 @@ description = "Remove an app-created worktree and its app-created branch after n
 commands.allow = ["worktree_remove"]
 
 [[permission]]
+identifier = "allow-worktree-state"
+description = "Say how many uncommitted files and unmerged commits an app-created worktree holds."
+commands.allow = ["worktree_state"]
+
+[[permission]]
+identifier = "allow-worktree-remove-clean"
+description = "Remove an app-created worktree only when nothing would be lost, after a native confirmation."
+commands.allow = ["worktree_remove_clean"]
+
+[[permission]]
+identifier = "allow-worktree-reveal"
+description = "Show an app-created worktree in the file manager."
+commands.allow = ["worktree_reveal"]
+
+[[permission]]
 identifier = "allow-preview-show"
 description = "Show the unprivileged preview webview over the panel (http on this computer only; the address is re-validated in Rust)."
 commands.allow = ["preview_show"]
@@ -489,6 +504,9 @@ permissions = [
     "allow-worktree-create",
     "allow-worktree-list",
     "allow-worktree-remove",
+    "allow-worktree-state",
+    "allow-worktree-remove-clean",
+    "allow-worktree-reveal",
     "allow-preview-show",
     "allow-preview-bounds",
     "allow-preview-hide",
