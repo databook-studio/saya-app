@@ -82,8 +82,8 @@ describe('engine-fetch', () => {
     it('the committed engine.lock pins the version, commit, build and a sha256', () => {
         const lock = JSON.parse(readFileSync(new URL('../engine.lock', import.meta.url), 'utf8'))
         expect(lock).toMatchObject({
-            version: '0.5.11',
-            commit: 'ec80133b',
+            version: '0.5.12',
+            commit: '0c6cdaf5',
             build: 'no-default-features',
         })
         for (const triple of [

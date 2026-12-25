@@ -36,8 +36,8 @@ const COMMANDS = {
 }
 
 // The handshake a real engine sends, as recorded in contracts/transcripts, so the app
-// offers in the pictures what it offers for real. The recording predates the team and what
-// the next engine adds: settings for MCP servers and web search, and reminders.
+// offers in the pictures what it offers for real. The recording leaves out the team,
+// settings for MCP servers and web search, and reminders, so they are added here.
 const recorded = transcript.find(entry => entry.dir === 'agent')!.frame.result!
 const saya = recorded.agentCapabilities!._meta.saya
 const INIT = {

@@ -1,8 +1,8 @@
 Golden ACP transcripts recorded by the SAYA CLI engine. Read-only here: never edit a
 transcript to make a test pass; a wrong transcript is an engine bug report.
 
-engine version : 0.5.11
-engine commit  : ec80133b (saya-cli, tag v0.5.11)
+engine version : 0.5.12
+engine commit  : 0c6cdaf5 (saya-cli, tag v0.5.12)
 origin path    : crates/saya-cli/tests/fixtures/acp/
 files          : every file there, and its README.md (the engine's own description of the set),
                  copied unchanged, except e1_host_connections and e3_sql_events: this app has
