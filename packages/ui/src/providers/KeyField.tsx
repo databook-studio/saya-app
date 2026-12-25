@@ -1,3 +1,4 @@
+import { FormError } from '../primitives/FormError'
 import { ExternalLink } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 import { keyStoreName } from './key-store'
@@ -60,11 +61,7 @@ export function KeyField({ inputRef, input, keyName, onSave, busy, getKey, probl
                 {input.note ??
                     `Kept in your ${keyStoreName()} as “${keyName}”. SAYA never shows it again.`}
             </p>
-            {input.failure && (
-                <p className="saya-banner" role="alert" data-level="error">
-                    {input.failure}
-                </p>
-            )}
+            {input.failure && <FormError>{input.failure}</FormError>}
         </div>
     )
 }

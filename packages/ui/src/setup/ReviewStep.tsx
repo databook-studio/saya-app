@@ -1,3 +1,4 @@
+import { FormError } from '../primitives/FormError'
 import { useState } from 'react'
 import type { SetupPlanRequest } from '@saya/acp-client'
 import { SettingsPage, StepFooter, type SettingsPageProps } from '../settings/kit'
@@ -67,24 +68,16 @@ export function ReviewStep(props: Props) {
         <>
             {title && <h3 className="saya-heading">{title}</h3>}
             {planned.state === 'loading' && <p role="status">Preparing the change…</p>}
-            {planned.state === 'error' && (
-                <p className="saya-banner" role="alert" data-level="error">
-                    {planned.message}
-                </p>
-            )}
+            {planned.state === 'error' && <FormError>{planned.message}</FormError>}
             {planned.state === 'ready' && (
                 <PlanSummary plan={planned.plan} request={request} who={who} />
             )}
             {beyond.length > 0 && (
-                <p className="saya-banner" role="alert" data-level="error">
+                <FormError>
                     {`This would also change ${beyond.map(c => settingName(c.path)).join(', ')}. Change the model on the provider's page instead.`}
-                </p>
+                </FormError>
             )}
-            {failure && (
-                <p className="saya-banner" role="alert" data-level="error">
-                    {failure}
-                </p>
-            )}
+            {failure && <FormError>{failure}</FormError>}
         </>
     )
     if (page)

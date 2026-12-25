@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useState, type RefObject } from 'react'
+import { FormError } from '../primitives/FormError'
 import { SettingsPage, StepFooter } from '../settings/kit'
 import { KeyRows } from './KeyRows'
 import { incomplete, type Draft } from './model'
@@ -17,10 +18,24 @@ type Props = {
     onContinue(): void
 }
 
+/**
+ * The field a refusal is about: the one whose value it quotes. The engine names no field, and
+ * the rules stay its own.
+ */
+function fieldOf(message: string, draft: Draft): string | undefined {
+    const fields = [
+        ['saya-mcp-name', draft.name],
+        ['saya-mcp-url', draft.kind === 'web' ? draft.url : ''],
+        ['saya-mcp-command', draft.kind === 'program' ? draft.command : ''],
+    ] as const
+    return fields.find(([, typed]) => typed.trim() && message.includes(typed.trim()))?.[0]
+}
+
 /** Step one: how the server is reached. Nothing is started or saved here. */
 export function ServerForm(props: Props) {
     const { api, draft, onDraft, valuesRef, busy, failure } = props
     const [problem, setProblem] = useState<string>()
+    const [tries, setTries] = useState(0)
     /** Pasted values replace what the fields hold, so they are built again. */
     const [filled, setFilled] = useState(0)
     const set = (patch: Partial<Draft>) => onDraft({ ...draft, ...patch })
@@ -28,8 +43,18 @@ export function ServerForm(props: Props) {
     const submit = () => {
         const wrong = incomplete(draft, valuesRef.current)
         setProblem(wrong)
+        setTries(n => n + 1)
         if (!wrong) props.onContinue()
     }
+    const said = problem ?? failure
+    const about = said ? fieldOf(said, draft) : undefined
+    /** The refusal, placed after the field it is about, or at the end. */
+    const refusal = (field: string | undefined) =>
+        said && about === field ? (
+            <FormError key={tries} {...(field ? { field } : {})}>
+                {said}
+            </FormError>
+        ) : null
     const choose = async () => {
         const path = await api.pickProgram?.()
         if (path) set({ command: path })
@@ -75,6 +100,7 @@ export function ServerForm(props: Props) {
                     onChange={e => set({ name: e.target.value })}
                 />
             </div>
+            {refusal('saya-mcp-name')}
             <fieldset className="saya-setup-field saya-mcp-kind">
                 <legend>What it is</legend>
                 {(['program', 'web'] as const).map(kind => (
@@ -114,6 +140,7 @@ export function ServerForm(props: Props) {
                             )}
                         </div>
                     </div>
+                    {refusal('saya-mcp-command')}
                     <fieldset className="saya-setup-field">
                         <legend>Arguments</legend>
                         <p className="saya-help">One in each box, without quotes. No keys here.</p>
@@ -168,6 +195,7 @@ export function ServerForm(props: Props) {
                         value={draft.url}
                         onChange={e => set({ url: e.target.value })}
                     />
+                    {refusal('saya-mcp-url')}
                 </div>
             )}
             <KeyRows
@@ -177,11 +205,7 @@ export function ServerForm(props: Props) {
                 values={valuesRef}
                 onChange={keys => set({ keys })}
             />
-            {(problem ?? failure) && (
-                <p className="saya-banner" role="alert" data-level="error">
-                    {problem ?? failure}
-                </p>
-            )}
+            {refusal(undefined)}
         </SettingsPage>
     )
 }
