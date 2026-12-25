@@ -1,7 +1,7 @@
 import { isChatFolder } from '../utils/format'
-import { classifyEngineError, errorMessage } from './engine-status'
-import { StoreTurns } from './store-turns'
-import type { AcpClient, SessionSummary } from '@saya/acp-client'
+import { classifyEngineError } from './engine-status'
+import { StoreSessions } from './store-sessions'
+import type { AcpClient } from '@saya/acp-client'
 import { historyFeatures } from './features'
 import { DraftBook } from './draft-book'
 import { Outbox } from './outbox'
@@ -10,7 +10,7 @@ import { Outbox } from './outbox'
  * The view model over one AcpClient: folds the engine's events into per-session views and
  * runs the user's actions. It decides nothing; every change shown comes from the engine.
  */
-export class SayaStore extends StoreTurns {
+export class SayaStore extends StoreSessions {
     private started = false
     /** The message boxes and queues of this client's chats. */
     readonly outbox: Outbox
@@ -113,26 +113,6 @@ export class SayaStore extends StoreTurns {
         this.dispatch(sessionId, { type: 'seen' })
     }
 
-    async refreshList(): Promise<void> {
-        if (!this.snapshot.features.list)
-            return this.patch({ list: { status: 'ready', items: [] } })
-        if (this.snapshot.list.status !== 'ready') this.patch({ list: { status: 'loading' } })
-        try {
-            // Every folder's sessions: the sidebar groups them by working folder.
-            const items = await this.client.listSessions()
-            this.patch({ list: { status: 'ready', items } })
-            this.outbox.book.recorded(new Set(items.map(item => item.sessionId)))
-        } catch (error) {
-            this.patch({ list: { status: 'error', message: errorMessage(error) } })
-            this.noteFailure(error)
-        }
-    }
-
-    /** The engine's recorded chats of one folder, asked afresh: the list holds only the newest. */
-    chatsIn(cwd: string): Promise<SessionSummary[]> {
-        return this.client.listSessions({ cwd })
-    }
-
     /** Opens a session in the folder and makes it the active one. False when the engine refused. */
     async newSession(
         opened?: (sessionId: string) => void,
@@ -216,6 +196,7 @@ export class SayaStore extends StoreTurns {
                     list: caps.sessions.list,
                     load: caps.loadSession,
                     close: caps.sessions.close,
+                    ...(caps.sessions.delete ? { delete: true as const } : {}),
                     image: caps.prompt.image,
                     ...(caps.saya.contextAttach ? { attach: caps.saya.contextAttach } : {}),
                     ...(caps.saya.documents ? { documents: caps.saya.documents } : {}),

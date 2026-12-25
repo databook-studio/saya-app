@@ -139,7 +139,14 @@ export type EngineState =
 export type SessionListState =
     | { status: 'idle' }
     | { status: 'loading' }
-    | { status: 'ready'; items: SessionSummary[] }
+    | {
+          status: 'ready'
+          items: SessionSummary[]
+          /** Where older chats start; absent: these are all of them. */
+          nextCursor?: string
+          /** Older pages were read, so a fresh first page is added to them. */
+          deeper?: boolean
+      }
     | { status: 'error'; message: string }
 
 /**
@@ -191,6 +198,8 @@ export interface EngineFeatures {
     list: boolean
     load: boolean
     close: boolean
+    /** A saved chat can be deleted for good. */
+    delete?: true
     /** The model accepts image blocks in a prompt. */
     image: boolean
     /** Text files can ride a prompt as context, within these limits. */

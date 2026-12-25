@@ -51,6 +51,8 @@ const initialState = (): StoreState => ({
 /** State plumbing shared by the store's actions: patching, per-session dispatch, the event pump. */
 export class StoreCore extends Observable<StoreState> {
     private stream: AsyncIterableIterator<AcpEvent> | undefined
+    /** Chats deleted for good: nothing that arrives late brings one back. */
+    protected readonly gone = new Set<string>()
     /** A second chat in view beside the active one (split view). */
     protected alsoVisible: string | undefined
     private maker: WorktreeMaker | undefined
@@ -101,6 +103,7 @@ export class StoreCore extends Observable<StoreState> {
 
     /** Dispatches to one session's view, creating it when an update arrives first. */
     dispatch(sessionId: string, action: SessionAction, cwd = this.snapshot.workspace): void {
+        if (this.gone.has(sessionId)) return
         const sessions = this.snapshot.sessions
         const current = sessions[sessionId] ?? emptySession(sessionId, cwd)
         this.patch({

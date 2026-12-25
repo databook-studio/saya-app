@@ -31,6 +31,7 @@ export type {
     SessionOpened,
     PromptResult,
     SessionSummary,
+    SessionPage,
     StopReason,
     TurnUsage,
 } from './results'

@@ -21,6 +21,8 @@ import {
     parseInitializeResult,
     parsePromptResult,
     parseSessionList,
+    parseSessionPage,
+    type SessionPage,
     parseSessionOpened,
     type AgentCapabilities,
     type InitializeResult,
@@ -154,6 +156,23 @@ export class AcpClient {
         this.requireCapability('sessionCapabilities.list', caps => caps.sessions.list)
         const params = args.cwd === undefined ? {} : { cwd: args.cwd }
         return parseSessionList(await this.call('session/list', params, { signal: args.signal }))
+    }
+
+    async sessionPage(args: { cwd?: string; cursor?: string } = {}): Promise<SessionPage> {
+        this.requireCapability('sessionCapabilities.list', caps => caps.sessions.list)
+        const params = {
+            ...(args.cwd === undefined ? {} : { cwd: args.cwd }),
+            ...(args.cursor === undefined ? {} : { cursor: args.cursor }),
+        }
+        return parseSessionPage(await this.call('session/list', params, {}))
+    }
+
+    /** Deletes a saved session for good. `force` stops what runs and drops unapplied changes. */
+    async deleteSession(sessionId: string, options: { force?: boolean } = {}): Promise<void> {
+        this.requireCapability('sessionCapabilities.delete', caps => caps.sessions.delete === true)
+        const force = options.force ? { _meta: { saya: { force: true } } } : {}
+        await this.call('session/delete', { sessionId, ...force }, {})
+        this.scopes.abort(sessionId)
     }
 
     async closeSession(sessionId: string, signal?: AbortSignal): Promise<void> {

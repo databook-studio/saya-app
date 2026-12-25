@@ -14,7 +14,7 @@ export interface AgentInfo {
 export interface AgentCapabilities {
     loadSession: boolean
     prompt: { image: boolean; audio: boolean; embeddedContext: boolean }
-    sessions: { list: boolean; close: boolean }
+    sessions: { list: boolean; close: boolean; delete?: true }
     saya: SayaAgentCapabilities
 }
 
@@ -92,7 +92,11 @@ export function parseInitializeResult(value: unknown): InitializeResult {
                 audio: prompt.audio === true,
                 embeddedContext: prompt.embeddedContext === true,
             },
-            sessions: { list: isObj(sessions.list), close: isObj(sessions.close) },
+            sessions: {
+                list: isObj(sessions.list),
+                close: isObj(sessions.close),
+                ...(isObj(sessions.delete) ? { delete: true as const } : {}),
+            },
             saya: parseSayaCapabilities(caps._meta),
         },
     }
@@ -141,6 +145,19 @@ export function parseSessionOpened(method: string, value: unknown, known?: strin
 /** `_meta.saya` of a result or a list row, when it is an object. */
 const sayaMeta = (o: Record<string, unknown>): Record<string, unknown> | undefined =>
     isObj(o._meta) && isObj(o._meta.saya) ? o._meta.saya : undefined
+
+/** One page of saved sessions, newest first, and where the next one starts. */
+export interface SessionPage {
+    sessions: SessionSummary[]
+    nextCursor?: string
+}
+
+export function parseSessionPage(value: unknown): SessionPage {
+    const r = new Reader('session/list')
+    const next = r.optStr(r.obj(value, 'result'), 'nextCursor', 'result')
+    const sessions = parseSessionList(value)
+    return next ? { sessions, nextCursor: next } : { sessions }
+}
 
 export function parseSessionList(value: unknown): SessionSummary[] {
     const r = new Reader('session/list')
