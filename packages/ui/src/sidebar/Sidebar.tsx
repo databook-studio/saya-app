@@ -12,6 +12,7 @@ import { NewChatMenu } from './NewChatMenu'
 import { OtherSaved } from './OtherSaved'
 import { SessionList } from './SessionList'
 import { SnippetContext } from './Snippet'
+import { keepOrder } from './keep-order'
 import { useSavedSearch, type SavedChats } from './useSavedSearch'
 import type { RowActions, WorktreeActions } from './types'
 import { WorkspaceSection } from './WorkspaceSection'
@@ -80,7 +81,9 @@ export function Sidebar(props: Props) {
 
     const hits = useMemo(() => searchText?.(query), [searchText, query])
     const found = useSavedSearch(query, saved)
-    const shown = filterSidebar(model, query, new Set([...(hits ?? []), ...found.hits.keys()]))
+    const [pointedAt, setPointedAt] = useState<SidebarModel>()
+    const steady = keepOrder(model, pointedAt)
+    const shown = filterSidebar(steady, query, new Set([...(hits ?? []), ...found.hits.keys()]))
     const listed = new Set(
         [...model.pinned, ...model.archived, ...model.groups.flatMap(g => g.sessions)].flatMap(
             row => [row.sessionId, ...(row.children ?? []).map(c => c.sessionId)]
@@ -120,7 +123,11 @@ export function Sidebar(props: Props) {
                     }}
                 />
             </div>
-            <div className="saya-sidebar-scroll">
+            <div
+                className="saya-sidebar-scroll"
+                onPointerEnter={() => setPointedAt(model)}
+                onPointerLeave={() => setPointedAt(undefined)}
+            >
                 <NewChatMenu
                     recent={props.recent}
                     disabled={disabled}
