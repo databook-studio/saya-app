@@ -33,7 +33,7 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
         ])
         expect((await mcp.list()).servers).toEqual([])
         const tried = await mcp.test({ planId: plan.planId, name: 'fake' })
-        expect(tried).toMatchObject({
+        expect(tried, JSON.stringify(tried)).toMatchObject({
             ok: true,
             tools: [{ name: 'hello', description: 'Says <b>hello</b>' }],
         })
