@@ -13,7 +13,7 @@ export function ConnectStep({ candidate: c, header, onBack, onNext }: AddStepPro
     const failed = c.result && ('error' in c.result || !c.result.ok)
     const next = async () => {
         // Without a model, or an engine that can check, there is nothing to ask the provider yet.
-        if (!c.canCheck || c.model.trim() === '') {
+        if (!c.canCheck || c.probeModel === '') {
             if (await c.choose()) onNext()
             return
         }

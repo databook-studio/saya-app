@@ -8,7 +8,7 @@ import { cloudAddressOk, cloudAnswer, cloudNeedsKey, missingCloud, type CloudVal
 import { explain } from './explain'
 import { kindOf } from './model'
 import type { Choice, Prefill, ProfileDraft } from './types'
-import { useModels } from './useModels'
+import { modelShown, useModels } from './useModels'
 import { useProviderKey } from './useProviderKey'
 
 export type CandidateProps = {
@@ -43,13 +43,11 @@ export function useCandidate(props: CandidateProps) {
         optional: cloud ? !cloudNeedsKey(provider, route) : undefined,
         engine: props.engineKey,
     })
-    const [model, setModel] = useState(
-        prefill?.model ??
-            (provider.connection?.active ? activeModel : undefined) ??
-            provider.defaultModel ??
-            provider.models?.[0] ??
-            ''
+    const theirs = prefill?.model ?? (provider.connection?.active ? activeModel : undefined)
+    const [typed, setModel] = useState(
+        theirs ?? provider.defaultModel ?? provider.models?.[0] ?? ''
     )
+    const [suggested, setSuggested] = useState(theirs === undefined)
     const [address, setAddress] = useState(prefill?.baseUrl ?? '')
     const [label, setLabel] = useState('')
     const [typing, setTyping] = useState(false)
@@ -64,7 +62,6 @@ export function useCandidate(props: CandidateProps) {
     const routeReady = !cloud || missingCloud(provider, route).length === 0
     /** The connection is filled in; the model may still be to pick. */
     const reachable = urlOk && routeReady && key.ready && !busy
-    const ready = model.trim() !== '' && reachable
     const baseUrl = !cloud && address.trim() !== '' && urlOk ? address.trim() : undefined
     const answer = cloud ? cloudAnswer(route) : undefined
     const v2 = isV2(api) ? api : undefined
@@ -72,6 +69,8 @@ export function useCandidate(props: CandidateProps) {
     const keyed = key.named !== undefined || provider.connection?.envKey === true
     const held = typing && keyed
     const models = useModels(cloud ? undefined : v2, provider.id, baseUrl, key.named, held)
+    const model = modelShown(typed, suggested, v2 ? models : undefined)
+    const ready = model.trim() !== '' && reachable
 
     const save = async () => {
         setBusy(true)
@@ -91,7 +90,7 @@ export function useCandidate(props: CandidateProps) {
             if (name === 'failed') return
             const request: Parameters<typeof v2.check>[0] = {
                 provider: provider.id,
-                model: model.trim(),
+                model: model.trim() || typed.trim(),
             }
             if (baseUrl) request.baseUrl = baseUrl
             if (name) request.keyName = name
@@ -163,8 +162,11 @@ export function useCandidate(props: CandidateProps) {
         route,
         setRoute,
         model,
+        /** What a connection test can be made with, chosen or not. */
+        probeModel: model.trim() || typed.trim(),
         setModel(value: string) {
             setModel(value)
+            setSuggested(false)
             setResult(undefined)
         },
         address,

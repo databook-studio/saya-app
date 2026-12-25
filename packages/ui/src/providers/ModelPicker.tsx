@@ -146,6 +146,12 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                     {data.message && <p className="saya-help">{data.message}</p>}
                 </>
             )}
+            {hasList && model.trim() !== '' && !listed && (
+                <p className="saya-help" role="status">
+                    “{model.trim()}” is not in this list. You can go on if you know the server has
+                    it.
+                </p>
+            )}
             {tucked ? (
                 <Disclosure label="Use a model that is not listed" open={!listed && model !== ''}>
                     {field}

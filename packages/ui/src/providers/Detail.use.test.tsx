@@ -67,7 +67,11 @@ describe('Detail: use this provider', () => {
         const { onUse } = mountDetail({ id: 'groq' })
         await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
         await userEvent.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
-        await userEvent.click(screen.getByRole('button', { name: 'Use this provider' }))
+        const use = screen.getByRole('button', { name: 'Use this provider' })
+        // Leaving the field asks for the new address's list, which has to arrive first.
+        await userEvent.tab()
+        await waitFor(() => expect(use).toBeEnabled())
+        await userEvent.click(use)
         await waitFor(() => expect(onUse).toHaveBeenCalled())
         expect(onUse.mock.calls[0]![0]).toMatchObject({
             provider: { id: 'groq' },
@@ -115,7 +119,11 @@ describe('Detail: use this provider', () => {
         await userEvent.type(screen.getByLabelText('Name'), 'Team gateway')
         await userEvent.type(await modelField(), 'm-1')
         await userEvent.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
-        await userEvent.click(screen.getByRole('button', { name: 'Use this provider' }))
+        const use = screen.getByRole('button', { name: 'Use this provider' })
+        // Leaving the field asks for the new address's list, which has to arrive first.
+        await userEvent.tab()
+        await waitFor(() => expect(use).toBeEnabled())
+        await userEvent.click(use)
         await waitFor(() => expect(onUse).toHaveBeenCalled())
         expect(onUse.mock.calls[0]![0]).toMatchObject({ label: 'Team gateway', model: 'm-1' })
     })
