@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { useRoot } from './root-context'
 
@@ -14,6 +15,8 @@ type Props = {
     returnTo?: HTMLElement | null
     onConfirm: () => void
     onCancel: () => void
+    /** A further choice, shown above the buttons. */
+    children?: ReactNode
 }
 
 /** A question in the app itself before something is removed. Nothing happens until it is answered. */
@@ -27,6 +30,7 @@ export function ConfirmDialog({
     returnTo,
     onConfirm,
     onCancel,
+    children,
 }: Props) {
     const container = useRoot()
     return (
@@ -46,6 +50,7 @@ export function ConfirmDialog({
                         {description}
                     </AlertDialog.Description>
                     {detail && <p className="saya-mono saya-approval-command">{detail}</p>}
+                    {children}
                     <div className="saya-approval-actions">
                         <AlertDialog.Cancel asChild>
                             <button type="button" className="saya-btn">

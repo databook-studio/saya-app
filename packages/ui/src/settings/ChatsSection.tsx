@@ -1,3 +1,4 @@
+import { CopiesGroup, type CopiesApi } from './CopiesGroup'
 import type { SessionMode } from '@saya/acp-client'
 import type { SelectOption } from '../state/modes'
 import { Group, Row, SelectRow, SettingsPage, SwitchRow } from './kit'
@@ -18,12 +19,13 @@ type Props = {
     onChange: (patch: Partial<AppSettings>) => void
     /** What the running engine was started with, and how to start it again. */
     titles?: { inUse: boolean; restart?: (() => void) | undefined } | undefined
+    copies?: CopiesApi | undefined
 }
 
 const NOT_YET = 'Open a chat once to see the choices here.'
 
 /** Starting values for new chats. The lists are the engine's; nothing here is made up. */
-export function ChatsSection({ settings, choices, onChange, titles }: Props) {
+export function ChatsSection({ settings, choices, onChange, titles, copies }: Props) {
     const { modes, model, effort } = choices
     const none = modes.length === 0 && !model
     const changed = titles !== undefined && settings.shortTitles !== titles.inUse
@@ -112,6 +114,7 @@ export function ChatsSection({ settings, choices, onChange, titles }: Props) {
                     )}
                 </Group>
             )}
+            {copies && <CopiesGroup api={copies} />}
         </SettingsPage>
     )
 }

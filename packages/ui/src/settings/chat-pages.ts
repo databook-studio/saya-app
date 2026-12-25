@@ -1,4 +1,5 @@
 import type { GrantRemoval, GrantsList, Instructions, SessionDetails } from '@saya/acp-client'
+import type { CopiesApi } from './CopiesGroup'
 import type { FileHost } from '../pages/FileActions'
 
 export interface InstructionsApi {
@@ -24,6 +25,8 @@ export interface ChatPages {
     /** Whether the running engine was asked for written titles. */
     requestsTitles?: boolean
     instructions?: InstructionsApi
+    /** Copies of projects that no chat uses any more. */
+    copies?: CopiesApi
     /** What the engine last said the chat loaded; absent until it has. */
     details: SessionDetails | undefined
     mcp?: { setEnabled(name: string, enabled: boolean): Promise<void> }

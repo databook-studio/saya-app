@@ -183,3 +183,10 @@
     flex-shrink: 0;
     max-height: min(16rem, 30vh);
 }
+
+/* A further choice in a question, above its buttons. */
+.saya-dialog-choice {
+    display: flex;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}

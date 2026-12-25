@@ -1,6 +1,24 @@
 import { plainError } from './plain-error'
 import { baseName } from '../utils/format'
 
+/** What a copy holds that exists nowhere else. */
+export interface CopyHolds {
+    changedFiles: number
+    unmergedCommits: number
+}
+
+const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** "2 files with uncommitted changes and 1 commit on no other branch"; empty when nothing. */
+export function holdsText({ changedFiles, unmergedCommits }: CopyHolds): string {
+    const parts = []
+    if (changedFiles > 0)
+        parts.push(`${counted(changedFiles, 'file', 'files')} with uncommitted changes`)
+    if (unmergedCommits > 0)
+        parts.push(`${counted(unmergedCommits, 'commit', 'commits')} on no other branch`)
+    return parts.join(' and ')
+}
+
 /** A worktree the host made for a chat. `path` is where the chat works; `repo` is the folder it came from. */
 export interface WorktreeInfo {
     path: string
@@ -21,6 +39,11 @@ export interface WorktreeHost {
     list(): Promise<WorktreeInfo[]>
     /** Removes a worktree and its branch after the host's own confirmations; false when declined. */
     remove(path: string): Promise<boolean>
+    /** Rejects when that cannot be told. Absent: the app offers no removal of its own. */
+    state?(path: string): Promise<CopyHolds>
+    /** Removes it only when nothing would be lost, after the host's own question. */
+    removeClean?(path: string): Promise<boolean>
+    reveal?(path: string): Promise<void>
 }
 
 export type WorktreeMap = ReadonlyMap<string, WorktreeInfo>

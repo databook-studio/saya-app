@@ -58,6 +58,9 @@ export const worktrees: WorktreeHost = {
     create: (cwd, hint) => invoke('worktree_create', { cwd, hint }),
     list: () => invoke('worktree_list'),
     remove: path => invoke('worktree_remove', { path }),
+    state: path => invoke('worktree_state', { path }),
+    removeClean: path => invoke('worktree_remove_clean', { path }),
+    reveal: path => invoke('worktree_reveal', { path }),
 }
 
 const quietly = (call: Promise<unknown>) => void call.catch(() => undefined)

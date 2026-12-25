@@ -71,6 +71,7 @@ export function useShellActions(
         }),
         [recent, startIn, host, chooseFolder, startInWorktree, store, folders.parts]
     )
+    useEffect(() => store.setCopies(worktrees.map), [store, worktrees.map])
     const worktreeSource = host.worktrees
     const refreshWorktrees = worktrees.refresh
     useEffect(() => {
@@ -107,6 +108,8 @@ export function useShellActions(
                 store.showNotice(hostError(error))
                 return
             }
+            const view = store.getSnapshot()
+            if ((view.sessions[view.activeId ?? '']?.cwd ?? view.workspace) === cwd) store.newChat()
             await worktrees.refresh()
             // Every chat that worked in it has nothing left to open: hide them like a delete.
             const ids = new Set([
@@ -158,8 +161,11 @@ export function useShellActions(
         },
         [store, titleOf, readWhole, print]
     )
-    const isCopy = useCallback((cwd: string) => worktrees.map.has(cwd), [worktrees.map])
-    const deleter = useDeleteChat({ store, local, host, folderOf, titleOf, isCopy })
+    const copies = useMemo(
+        () => ({ host: host.worktrees, map: worktrees.map, refresh: worktrees.refresh }),
+        [host.worktrees, worktrees.map, worktrees.refresh]
+    )
+    const deleter = useDeleteChat({ store, local, host, folderOf, titleOf, copies })
     const actions = useMemo<RowActions>(
         () => ({
             onOpen: id => void store.openSession(id),

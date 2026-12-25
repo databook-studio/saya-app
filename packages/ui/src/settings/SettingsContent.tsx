@@ -108,6 +108,7 @@ export function SettingsContent(props: Props) {
                     settings={settings}
                     choices={choices}
                     onChange={onChange}
+                    copies={pages.copies}
                     titles={
                         pages.requestsTitles === undefined
                             ? undefined

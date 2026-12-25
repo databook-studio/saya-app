@@ -3,6 +3,7 @@ import { ConfirmDialog } from '../primitives'
 import type { SayaStore } from '../state/store'
 import { hostError } from '../state/worktrees'
 import { deleteWords } from './delete-words'
+import { useCopyOffer, type Copies, type Copy } from './useCopyOffer'
 import type { ChatHost } from './types'
 import type { ChatFolder } from './useChatFolders'
 import type { LocalStores } from './useLocalStores'
@@ -33,6 +34,10 @@ type Asking = {
     returnTo: HTMLElement | null
     /** The chat's own folder goes with it. */
     removeFiles: boolean
+    /** The copy of the project it worked in, if it did. */
+    copy?: Copy | undefined
+    /** The person asked for that copy to go too. */
+    removeCopy?: boolean
     /** Why the engine would not delete it. Absent: not tried yet. */
     refused?: keyof typeof REFUSED
 }
@@ -63,9 +68,10 @@ export function useDeleteChat(options: {
     host: ChatHost
     folderOf: (id: string) => Promise<ChatFolder>
     titleOf: (id: string) => string
-    isCopy: (cwd: string) => boolean
+    copies: Copies
 }): { ask: (id: string) => Promise<void>; view: ReactNode } {
-    const { store, local, host, folderOf, titleOf, isCopy } = options
+    const { store, local, host, folderOf, titleOf, copies } = options
+    const offer = useCopyOffer(store, copies)
     const { meta, memory } = local
     const [asking, setAsking] = useState<Asking>()
 
@@ -85,6 +91,7 @@ export function useDeleteChat(options: {
             if (memory.getSnapshot().lastSessionId === what.id) memory.setLast(undefined)
             void keepFocus()
             const { cwd } = what.folder
+            if (what.copy && what.removeCopy) return offer.remove(cwd)
             if (!what.removeFiles || !host.chatFolders) return
             const left = `The chat is deleted. Its files are still in ${cwd}`
             try {
@@ -94,7 +101,7 @@ export function useDeleteChat(options: {
                 store.showNotice(`${left}: ${hostError(error)}`)
             }
         },
-        [store, meta, memory, host.chatFolders]
+        [store, meta, memory, host.chatFolders, offer]
     )
 
     const ask = useCallback(
@@ -102,7 +109,8 @@ export function useDeleteChat(options: {
             const returnTo = menuButton()
             const title = titleOf(id)
             const folder = await folderOf(id)
-            const what = { id, title, folder, returnTo, removeFiles: folder.files === 'own' }
+            const copy = await offer.look(id, folder.cwd)
+            const what = { id, title, folder, returnTo, copy, removeFiles: folder.files === 'own' }
             const confirm = host.chatFolders?.confirmRemove
             if (folder.files !== 'own' || !confirm) return setAsking(what)
             let answer
@@ -116,7 +124,7 @@ export function useDeleteChat(options: {
             if (answer === 'cancel') return
             await remove({ ...what, removeFiles: answer === 'delete' }, false)
         },
-        [titleOf, folderOf, host.chatFolders, store, remove]
+        [titleOf, folderOf, host.chatFolders, store, remove, offer]
     )
 
     const refused = asking?.refused ? REFUSED[asking.refused] : undefined
@@ -124,16 +132,25 @@ export function useDeleteChat(options: {
         <ConfirmDialog
             key={asking.refused ?? 'ask'}
             title="Delete this chat?"
-            description={
-                refused?.description ?? deleteWords(asking.folder, isCopy(asking.folder.cwd))
-            }
+            description={refused?.description ?? deleteWords(asking.folder, asking.copy)}
             detail={asking.title}
             confirmLabel={refused?.confirm ?? 'Delete'}
             danger
             returnTo={asking.returnTo}
             onConfirm={() => void remove(asking, asking.refused !== undefined)}
             onCancel={() => setAsking(undefined)}
-        />
+        >
+            {asking.copy?.offered && !refused && (
+                <label className="saya-dialog-choice">
+                    <input
+                        type="checkbox"
+                        checked={asking.removeCopy === true}
+                        onChange={e => setAsking({ ...asking, removeCopy: e.target.checked })}
+                    />
+                    Also remove its copy
+                </label>
+            )}
+        </ConfirmDialog>
     )
     return { ask, view }
 }

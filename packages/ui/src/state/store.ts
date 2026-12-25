@@ -1,3 +1,4 @@
+import type { WorktreeMap } from './worktrees'
 import { isChatFolder } from '../utils/format'
 import { classifyEngineError } from './engine-status'
 import { StoreSessions } from './store-sessions'
@@ -55,6 +56,14 @@ export class SayaStore extends StoreSessions {
         await this.boot()
     }
 
+    private copies: WorktreeMap = new Map()
+
+    /** The chats' own copies the host made, by folder. */
+    setCopies(copies: WorktreeMap): void {
+        // Never forgotten: a copy just removed is still no place to start a chat.
+        this.copies = new Map([...this.copies, ...copies])
+    }
+
     /** Starts an empty chat in `repo` that works in its own worktree, made on the first send. */
     newWorktreeChat(repo: string): void {
         this.patch({ workspace: repo, worktreeFor: repo, activeId: undefined, notice: undefined })
@@ -76,7 +85,10 @@ export class SayaStore extends StoreSessions {
 
     /** Leaves the open chat for an empty one. The session itself is created on the first send. */
     newChat(): void {
+        // An empty chat starts in the project, not in the copy an earlier chat worked in.
+        const project = this.copies.get(this.snapshot.workspace)?.repo
         this.patch({
+            ...(project ? { workspace: project } : {}),
             activeId: undefined,
             worktreeFor: undefined,
             notice: undefined,

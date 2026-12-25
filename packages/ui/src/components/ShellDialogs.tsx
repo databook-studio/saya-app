@@ -8,6 +8,7 @@ import { SkillsDialog } from '../pages/SkillsDialog'
 import { LinkConfirm } from './LinkConfirm'
 import { TrayBridge } from './TrayBridge'
 import { useChatPages } from './useChatPages'
+import { useCopies } from './useCopies'
 import { hasProviderPage } from './provider-page'
 import { mcpConfig, webSearchConfig } from './tool-pages'
 import { SHORTCUT_GROUPS } from './shortcut-groups'
@@ -69,7 +70,12 @@ export function ShellDialogs({
     )
     const { openInEditor, openEngineFile } = host
     const files = useMemo(() => ({ openInEditor, openEngineFile }), [openInEditor, openEngineFile])
-    const pages = useChatPages(store, state, session, settingsOpen, files)
+    const chatPages = useChatPages(store, state, session, settingsOpen, files)
+    const copies = useCopies(store, host.worktrees)
+    const pages = useMemo(
+        () => ({ ...chatPages, ...(copies ? { copies } : {}) }),
+        [chatPages, copies]
+    )
     const { providerKeys } = host
     const restart = host.engine?.restart
     const offered = hasProviderPage(store.client, host)
