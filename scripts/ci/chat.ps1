@@ -31,7 +31,7 @@ function Find($process, $name, $type) {
     throw "no control named $name"
 }
 function Say($process, $words) {
-    (Find $process 'Message' ([System.Windows.Automation.ControlType]::ComboBox)).SetFocus()
+    (Find $process 'Message' ([System.Windows.Automation.ControlType]::Edit)).SetFocus()
     [System.Windows.Forms.SendKeys]::SendWait("$words{ENTER}")
 }
 # The system's folder dialog: a window the app's window owns, so look there and on the desktop.
