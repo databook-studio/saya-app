@@ -168,11 +168,17 @@ export class AcpClient {
     }
 
     /** Deletes a saved session for good. `force` stops what runs and drops unapplied changes. */
-    async deleteSession(sessionId: string, options: { force?: boolean } = {}): Promise<void> {
+    /** `unfinished`: the engine could not remove all of it; asking again goes on. */
+    async deleteSession(
+        sessionId: string,
+        options: { force?: boolean } = {}
+    ): Promise<{ unfinished?: true }> {
         this.requireCapability('sessionCapabilities.delete', caps => caps.sessions.delete === true)
         const force = options.force ? { _meta: { saya: { force: true } } } : {}
-        await this.call('session/delete', { sessionId, ...force }, {})
+        const answer = await this.call('session/delete', { sessionId, ...force }, {})
         this.scopes.abort(sessionId)
+        const meta = (answer as { _meta?: { saya?: { pending?: unknown } } } | null)?._meta
+        return meta?.saya?.pending ? { unfinished: true } : {}
     }
 
     async closeSession(sessionId: string, signal?: AbortSignal): Promise<void> {

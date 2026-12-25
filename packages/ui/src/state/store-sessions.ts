@@ -1,14 +1,25 @@
 import { RpcError, type SessionPage, type SessionSummary } from '@saya/acp-client'
-import { errorMessage } from './engine-status'
+import { errorMessage, isEngineFailure } from './engine-status'
 import { StoreTurns } from './store-turns'
 
 /** Pages one read may take: far past any real history, and an end to a cursor that loops. */
 const MAX_PAGES = 400
 
-export type DeleteOutcome = 'deleted' | 'running' | 'unappliedChanges' | 'failed'
+export type DeleteOutcome = 'deleted' | 'running' | 'unappliedChanges' | 'unfinished' | 'failed'
+
+const NOT_DELETED = 'This chat was not deleted, and nothing in it was lost.'
+/** What the engine refused, in its terms: it gives a reason, not a cause. */
+const REFUSED_STILL = {
+    running: 'The engine still says something is running in it.',
+    unappliedChanges: 'The engine still reports changes that were not applied.',
+}
+const UNFINISHED =
+    'Deleting this chat is not finished. It stays in the list and its folder is kept. ' +
+    'Delete it again to finish.'
 
 const reasonOf = (error: unknown): DeleteOutcome => {
     const reason = error instanceof RpcError ? (error.data as { reason?: unknown })?.reason : ''
+    if (reason === 'pending') return 'unfinished'
     return reason === 'running' || reason === 'unappliedChanges' ? reason : 'failed'
 }
 
@@ -19,6 +30,8 @@ const unique = (items: readonly SessionSummary[]) => [
 /** The engine's saved chats: read a page at a time, and deleted for good. */
 export abstract class StoreSessions extends StoreTurns {
     private older: Promise<void> | undefined
+    /** Chats whose delete did not finish: the engine stops listing them, the app does not. */
+    private readonly unfinished = new Map<string, SessionSummary>()
 
     /** The newest page again; what was read beyond it stays. */
     async refreshList(): Promise<void> {
@@ -30,7 +43,8 @@ export abstract class StoreSessions extends StoreTurns {
             const page = await this.client.sessionPage()
             const before = this.snapshot.list
             const deeper = before.status === 'ready' && before.deeper && page.nextCursor
-            const items = deeper ? unique([...page.sessions, ...before.items]) : page.sessions
+            const read = deeper ? unique([...page.sessions, ...before.items]) : page.sessions
+            const items = unique([...read, ...this.unfinished.values()])
             const nextCursor = deeper ? before.nextCursor : page.nextCursor
             this.patch({
                 list: {
@@ -107,20 +121,39 @@ export abstract class StoreSessions extends StoreTurns {
      */
     async deleteSession(sessionId: string, force = false): Promise<DeleteOutcome> {
         const wasActive = this.snapshot.activeId === sessionId
+        const listed = this.listed(sessionId)
         // The engine will not delete a working chat, forced or not: closing it stops the work.
-        if (force && !(await this.closeSession(sessionId))) return 'failed'
+        if (force && !(await this.closeSession(sessionId))) {
+            this.patch({ notice: `${NOT_DELETED} ${this.snapshot.notice ?? ''}`.trim() })
+            return 'failed'
+        }
+        let outcome: DeleteOutcome
         try {
-            await this.client.deleteSession(sessionId, { force })
+            const done = await this.client.deleteSession(sessionId, { force })
+            outcome = done.unfinished ? 'unfinished' : 'deleted'
         } catch (error) {
-            const reason = reasonOf(error)
-            if (reason === 'failed') this.fail(error)
-            if (force && reason === 'running') {
-                const where = 'It is open somewhere else: close it there, then delete it.'
-                this.patch({ notice: `This chat is still working. ${where}` })
+            outcome = reasonOf(error)
+            if (outcome === 'failed') {
+                this.noteFailure(error)
+                if (!isEngineFailure(error))
+                    this.patch({ notice: `This chat was not deleted. ${errorMessage(error)}` })
+                return outcome
+            }
+            if (force && (outcome === 'running' || outcome === 'unappliedChanges')) {
+                this.patch({ notice: `${NOT_DELETED} ${REFUSED_STILL[outcome]}` })
                 return 'failed'
             }
-            return reason
+            if (outcome !== 'unfinished') return outcome
         }
+        if (outcome === 'unfinished') {
+            // The engine closed it first: leave the chat in view, keep its row.
+            if (listed) this.unfinished.set(sessionId, listed)
+            if (wasActive) this.newChat()
+            if (this.snapshot.sessions[sessionId]) this.forget(sessionId)
+            this.patch({ notice: UNFINISHED })
+            return outcome
+        }
+        this.unfinished.delete(sessionId)
         this.gone.add(sessionId)
         const { list } = this.snapshot
         // Deleting the chat in view leaves an empty one, not whichever chat is next.
@@ -131,6 +164,11 @@ export abstract class StoreSessions extends StoreTurns {
                 list: { ...list, items: list.items.filter(i => i.sessionId !== sessionId) },
             })
         return 'deleted'
+    }
+
+    private listed(sessionId: string): SessionSummary | undefined {
+        const { list } = this.snapshot
+        return list.status === 'ready' ? list.items.find(i => i.sessionId === sessionId) : undefined
     }
 
     /** Ends a live chat in the engine and drops it here. False when the engine refused. */

@@ -105,7 +105,11 @@ describe('ChatShell: deleting a chat for good', () => {
     })
 
     it.each([
-        ['running', 'This chat is still working.', 'Stop it and delete'],
+        [
+            'running',
+            'The engine says something is still running in this chat.',
+            'Close it and delete',
+        ],
         [
             'unappliedChanges',
             'Workers in this chat made changes that were not applied.',

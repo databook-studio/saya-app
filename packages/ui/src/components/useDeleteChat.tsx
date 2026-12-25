@@ -34,13 +34,18 @@ type Asking = {
     /** The chat's own folder goes with it. */
     removeFiles: boolean
     /** Why the engine would not delete it. Absent: not tried yet. */
-    refused?: 'running' | 'unappliedChanges'
+    refused?: keyof typeof REFUSED
 }
 
 const REFUSED = {
-    running: {
+    working: {
         description: 'This chat is still working. Deleting it stops the work.',
         confirm: 'Stop it and delete',
+    },
+    // The engine's reason, when this app sees no work going on in the chat.
+    running: {
+        description: 'The engine says something is still running in this chat.',
+        confirm: 'Close it and delete',
     },
     unappliedChanges: {
         description: 'Workers in this chat made changes that were not applied.',
@@ -70,7 +75,9 @@ export function useDeleteChat(options: {
             const outcome = await store.deleteSession(what.id, force)
             if (outcome === 'running' || outcome === 'unappliedChanges') {
                 await settled()
-                return setAsking({ ...what, refused: outcome })
+                const turn = store.getSnapshot().sessions[what.id]?.turn.status
+                const working = outcome === 'running' && turn && turn !== 'idle'
+                return setAsking({ ...what, refused: working ? 'working' : outcome })
             }
             if (outcome !== 'deleted') return
             meta.forget(what.id)

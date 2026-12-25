@@ -98,8 +98,26 @@ describe('SayaStore: deleting a chat', () => {
         const { store, ids, refusals } = await started()
         refusals.set('c1', 'running')
         expect(await store.deleteSession('c1', true)).toBe('failed')
-        expect(store.getSnapshot().notice).toContain('open somewhere else')
+        expect(store.getSnapshot().notice).toBe(
+            'This chat was not deleted, and nothing in it was lost. The engine still says ' +
+                'something is running in it.'
+        )
         expect(ids()).toContain('c1')
+    })
+
+    it('keeps a chat whose delete did not finish, and says so', async () => {
+        const { store, ids, unfinished } = await started()
+        await store.openSession('c2')
+        unfinished.add('c2')
+        expect(await store.deleteSession('c2')).toBe('unfinished')
+        expect(store.getSnapshot().notice).toContain('Deleting this chat is not finished.')
+        // The engine no longer offers it, and there must still be something to delete again.
+        await store.refreshList()
+        expect(ids()).toContain('c2')
+        unfinished.delete('c2')
+        expect(await store.deleteSession('c2')).toBe('deleted')
+        await store.refreshList()
+        expect(ids()).not.toContain('c2')
     })
 
     it('keeps the chat listed when the delete fails', async () => {

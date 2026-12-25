@@ -47,6 +47,8 @@ export function historyEngine(
         const next = from + pageSize
         return next < all.length ? { sessions, nextCursor: String(next) } : { sessions }
     })
+    /** Chats whose delete answers that it did not finish. */
+    const unfinished = new Set<string>()
     engine.on('session/delete', params => {
         const { sessionId, _meta } = params as {
             sessionId: string
@@ -61,8 +63,9 @@ export function historyEngine(
             return SILENT
         }
         const at = records.findIndex(r => r.sessionId === sessionId)
+        // Not offered in the list while a deletion is pending.
         if (at >= 0) records.splice(at, 1)
-        return {}
+        return unfinished.has(sessionId) ? { _meta: { saya: { pending: 2 } } } : {}
     })
-    return { ...setup, records, refusals }
+    return { ...setup, records, refusals, unfinished }
 }
