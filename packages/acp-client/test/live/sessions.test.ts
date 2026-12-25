@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { startProvider, type FakeProvider } from '../support/fake-provider'
+import { startProvider, type FakeProvider, type Step } from '../support/fake-provider'
 import { startEngine, type LiveEngine } from './engine'
 
 /** Paging and deleting saved chats, against a real engine and a scripted model. */
@@ -8,10 +8,12 @@ const bin = process.env.SAYA_BIN
 describe.skipIf(!bin)('live saved chats (needs SAYA_BIN)', () => {
     let provider: FakeProvider
     let engine: LiveEngine
+    let steps: Step[]
 
     beforeAll(async () => {
         const hello = Array.from({ length: 53 }, () => ({ text: 'hello' }))
-        provider = await startProvider([...hello, { hang: true }])
+        steps = [...hello, { hang: true }]
+        provider = await startProvider(steps)
         engine = startEngine(bin as string, 'saved', { modelBaseUrl: provider.baseUrl })
         await engine.client.initialize()
     }, 60_000)
@@ -69,5 +71,23 @@ describe.skipIf(!bin)('live saved chats (needs SAYA_BIN)', () => {
         await turn
         await engine.client.deleteSession(sessionId, { force: true })
         expect(await every()).not.toContain(sessionId)
+    }, 60_000)
+
+    it('deletes a chat while another chat of its folder stays open', async ({ skip }) => {
+        if (!engine.client.capabilities?.sessions.delete) skip()
+        const open = async (words: string) => {
+            const { sessionId } = await engine.client.newSession({ cwd: engine.workspace })
+            await engine.client.prompt(sessionId, words)
+            return sessionId
+        }
+        // The script's last step hangs from here on: answer these two first.
+        steps.splice(0, steps.length, { text: 'one' }, { text: 'two' })
+        const [first, second] = [await open('one'), await open('two')]
+        expect(await engine.client.deleteSession(first)).toEqual({})
+        const left = await every()
+        expect(left).not.toContain(first)
+        expect(left).toContain(second)
+        await engine.client.closeSession(second)
+        await engine.client.deleteSession(second)
     }, 60_000)
 })
