@@ -185,6 +185,25 @@ describe('ChatShell: a chat without a folder', () => {
         )
     })
 
+    it('offers "Save files to a folder…" in the chat menu and in Files too', async () => {
+        const save = vi.fn(async () => null)
+        const setup = engine()
+        const files = { list: vi.fn(async () => []), read: vi.fn() } as never
+        await mount(setup, { chatFolders: folders({ save }), files })
+        await userEvent.type(await box(), 'hello{Enter}')
+        await waitFor(() => expect(sent(setup, 'session/prompt')).toHaveLength(1))
+        await userEvent.click(await screen.findByRole('button', { name: 'Chat actions' }))
+        await userEvent.click(
+            await screen.findByRole('menuitem', { name: 'Save files to a folder…' })
+        )
+        expect(save).toHaveBeenCalledWith(FOLDER)
+        await userEvent.click(screen.getByRole('button', { name: 'Show panel' }))
+        const panel = within(screen.getByRole('complementary', { name: 'Side panel' }))
+        await userEvent.click(panel.getByRole('button', { name: /Files/ }))
+        await userEvent.click(panel.getByRole('button', { name: 'Save files to a folder…' }))
+        expect(save).toHaveBeenCalledTimes(2)
+    })
+
     it('asks the shell about the files before deleting, and keeps the chat on Cancel', async () => {
         const meta = memory()
         const remove = vi.fn(async () => 'cancelled' as const)

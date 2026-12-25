@@ -52,7 +52,11 @@ export function ChangesPane({ files, git, request, ship, lastCommit }: Props) {
             )}
             {git && <h3>This chat</h3>}
             {files.length === 0 ? (
-                <p className="saya-empty">No files were changed in this chat.</p>
+                <p className="saya-empty">
+                    No files were changed in this chat.
+                    {git &&
+                        ' Changes made by commands are not counted here: they are listed under Working tree, if there are any.'}
+                </p>
             ) : (
                 <ul className="saya-activity" aria-label="Changed files">
                     {files.map((file, i) => (

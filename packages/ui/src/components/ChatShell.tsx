@@ -153,6 +153,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     pane={layout.pane}
                     session={session}
                     host={own}
+                    saveFiles={shell.place.files?.onSave}
                     jobs={jobs}
                     folder={folder}
                     fileRequest={contexts.fileRequest}
