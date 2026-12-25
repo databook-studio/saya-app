@@ -52,7 +52,7 @@ describe.skipIf(!chromeBin)('live browser: diagrams (needs Chrome)', () => {
         await new Promise<void>(done => server.listen(0, '127.0.0.1', done))
         base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
         page = await openPage(`${base}/`)
-    }, 120_000)
+    }, 90_000)
     afterAll(async () => {
         await page?.close()
         server?.close()

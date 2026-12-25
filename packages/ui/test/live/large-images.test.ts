@@ -34,7 +34,7 @@ describe.skipIf(!bin || !chromeBin)('live engine: large images (needs SAYA_BIN, 
         await store.start(engine.workspace)
         expect(await store.newSession()).toBe(true)
         page = await openPage()
-    }, 60_000)
+    }, 90_000)
     afterAll(async () => {
         store?.stop()
         await page?.close()

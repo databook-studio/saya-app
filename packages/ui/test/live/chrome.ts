@@ -46,8 +46,11 @@ export async function openPage(url?: string): Promise<Page> {
     const flags = ['--headless=new', '--remote-debugging-port=0', '--no-first-run', ...keys]
     const chrome = startChrome(chromeBin!, [...flags, `--user-data-dir=${profile}`, 'about:blank'])
     const portFile = join(profile, 'DevToolsActivePort')
-    for (let i = 0; i < 100 && !existsSync(portFile); i++) await pause(100)
-    const debug = readFileSync(portFile, 'utf8').split('\n')[0]
+    // On a busy runner Chrome can need far more than its usual second.
+    const written = () => (existsSync(portFile) ? readFileSync(portFile, 'utf8') : '')
+    for (let i = 0; i < 450 && !written().includes('\n'); i++) await pause(100)
+    const debug = written().split('\n')[0]
+    if (!debug) throw new Error('Chrome did not start within 45 seconds')
     const list = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json()) as {
         type: string
         webSocketDebuggerUrl: string
