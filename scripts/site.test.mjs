@@ -212,17 +212,9 @@ describe('what the next version changes', () => {
         for (const [name, text] of texts()) expect(text, name).not.toContain('Go ahead')
     })
 
-    // The engine's PDF reading may miss the release: each sentence about it is between
-    // two markers, so dropping the marked parts leaves nothing that promises it.
-    it('marks every sentence about reading PDFs', () => {
-        const marked = /<!-- pdf -->[\s\S]*?<!-- \/pdf -->/g
-        for (const [name, text] of texts()) {
-            const rest = text.replace(marked, '')
-            expect(rest, name).not.toMatch(/<!-- \/?pdf -->/)
-            expect(
-                rest.replaceAll(/Save as PDF|as PDF|a PDF\.|save a PDF|tables and PDF/g, ''),
-                name
-            ).not.toMatch(/PDF/)
-        }
+    // This release cannot attach PDFs. Saving a chat as one stays, so only those words may remain.
+    it('promises no PDF attachments', () => {
+        for (const [name, text] of texts())
+            expect(text.replaceAll(/as PDF|save a PDF/g, ''), name).not.toMatch(/PDF|<!-- \/?pdf/i)
     })
 })

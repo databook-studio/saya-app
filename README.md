@@ -58,7 +58,7 @@ what to type, are on [the website](https://saya.databookstudio.com/examples.html
 
 - A chat without a folder, when there are no files to start from.
 - Pictures you attach (large ones are made smaller, and location data is removed from JPEG, PNG
-  and WebP), <!-- pdf -->PDFs when the engine reads them,<!-- /pdf --> formulas drawn as formulas, tables saved as CSV and
+  and WebP), formulas drawn as formulas, tables saved as CSV and
   chats saved as PDF.
 - Timers and reminders, set on their own page or asked for in a chat. They go off while SAYA is
   running.
