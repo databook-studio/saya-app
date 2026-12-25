@@ -145,7 +145,7 @@
 }
 
 /* A required question carries a mark after its label; the input itself says `required`. */
-label[data-required]::after {
+.saya-cloud-fields label[data-required]::after {
     content: ' *';
     color: var(--saya-text-secondary);
 }

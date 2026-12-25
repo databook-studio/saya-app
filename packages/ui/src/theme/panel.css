@@ -8,7 +8,7 @@
     padding: 0 var(--saya-space-sm);
 }
 
-.saya-chip {
+.saya-panel-bar .saya-chip {
     display: inline-flex;
     align-items: center;
     gap: var(--saya-space-sm);
@@ -20,13 +20,13 @@
     font-size: var(--saya-text-base);
 }
 
-.saya-chip span {
+.saya-panel-bar .saya-chip span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.saya-chip .saya-icon-btn {
+.saya-panel-bar .saya-chip .saya-icon-btn {
     width: 1.375rem;
     height: 1.375rem;
 }
@@ -109,7 +109,7 @@
     overflow-wrap: anywhere;
 }
 
-.saya-plan-list {
+.saya-plan .saya-plan-list {
     margin: 0;
     padding: 0;
     list-style: none;

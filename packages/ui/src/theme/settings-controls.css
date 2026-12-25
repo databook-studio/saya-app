@@ -226,3 +226,15 @@
     outline: 2px solid var(--saya-accent);
     outline-offset: 2px;
 }
+
+/* A group of fields reads as the other fields do, without the browser's box around it. */
+fieldset.saya-setup-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+fieldset.saya-setup-field > legend {
+    padding: 0;
+    margin-bottom: var(--saya-space-xs);
+}

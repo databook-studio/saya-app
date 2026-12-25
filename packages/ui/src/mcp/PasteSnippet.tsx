@@ -22,7 +22,7 @@ export function PasteSnippet({ onFill }: { onFill(read: Read): void }) {
     }
     return (
         <Disclosure label="Paste a description instead">
-            <div className="saya-setup-field">
+            <div className="saya-setup-field saya-mcp-paste">
                 <label htmlFor="saya-mcp-paste">
                     The JSON from the server’s instructions, with command or url
                 </label>
