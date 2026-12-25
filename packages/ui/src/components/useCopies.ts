@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { CopiesApi, LeftCopy } from '../settings/CopiesGroup'
 import type { SayaStore } from '../state/store'
-import { holdsText, type WorktreeHost } from '../state/worktrees'
+import { holdsText, ignoredText, type WorktreeHost } from '../state/worktrees'
 
 /** The copies no chat uses, and what may be done with each. Absent: the host cannot say. */
 export function useCopies(store: SayaStore, host: WorktreeHost | undefined): CopiesApi | undefined {
@@ -15,14 +15,16 @@ export function useCopies(store: SayaStore, host: WorktreeHost | undefined): Cop
                 if (open.some(s => s.cwd === info.path)) continue
                 // A list of chats that cannot be read to its end rejects: nothing is offered.
                 if ((await store.chatsIn(info.path)).length > 0) continue
+                let takes = ''
                 const stays = await state(info.path).then(
                     holds => {
                         const held = holdsText(holds)
-                        return held && `It holds ${held}.`
+                        takes = held ? '' : ignoredText(holds, 'it')
+                        return held ? `It holds ${held}.` : ''
                     },
                     () => 'What it holds could not be checked.'
                 )
-                found.push({ ...info, stays })
+                found.push({ ...info, stays, takes })
             }
             return found
         }

@@ -160,8 +160,11 @@ pub async fn worktree_remove<R: Runtime>(
             .worktrees
             .find(&real)
             .ok_or_else(|| AppError::Denied("the app did not create that worktree".into()))?;
+        let ignored = worktree::holds(Path::new(&record.path), &ws.worktrees)
+            .map(|u| worktree::ignored_text(&u))
+            .unwrap_or_default();
         let first = format!(
-            "Remove the worktree on branch {}?\n\nThe branch is deleted with it.",
+            "Remove the worktree on branch {}?\n\nThe branch is deleted with it. {ignored}",
             crate::shown::text(&record.branch, 80)
         );
         if !ask(&app, "Remove worktree?", first, "Remove") {
@@ -206,10 +209,11 @@ pub async fn worktree_remove_clean<R: Runtime>(
     let record = copy_of(&ws, &path)?;
     let ws = Arc::clone(&ws);
     blocking(move || {
+        let held = worktree::holds(Path::new(&record.path), &ws.worktrees)?;
         let question = format!(
-            "Remove the copy on branch {}?\n\nThe branch is deleted with it, and so are files \
-             Git ignores in the copy.",
-            crate::shown::text(&record.branch, 80)
+            "Remove the copy on branch {}?\n\nThe branch is deleted with it. {}",
+            crate::shown::text(&record.branch, 80),
+            worktree::ignored_text(&held)
         );
         if !ask(&app, "Remove the copy?", question, "Remove") {
             return Ok(false);

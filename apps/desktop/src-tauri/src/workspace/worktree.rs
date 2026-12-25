@@ -12,6 +12,8 @@ use serde::Serialize;
 use super::git_exec::{line, run_checkout, run_ok};
 use super::git_trust;
 use super::guard::Roots;
+use super::worktree_holds::unsaved;
+pub use super::worktree_holds::{Unsaved, ignored_text};
 use super::worktree_record::{Record, Records};
 use crate::error::AppError;
 
@@ -156,41 +158,6 @@ pub fn create(
         });
     }
     Err(workspace("could not find a free worktree name"))
-}
-
-/// What stands in the way of a clean removal.
-#[derive(Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Unsaved {
-    pub changed_files: usize,
-    pub unmerged_commits: usize,
-}
-
-impl Unsaved {
-    pub fn any(&self) -> bool {
-        self.changed_files > 0 || self.unmerged_commits > 0
-    }
-}
-
-pub fn unsaved(record: &Record) -> Result<Unsaved, AppError> {
-    let wt = Path::new(&record.path);
-    let status = run_ok(wt, &["status", "--porcelain", "--untracked-files=normal"])?;
-    // The app's branch, and whatever the copy has checked out: a detached HEAD is on none.
-    let head = run_ok(wt, &["rev-parse", "HEAD"])?;
-    let mut unmerged = 0;
-    for tip in [format!("refs/heads/{}", record.branch), line(&head).into()] {
-        let range = format!("HEAD..{tip}");
-        let ahead = run_ok(Path::new(&record.repo), &["rev-list", "--count", &range])?;
-        let ahead = ahead
-            .trim()
-            .parse()
-            .map_err(|_| workspace("git could not say what the worktree holds"))?;
-        unmerged = unmerged.max(ahead);
-    }
-    Ok(Unsaved {
-        changed_files: status.lines().count(),
-        unmerged_commits: unmerged,
-    })
 }
 
 /// The record of a copy the app made: the only kind it may look into or remove.

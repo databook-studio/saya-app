@@ -41,6 +41,7 @@ mod ship_lfs;
 mod ship_lfs_tests;
 pub mod trust_commands;
 mod worktree;
+mod worktree_holds;
 mod worktree_record;
 
 pub use guard::Roots;

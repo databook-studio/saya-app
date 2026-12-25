@@ -5,6 +5,9 @@ import { baseName } from '../utils/format'
 export interface CopyHolds {
     changedFiles: number
     unmergedCommits: number
+    /** Up to three files Git ignores that nothing rebuilds, and how many more there are. */
+    ignored?: string[]
+    ignoredMore?: number
 }
 
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -17,6 +20,13 @@ export function holdsText({ changedFiles, unmergedCommits }: CopyHolds): string 
     if (unmergedCommits > 0)
         parts.push(`${counted(unmergedCommits, 'commit', 'commits')} on no other branch`)
     return parts.join(' and ')
+}
+
+/** What removing a copy takes that Git does not count as work; empty when nothing. */
+export function ignoredText({ ignored = [], ignoredMore = 0 }: CopyHolds, its = 'the'): string {
+    if (ignored.length === 0) return ''
+    const names = ignored.join(', ') + (ignoredMore > 0 ? ` and ${ignoredMore} more` : '')
+    return `Removing ${its === 'it' ? 'it' : `${its} copy`} also deletes files Git ignores in it: ${names}.`
 }
 
 /** A worktree the host made for a chat. `path` is where the chat works; `repo` is the folder it came from. */

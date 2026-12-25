@@ -9,6 +9,8 @@ export interface LeftCopy {
     repo: string
     /** Why it cannot be removed from here; empty when nothing in it would be lost. */
     stays: string
+    /** What removing it takes that Git does not count; empty when nothing. */
+    takes?: string
 }
 
 export interface CopiesApi {
@@ -46,7 +48,7 @@ export function CopiesGroup({ api }: { api: CopiesApi }) {
                     <li key={copy.path}>
                         <Row
                             label={copy.branch.replace(/^saya\//, '')}
-                            help={[`Copy of ${copy.repo}, at ${copy.path}.`, copy.stays]
+                            help={[`Copy of ${copy.repo}, at ${copy.path}.`, copy.stays, copy.takes]
                                 .filter(Boolean)
                                 .join(' ')}
                         >

@@ -67,6 +67,14 @@ describe('deleting a chat that worked in its own copy', () => {
         expect(within(s.dialog).queryByRole('checkbox')).toBeNull()
     })
 
+    it('names the ignored files that removing it takes, before it is chosen', async () => {
+        const s = await mount({ ...CLEAN, ignored: ['secrets.env', 'data/'], ignoredMore: 4 })
+        expect(s.dialog).toHaveTextContent(
+            'Removing its copy also deletes files Git ignores in it: secrets.env, data/ and 4 more.'
+        )
+        expect(within(s.dialog).getByRole('checkbox')).not.toBeChecked()
+    })
+
     it('offers nothing while another chat uses the copy', async () => {
         const s = await mount(CLEAN, true)
         expect(within(s.dialog).queryByRole('checkbox')).toBeNull()
@@ -81,7 +89,7 @@ describe('copies left without a chat', () => {
             create: vi.fn(),
             list: vi.fn(async () => [{ path: COPY, branch: 'saya/fix-1a2b', repo: REPO }]),
             remove: vi.fn(),
-            state: vi.fn(async () => CLEAN),
+            state: vi.fn(async () => ({ ...CLEAN, ignored: ['secrets.env'], ignoredMore: 0 })),
             removeClean: vi.fn(async () => true),
             reveal: vi.fn(async () => undefined),
         }
@@ -91,6 +99,7 @@ describe('copies left without a chat', () => {
         fireEvent.keyDown(window, { code: 'Comma', metaKey: true })
         await userEvent.click(await screen.findByRole('tab', { name: 'Chats' }))
         expect(await screen.findByText('Copies without a chat')).toBeVisible()
+        expect(screen.getByText(/deletes files Git ignores in it: secrets\.env\./)).toBeVisible()
         await userEvent.click(screen.getByRole('button', { name: 'Remove saya/fix-1a2b' }))
         expect(worktrees.removeClean).toHaveBeenCalledWith(COPY)
     })
