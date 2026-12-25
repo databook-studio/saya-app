@@ -43,6 +43,7 @@ export type SessionAction =
           messageId?: string
           documents?: DocumentRead[]
       }
+    | { type: 'plan_approved' }
     | { type: 'details'; details: SessionDetails }
     | { type: 'phases'; phases: PhaseModels }
     | {

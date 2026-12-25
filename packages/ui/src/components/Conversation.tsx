@@ -1,3 +1,4 @@
+import { GO_AHEAD } from '../transcript/PlanApprovalCard'
 import type { FindSignal } from '../transcript/FindBar'
 import { useCallback, useState } from 'react'
 import type { ChatActions } from '../state/chat-actions'
@@ -78,11 +79,18 @@ export function Conversation({
 }: Props) {
     const host = given && hostFor(given, folder)
     // "Edit and resend" hands text to the composer; each request has its own number.
-    const [fill, setFill] = useState<{ text: string; seq: number } | undefined>()
+    const [fill, setFill] = useState<{ text: string; seq: number; unlessTyped?: boolean }>()
     const onEdit = useCallback(
         (text: string) => setFill(last => ({ text, seq: (last?.seq ?? 0) + 1 })),
         []
     )
+    // An engine that marks what commands need also carries an approved plan out itself.
+    // Without the mark (0.5.11) the person has to say so, and the words are put ready.
+    const carries = session?.commands?.some(c => c.needs) === true
+    const onApproved = useCallback(() => {
+        if (carries && session) return store.dispatch(session.sessionId, { type: 'plan_approved' })
+        setFill(last => ({ text: GO_AHEAD, seq: (last?.seq ?? 0) + 1, unlessTyped: true }))
+    }, [carries, session, store])
     // A helper's record, known from its load or from the engine's announcement before it.
     const readOnly =
         session?.readOnly ??
@@ -214,7 +222,13 @@ export function Conversation({
                     waiting={Boolean(asks.question ?? asks.approval)}
                     tailKey={asks.question ? `q${asks.question.id}` : asks.approval?.id}
                 >
-                    <Asks asks={asks} folder={folder} onOpenLink={onOpenLink} session={session} />
+                    <Asks
+                        asks={asks}
+                        folder={folder}
+                        onOpenLink={onOpenLink}
+                        session={session}
+                        plan={{ carries, onApproved }}
+                    />
                 </Transcript>
             </ForgetContext.Provider>
             {dialog}

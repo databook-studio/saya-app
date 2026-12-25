@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { memo, type ComponentProps } from 'react'
 import { MessageDocuments } from './MessageDocuments'
 import type { ToolCallView, TranscriptItem } from '../state/types'
@@ -105,6 +106,16 @@ export const TranscriptRow = memo(function TranscriptRow({
                     />
                 </div>
             ) : null
+        case 'action':
+            return (
+                <div className="saya-row saya-row-user">
+                    <p className="saya-user-action">
+                        <span className="saya-sr-only">You: </span>
+                        <Check size={14} aria-hidden="true" />
+                        {item.text}
+                    </p>
+                </div>
+            )
         case 'notice':
             return (
                 <div className="saya-row">

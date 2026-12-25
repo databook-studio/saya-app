@@ -1,4 +1,5 @@
 import { offered } from '../composer/slash'
+import { useNoGit } from '../composer/useNoGit'
 import type { AvailableCommand } from '@saya/acp-client'
 import { useContext, useEffect, useMemo, useRef } from 'react'
 import {
@@ -38,7 +39,7 @@ type Props = {
     state: StoreState
     host?: ChatHost
     /** Text to put in the draft and focus, once per `seq` (Edit and resend). */
-    fill?: { text: string; seq: number }
+    fill?: { text: string; seq: number; unlessTyped?: boolean }
     /** The chat's context popover around the ring. */
     context?: ContextSlot
     /** Text to add to the draft once (each new `seq`), after what is already typed. */
@@ -71,7 +72,8 @@ export function ComposerArea({
     useEffect(() => {
         if (fill && fill.seq !== filled.current) {
             filled.current = fill.seq
-            setDraft(fill.text)
+            const typed = fill.unlessTyped && store.outbox.book.get(flow.id).text.trim()
+            if (!typed) setDraft(fill.text)
         }
         if (insertion && insertion.seq !== applied.current) {
             applied.current = insertion.seq
@@ -87,6 +89,7 @@ export function ComposerArea({
     })
     const cwd = session?.cwd || state.workspace
     const noFolder = cwd ? isChatFolder(cwd) : Boolean(state.chatsRoot)
+    const noGit = useNoGit(host?.git, noFolder ? '' : cwd, session?.turn.status ?? 'idle')
     const wrap = useRef<HTMLDivElement>(null)
     useFileDrop({
         host,
@@ -135,7 +138,7 @@ export function ComposerArea({
                 focusSignal={fill?.seq}
                 startHere={!state.activeId && Boolean(state.chatsRoot)}
                 turn={session?.turn.status ?? 'idle'}
-                commands={offered(session?.commands ?? folderCommands ?? [], noFolder)}
+                commands={offered(session?.commands ?? folderCommands ?? [], noFolder, noGit)}
                 history={history}
                 searchFiles={searchFiles}
                 onMention={flow.addMention}

@@ -44,6 +44,13 @@ export type TranscriptItem =
     | { kind: 'thought'; id: string; text: string }
     | { kind: 'tool'; id: string; toolCallId: string }
     | {
+          /** Something the person did by a button, not words they typed. */
+          kind: 'action'
+          id: string
+          text: string
+          messageId?: string
+      }
+    | {
           kind: 'notice'
           id: string
           level: 'info' | 'error'

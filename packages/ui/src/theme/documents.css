@@ -26,3 +26,15 @@
 .saya-documents-lost .saya-link {
     margin-left: var(--saya-space-xs);
 }
+
+/* Something done by a button, shown on the person's side. */
+.saya-user-action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    margin: 0;
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: 999px;
+    color: var(--saya-text-secondary);
+}

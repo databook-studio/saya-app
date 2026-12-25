@@ -1,7 +1,7 @@
 import type { SessionView } from '../state/types'
 import { ApprovalCard } from '../transcript/ApprovalCard'
 import { EscalationCard, isEscalation } from '../transcript/EscalationCard'
-import { isPlanApproval, PlanApprovalCard } from '../transcript/PlanApprovalCard'
+import { APPROVE_PLAN, isPlanApproval, PlanApprovalCard } from '../transcript/PlanApprovalCard'
 import { QuestionCard } from '../transcript/QuestionCard'
 import type { SessionAsks } from './useAttention'
 
@@ -11,11 +11,14 @@ export function Asks({
     folder,
     onOpenLink,
     session,
+    plan,
 }: {
     asks: SessionAsks
     folder: string
     onOpenLink: (url: string) => void
     session: SessionView | undefined
+    /** Whether approving starts the work, and what else happens when a plan is approved. */
+    plan: { carries: boolean; onApproved: () => void }
 }) {
     const { question, approval, waiting, broker, asker } = asks
     if (question) {
@@ -45,10 +48,14 @@ export function Asks({
     return isPlanApproval(approval.request) ? (
         <PlanApprovalCard
             said={lastAnswer(session)}
+            carries={plan.carries}
             key={approval.id}
             approval={approval}
             waiting={waiting}
-            onChoose={onChoose}
+            onChoose={(id, optionId) => {
+                onChoose(id, optionId)
+                if (optionId === APPROVE_PLAN) plan.onApproved()
+            }}
             onDeny={onDeny}
             onOpenLink={onOpenLink}
         />

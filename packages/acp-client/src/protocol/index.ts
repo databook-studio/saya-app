@@ -12,7 +12,13 @@ export type {
     ToolStatus,
 } from './content'
 export type { ChoiceFacts, ConfigOption, ConfigOptionChoice } from './config-options'
-export type { AvailableCommand, PlanEntry, SessionUpdate, ToolCallFields } from './updates'
+export type {
+    AvailableCommand,
+    MessageKind,
+    PlanEntry,
+    SessionUpdate,
+    ToolCallFields,
+} from './updates'
 export type {
     EscalationAsk,
     PermissionContext,

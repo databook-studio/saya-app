@@ -8,6 +8,8 @@ import { Markdown } from './Markdown'
 
 export const APPROVE_PLAN = 'approve_plan'
 export const KEEP_PLANNING = 'keep_planning'
+/** What starts the work where approving does not. */
+export const GO_AHEAD = 'Go ahead'
 
 /** The engine's end-of-plan request: a `switch_mode` call offering approve and keep planning. */
 export const isPlanApproval = (request: PermissionRequest): boolean =>
@@ -24,6 +26,8 @@ type Props = {
     onOpenLink: (url: string) => void
     /** The answer above the card: a plan that is that answer is not shown a second time. */
     said?: string | undefined
+    /** The engine does the work as soon as the plan is approved. */
+    carries?: boolean
 }
 
 /** The engine sends at most this much of a long plan; less may be cut by redaction. */
@@ -52,6 +56,7 @@ export function PlanApprovalCard({
     onDeny,
     onOpenLink,
     said: above,
+    carries = false,
 }: Props) {
     const { id, request } = approval
     const titleId = useId()
@@ -76,7 +81,10 @@ export function PlanApprovalCard({
             </h2>
             <p className="saya-approval-desc">
                 {shownAbove ? 'The plan is the answer above. ' : ''}
-                Nothing has changed yet. Approve it to let the agent carry it out, or keep planning.
+                Nothing has changed yet.{' '}
+                {carries
+                    ? 'Approve it and the agent carries it out now, or keep planning.'
+                    : `Approve it to leave Plan mode. Then send "${GO_AHEAD}" to start.`}
             </p>
             {!shownAbove && (
                 <InView>

@@ -8,7 +8,8 @@ import { trimPictures } from './kept-pictures'
 import { guardStop, STOP_NOTICES } from './engine-words'
 import { pausedTurn } from './paused-turn'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
-import { REVIEW_STARTED, reviewLabel } from './review-turn'
+import { REVIEW_STARTED } from './review-turn'
+import { PLAN_APPROVED, userChunk } from './user-chunk'
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
 import { addUsage } from './totals'
 import { trackTurns } from './turn-log'
@@ -98,6 +99,8 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 lastStopReason: action.stopReason,
             }
         }
+        case 'plan_approved':
+            return pushItem(view, { kind: 'action', text: PLAN_APPROVED })
         case 'phases':
             return { ...view, phases: action.phases }
         case 'details':
@@ -165,7 +168,7 @@ function applyUpdate(view: SessionView, update: SessionUpdate): SessionView {
             return rest ? appendText(next, 'thought', rest) : next
         }
         case 'user_message_chunk':
-            return userChunk(view, blockText(update.content), update.messageId)
+            return userChunk(view, blockText(update.content), update.messageId, update.kind)
         case 'tool_call':
         case 'tool_call_update':
             return applyTool({ ...view, retry: undefined }, update)
@@ -204,14 +207,6 @@ function applyEnded(view: SessionView, ended: TurnEnded): SessionView {
     const named = ended.messageId ? stampTurn(view, ended.messageId) : view
     const level = ended.how === 'failed' ? 'error' : 'info'
     return pushItem(named, { kind: 'notice', level, text: endedText(ended) })
-}
-
-/** The engine echoes history on load; during a live local turn the prompt is already shown. */
-function userChunk(view: SessionView, text: string, messageId?: string): SessionView {
-    if (view.turn.status !== 'idle') return view
-    const review = reviewLabel(text)
-    if (review) return pushItem(view, { kind: 'notice', level: 'info', text: review })
-    return appendText(view, 'user', text, 'engine', messageId)
 }
 
 function withMode(view: SessionView, modeId: string): SessionView {
