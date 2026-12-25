@@ -1,3 +1,4 @@
+import type { McpEntry, McpStatement, WebSearchChange, WebSearchStatus } from './mcp-types'
 import type { EscalationWhen, ProfileChanges, ReviewAuto, RoleChanges } from './phase-types'
 
 export type KeySource = 'env' | 'keyring' | 'file' | 'none'
@@ -23,6 +24,8 @@ export interface SetupStatus {
     keySource: KeySource
     keyName?: string
     problems: string[]
+    /** The configured search service. */
+    webSearch?: WebSearchStatus
 }
 
 /** Which of a provider's credentials exist. Never the key. */
@@ -77,6 +80,10 @@ export interface SetupPlanRequest {
     review?: { auto: ReviewAuto }
     /** v3, engine version 2: what happens when the model is stuck. */
     escalation?: { when: EscalationWhen }
+    /** MCP servers to set or remove, where the engine offers it. */
+    mcp?: McpEntry[]
+    /** The search service to set or remove, where the engine offers it. */
+    webSearch?: WebSearchChange
 }
 
 /** One config key: `ai.provider`, `ai.model`, `ai.base_url` or `ai.api_key`. */
@@ -94,6 +101,10 @@ export interface SetupPlan {
     /** The file does not exist yet. */
     created: boolean
     changes: SetupChange[]
+    /** What each server the plan sets would be. */
+    mcp?: McpStatement[]
+    /** Stored server keys nothing names once this is written. */
+    keysNoLongerUsed?: string[]
 }
 
 export type CheckCode = 'ok' | 'auth' | 'model' | 'rate_limit' | 'network' | 'endpoint' | 'other'

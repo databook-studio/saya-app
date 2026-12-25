@@ -25,6 +25,7 @@ export function ConnectionFields({ candidate: c }: { candidate: Candidate }) {
                     provider={c.provider}
                     value={c.address}
                     onChange={c.setAddress}
+                    onTyping={c.setTyping}
                     required={c.urlRequired}
                 />
             )}

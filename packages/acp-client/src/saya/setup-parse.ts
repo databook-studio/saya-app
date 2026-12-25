@@ -1,3 +1,4 @@
+import { parseStatement, parseWebSearch } from './mcp-parse'
 import { isObj, Reader } from '../protocol/guards'
 import {
     CHECK_CODES,
@@ -34,6 +35,8 @@ export function parseStatus(method: string, value: unknown): SetupStatus {
         const v = r.optStr(o, key, 'result')
         if (v !== undefined) out[key] = v
     }
+    if (o.webSearch !== undefined && o.webSearch !== null)
+        out.webSearch = parseWebSearch(r, o.webSearch)
     return out
 }
 
@@ -90,7 +93,7 @@ export function parseProviders(method: string, value: unknown): ProviderPreset[]
 export function parsePlan(method: string, value: unknown): SetupPlan {
     const r = new Reader(method)
     const o = r.obj(value, 'result')
-    return {
+    const plan: SetupPlan = {
         planId: r.str(o, 'planId', 'result'),
         file: r.optStr(o, 'file', 'result') ?? '',
         created: o.created === true,
@@ -106,6 +109,10 @@ export function parsePlan(method: string, value: unknown): SetupPlan {
             return change
         }),
     }
+    if (Array.isArray(o.mcp))
+        plan.mcp = o.mcp.map((item, i) => parseStatement(r, item, `result.mcp[${i}]`))
+    if (Array.isArray(o.keysNoLongerUsed)) plan.keysNoLongerUsed = strings(o.keysNoLongerUsed)
+    return plan
 }
 
 export function parseProbe(method: string, value: unknown): SetupProbe {

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { DocumentsContext } from '../composer/documents-context'
 import { ReminderCards } from '../reminders/ReminderCard'
 import { ModelPrefsProvider } from '../composer/model-prefs'
+import { SavePicture } from '../diagram/files'
 import { PromptsContext } from '../prompts/context'
 import { ReportContext } from '../report/context'
 import { TextScaleContext } from '../primitives/text-scale'
@@ -17,7 +18,7 @@ export function ShellProviders({
     root,
     settings,
     onProviderSettings,
-    saveTable,
+    host,
     scale,
     extras,
     children,
@@ -27,8 +28,8 @@ export function ShellProviders({
     onProviderSettings: (() => void) | undefined
     /** The text size as a factor. */
     scale: number
-    /** Saves a table from an answer; absent: the host cannot. */
-    saveTable?: ChatHost['exportCsv']
+    /** Saves a table or a diagram from an answer, when it can. */
+    host: ChatHost
     /** What the app keeps of its own: reminders, prompts, the report and documents. */
     extras: ReturnType<typeof useShellExtras>
     children: ReactNode
@@ -37,18 +38,20 @@ export function ShellProviders({
         <RootContext.Provider value={root}>
             <ProviderSettingsContext.Provider value={onProviderSettings}>
                 <TextScaleContext.Provider value={scale}>
-                    <SaveTable.Provider value={saveTable}>
-                        <ModelPrefsProvider settings={settings}>
-                            <ReminderCards.Provider value={extras.reminders.cards}>
-                                <PromptsContext.Provider value={extras.prompts.value}>
-                                    <ReportContext.Provider value={extras.report.open}>
-                                        <DocumentsContext.Provider value={extras.documents}>
-                                            {children}
-                                        </DocumentsContext.Provider>
-                                    </ReportContext.Provider>
-                                </PromptsContext.Provider>
-                            </ReminderCards.Provider>
-                        </ModelPrefsProvider>
+                    <SaveTable.Provider value={host.exportCsv}>
+                        <SavePicture.Provider value={host.exportPicture}>
+                            <ModelPrefsProvider settings={settings}>
+                                <ReminderCards.Provider value={extras.reminders.cards}>
+                                    <PromptsContext.Provider value={extras.prompts.value}>
+                                        <ReportContext.Provider value={extras.report.open}>
+                                            <DocumentsContext.Provider value={extras.documents}>
+                                                {children}
+                                            </DocumentsContext.Provider>
+                                        </ReportContext.Provider>
+                                    </PromptsContext.Provider>
+                                </ReminderCards.Provider>
+                            </ModelPrefsProvider>
+                        </SavePicture.Provider>
                     </SaveTable.Provider>
                 </TextScaleContext.Provider>
             </ProviderSettingsContext.Provider>

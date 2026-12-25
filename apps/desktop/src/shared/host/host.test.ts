@@ -28,6 +28,14 @@ describe('host', () => {
         expect(invoke).toHaveBeenCalledWith('export_markdown', { name: 'Plan.md', text: '# Plan' })
     })
 
+    it('saves a diagram as bytes through its own command, with no path', async () => {
+        await createHost().exportPicture?.('Diagram.png', new Uint8Array([137, 80]))
+        expect(invoke).toHaveBeenCalledWith('export_picture', {
+            name: 'Diagram.png',
+            data: [137, 80],
+        })
+    })
+
     it('saves a table through its own command, so the dialog asks for a .csv file', async () => {
         invoke.mockResolvedValueOnce(false)
         await expect(createHost().exportCsv?.('Table.csv', 'a\r\n')).resolves.toBe(false)

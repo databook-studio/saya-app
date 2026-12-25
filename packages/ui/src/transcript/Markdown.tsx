@@ -3,7 +3,7 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Formula } from '../math/Formula'
 import { remarkFormulas } from '../math/remark-formulas'
-import { CodeBlock } from './CodeBlock'
+import { Fenced, SourceText } from '../diagram/Fenced'
 import { TableBlock } from './TableBlock'
 
 /** Only https links are ever offered; everything else (javascript:, file:, data:) is dropped. */
@@ -33,7 +33,7 @@ export const Markdown = memo(function Markdown({ text, onOpenLink }: Props) {
                 </Link>
             ),
             img: Image,
-            pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+            pre: ({ node, children }) => <Fenced at={node?.position}>{children}</Fenced>,
             table: TableBlock,
             span: Span,
         }),
@@ -41,14 +41,16 @@ export const Markdown = memo(function Markdown({ text, onOpenLink }: Props) {
     )
     return (
         <div className="saya-md">
-            <ReactMarkdown
-                remarkPlugins={REMARK}
-                skipHtml
-                urlTransform={safeUrl}
-                components={components}
-            >
-                {text}
-            </ReactMarkdown>
+            <SourceText.Provider value={text}>
+                <ReactMarkdown
+                    remarkPlugins={REMARK}
+                    skipHtml
+                    urlTransform={safeUrl}
+                    components={components}
+                >
+                    {text}
+                </ReactMarkdown>
+            </SourceText.Provider>
         </div>
     )
 })

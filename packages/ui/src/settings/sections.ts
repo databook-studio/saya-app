@@ -7,6 +7,7 @@ import {
     Keyboard,
     MessagesSquare,
     Plug,
+    Search,
     Server,
     ShieldCheck,
     SlidersHorizontal,
@@ -25,6 +26,7 @@ export type Section =
     | 'Memory'
     | 'Permissions'
     | 'MCP servers'
+    | 'Web search'
     | 'Hooks'
     | 'Engine'
     | 'About'
@@ -39,6 +41,7 @@ export const ICONS: Record<Section, LucideIcon> = {
     Memory: Brain,
     Permissions: ShieldCheck,
     'MCP servers': Server,
+    'Web search': Search,
     Hooks: Webhook,
     Engine: Activity,
     About: Info,
@@ -49,10 +52,18 @@ export interface SectionGroup {
     sections: Section[]
 }
 
-type Offered = { pages: ChatPages; providers: boolean; models: boolean; bypass: boolean }
+type Offered = {
+    pages: ChatPages
+    providers: boolean
+    models: boolean
+    bypass: boolean
+    servers?: boolean
+    search?: boolean
+}
 
 /** The pages in groups; the per-chat ones exist only when the engine offers them. */
-export function sectionGroups({ pages, providers, models, bypass }: Offered): SectionGroup[] {
+export function sectionGroups(offered: Offered): SectionGroup[] {
+    const { pages, providers, models, bypass, servers, search } = offered
     const only = (condition: unknown, name: Section): Section[] => (condition ? [name] : [])
     const groups: SectionGroup[] = [
         { title: 'App', sections: ['General', 'Chats', 'Shortcuts'] },
@@ -63,7 +74,8 @@ export function sectionGroups({ pages, providers, models, bypass }: Offered): Se
                 ...only(pages.instructions, 'Instructions'),
                 ...only(pages.memory, 'Memory'),
                 ...only(pages.grants || bypass, 'Permissions'),
-                ...only(pages.mcp, 'MCP servers'),
+                ...only(servers || pages.mcp, 'MCP servers'),
+                ...only(search, 'Web search'),
                 ...only((pages.details?.hooks?.length ?? 0) > 0, 'Hooks'),
             ],
         },

@@ -27,8 +27,11 @@ interface Answer {
 
 const pause = (ms: number) => new Promise(done => setTimeout(done, ms))
 
-/** A headless page served from this package, so it can import the sources as they are. */
-export async function openPage(): Promise<Page> {
+/**
+ * A headless page served from this package, so it can import the sources as they are, or the
+ * page at `url`.
+ */
+export async function openPage(url?: string): Promise<Page> {
     const server = await createServer({
         root: fileURLToPath(new URL('../..', import.meta.url)),
         configFile: false,
@@ -62,7 +65,8 @@ export async function openPage(): Promise<Page> {
             waiting.set(++next, done)
             socket.send(JSON.stringify({ id: next, method, params }))
         })
-    await call('Page.navigate', { url: `http://127.0.0.1:${port}/test/live/blank.html` })
+    const blank = `http://127.0.0.1:${port}/test/live/blank.html`
+    await call('Page.navigate', { url: url ?? blank })
     await pause(1000)
     return {
         async run<T>(expression: string) {

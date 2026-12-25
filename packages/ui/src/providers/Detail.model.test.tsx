@@ -25,6 +25,19 @@ describe('Detail: models', () => {
         await waitFor(() => expect(none.api.models).toHaveBeenCalledWith({ provider: 'mistral' }))
     })
 
+    it('does not ask a typed address for its list, with a saved key, until the field is left', async () => {
+        const { api } = mountDetail({ id: 'groq' })
+        await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
+        await userEvent.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
+        // Longer than the pause the list waits for.
+        await new Promise(done => setTimeout(done, 700))
+        const asked = () => vi.mocked(api.models!).mock.calls.map(([request]) => request.baseUrl)
+        expect(asked().filter(Boolean)).toEqual([])
+        await userEvent.tab()
+        await waitFor(() => expect(asked()).toContain('https://gw.example/v1'))
+        expect(asked().filter(Boolean)).toEqual(['https://gw.example/v1'])
+    })
+
     it('picks a model from the list into the model field', async () => {
         mountDetail({ id: 'groq' })
         await userEvent.click(await screen.findByRole('button', { name: /gpt-y/ }))

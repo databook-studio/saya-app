@@ -28,7 +28,7 @@
         <meta property="og:image:height" content="630" />
         <meta
             property="og:image:alt"
-            content="The SAYA logo, white rings and the word SAYA, on lavender"
+            content="The SAYA logo and the words: a desktop agent for code and everyday work, on lavender"
         />
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="stylesheet" href="style.css" />
@@ -40,6 +40,7 @@
             <nav aria-label="Pages">
                 <ul>
                     <li><a href="./">Download</a></li>
+                    <li><a href="examples.html">Examples</a></li>
                     <li><a href="help.html">Help</a></li>
                     <li><a href="privacy.html" aria-current="page">Privacy</a></li>
                 </ul>
@@ -122,7 +123,8 @@
                 </li>
                 <li>
                     <strong>Web search</strong> works only if you set up a search service (SearXNG
-                    or Brave) in your settings. Your search words go to that service.
+                    or Brave) under Settings, Web search, or in your settings file. Your search
+                    words go to that service. <strong>Test</strong> sends it one fixed search.
                 </li>
             </ul>
 
@@ -135,7 +137,8 @@
                 <li>
                     <strong>MCP servers</strong> you add receive what the model passes to their
                     tools. One that is a program on your computer can contact others itself. Remove
-                    or switch off a server to stop this.
+                    or switch off a server to stop this. Testing a server starts the program or
+                    contacts the address, with the keys you named for it.
                 </li>
                 <li>
                     <strong>Hooks and plugins</strong> you have set up are programs too, and can do
@@ -195,7 +198,14 @@
                 project copies and the files of chats without a folder are files on your computer:
                 <a href="help.html#files">where they are</a>. Keys you type into SAYA are kept in
                 Keychain (Mac) or Credential Manager (Windows). SAYA itself sends a provider key
-                only to that provider, or to the address you gave for it.
+                only to that provider, or to the address you gave for it, and it asks you before a
+                saved key goes to a new address.
+            </p>
+
+            <p>
+                On a Mac, SAYA runs your login shell once when it starts, only to read the PATH it
+                sets, so that the programs you have installed can be found. Your shell's start files
+                run, as they do when you open a terminal.
             </p>
 
             <p>

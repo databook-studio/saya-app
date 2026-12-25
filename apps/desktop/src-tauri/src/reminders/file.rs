@@ -59,9 +59,12 @@ pub fn lock(path: &Path) -> (Option<Lock>, bool) {
     if let Some(parent) = path.parent() {
         let _ = fs::create_dir_all(parent);
     }
+    // Read and write: Windows refuses to lock a file that is only open for appending.
     let file = fs::OpenOptions::new()
         .create(true)
-        .append(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
         .open(path.with_extension("lock"));
     let Ok(file) = file else {
         return (None, false);

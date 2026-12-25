@@ -10,11 +10,13 @@ mod dialog;
 mod engine;
 mod error;
 mod leaving;
+mod login_path;
 mod main_window;
 mod notify;
 mod os;
 mod power;
 mod preview;
+mod program_pick;
 mod provider_keys;
 mod reach;
 mod reminders;
@@ -66,6 +68,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .manage(Arc::new(engine::EngineState::default()))
+        .manage(engine::consent::Gate::default())
+        .manage(Arc::new(login_path::LoginPath::default()))
         .manage(Arc::new(workspace::WorkspaceState::default()))
         .manage(Arc::new(preview::PreviewState::default()))
         .manage(Arc::new(power::KeepAwake::default()))
@@ -76,6 +80,11 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             reach::at_setup(app, start);
+            // Asked early and off the main thread; the engine's start waits for it, no window does.
+            let login = Arc::clone(&app.state::<Arc<login_path::LoginPath>>());
+            std::thread::spawn(move || {
+                login.get();
+            });
             // Saved workspace roots live in a Rust-owned file; the webview cannot touch it.
             if let Ok(dir) = app.path().app_data_dir() {
                 // Before anything reads this folder.
@@ -118,6 +127,7 @@ pub fn run() {
             engine::commands::engine_stop,
             engine::commands::engine_diagnostics,
             engine::commands::engine_info,
+            program_pick::pick_program,
             provider_keys::commands::provider_key_store,
             provider_keys::commands::provider_key_delete,
             provider_keys::commands::provider_key_page,
@@ -126,6 +136,7 @@ pub fn run() {
             appdata::commands::app_set_badge,
             appdata::export::export_markdown,
             appdata::export::export_csv,
+            appdata::export::export_picture,
             appdata::export::print_window,
             notify::commands::notify_chat,
             reminders::commands::reminders_list,

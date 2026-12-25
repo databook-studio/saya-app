@@ -80,6 +80,8 @@ export interface ChatHost {
     exportText?(suggestedName: string, text: string): Promise<boolean>
     /** The same for a table, as a CSV file. Absent: tables have no save button. */
     exportCsv?(suggestedName: string, text: string): Promise<boolean>
+    /** The same for a diagram, as SVG or PNG by the name's ending. Absent: no save buttons. */
+    exportPicture?(suggestedName: string, bytes: Uint8Array): Promise<boolean>
     /** Opens the system's print panel for the window, which can save a PDF. Absent: no such item. */
     printPage?(): Promise<void>
     /**
@@ -135,6 +137,8 @@ export interface ChatHost {
      * and keeps no copy. Absent: no setup flow and no Providers page.
      */
     providerKeys?: ProviderKeys
+    /** A native file chooser for an MCP server's program. Absent: the path is typed. */
+    pickProgram?(): Promise<string | null>
     /** A line at the foot of the sidebar, such as "Relaunch to update". */
     banner?: { label: string; onAction(): void }
 }

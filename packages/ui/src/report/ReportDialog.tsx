@@ -59,7 +59,7 @@ export function ReportDialog({ about, engine, lastError, openExternal, onClose }
     }
     const openIssue = async () => {
         if (!(await copy())) return
-        setSaid('Copied. On GitHub, paste it into "What happened".')
+        setSaid('Copied. On GitHub, paste it into "SAYA\'s report".')
         openExternal(NEW_ISSUE)
     }
     return (

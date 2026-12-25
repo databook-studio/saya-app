@@ -30,6 +30,7 @@ import { PickerScript } from './script-picker'
 import { PhaseScript, withPhaseModels } from './script-phases'
 import { ReviewScript } from './script-review'
 import { SetupScript } from './script-setup'
+import { ToolsScript, withTools } from './script-tools'
 import { TeamScript, withTeam } from './script-team'
 import { finishTurn } from './script-finish'
 import { Wire } from './script-wire'
@@ -53,6 +54,7 @@ export class ScriptedAgent {
     private readonly jobs = new Jobs()
     private readonly pages = new PagesScript()
     private readonly setup: SetupScript
+    private readonly tools: ToolsScript | undefined
     private readonly phases: PhaseScript | undefined
     private readonly reviews: ReviewScript | undefined
     private readonly team: TeamScript | undefined
@@ -88,6 +90,8 @@ export class ScriptedAgent {
             : undefined
         this.capabilities = this.team ? withTeam(base as typeof INIT, options.team!) : base
         this.bypass = options.bypass ? new BypassScript() : undefined
+        this.tools = options.tools ? new ToolsScript() : undefined
+        if (this.tools) this.capabilities = withTools(this.capabilities as typeof INIT)
         end.onLine(line => void this.onLine(line))
     }
 
@@ -200,7 +204,13 @@ export class ScriptedAgent {
                 return this.reviews ? this.reviews.review(sessionId) : {}
             default: {
                 const own = this.reviews ?? this.phases
+                if (method === '_saya/setup/status' && this.tools)
+                    return {
+                        ...(this.setup.handle(method, params) as object),
+                        ...this.tools.status(),
+                    }
                 return (
+                    this.tools?.handle(method, params) ??
                     this.team?.handle(method, params) ??
                     this.bypass?.handle(method, params) ??
                     own?.handle(method, params) ??

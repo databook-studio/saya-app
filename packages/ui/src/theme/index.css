@@ -7,6 +7,7 @@
 @import './documents.css';
 @import './find.css';
 @import './code.css';
+@import './diagram.css';
 @import './tools.css';
 @import './composer.css';
 @import './panel.css';
@@ -23,6 +24,7 @@
 @import './settings-pages.css';
 @import './setup.css';
 @import './providers.css';
+@import './mcp.css';
 @import './phases.css';
 @import './team.css';
 @import './team-talk.css';

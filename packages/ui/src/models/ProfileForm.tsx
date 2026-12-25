@@ -28,6 +28,7 @@ export function ProfileForm({ api, providers, taken, edit, prefill, onReview, on
     const [providerId, setProviderId] = useState(start?.provider ?? '')
     const [model, setModel] = useState(start?.model ?? '')
     const [address, setAddress] = useState(start?.baseUrl ?? '')
+    const [typing, setTyping] = useState(false)
     const [name, setName] = useState(edit?.name ?? '')
     const [description, setDescription] = useState(edit?.description ?? '')
     const offered = connectedProviders(providers)
@@ -41,7 +42,8 @@ export function ProfileForm({ api, providers, taken, edit, prefill, onReview, on
     const baseUrl =
         address.trim() !== '' && addressOk(address.trim(), required) ? address.trim() : undefined
     const v2 = isV2(api) ? api : undefined
-    const models = useModels(provider ? v2 : undefined, providerId, baseUrl, keyName)
+    const held = typing && (keyName !== undefined || provider?.connection?.envKey === true)
+    const models = useModels(provider ? v2 : undefined, providerId, baseUrl, keyName, held)
     const others = taken.filter(n => n !== edit?.name)
     const nameIssue = edit ? undefined : nameProblem(name, others)
     const descIssue = descriptionProblem(description)
@@ -123,6 +125,7 @@ export function ProfileForm({ api, providers, taken, edit, prefill, onReview, on
                         provider={provider}
                         value={address}
                         onChange={setAddress}
+                        onTyping={setTyping}
                         required={required}
                     />
                     <ModelPicker

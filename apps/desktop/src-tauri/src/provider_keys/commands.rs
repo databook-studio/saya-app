@@ -1,8 +1,9 @@
 //! The commands the webview may call to keep a provider key. Neither returns the key.
 
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Runtime, State};
 use tauri_plugin_opener::OpenerExt as _;
 
+use crate::engine::consent::Gate;
 use crate::engine::sidecar_program;
 use crate::error::AppError;
 
@@ -12,16 +13,24 @@ use super::{TIMEOUT, delete, store};
 /// Stores a key in the OS key store through the bundled engine. The key is written to the
 /// child's stdin and dropped; the app keeps no copy.
 #[tauri::command]
-pub async fn provider_key_store(name: String, key: String) -> Result<(), AppError> {
+pub async fn provider_key_store(
+    name: String,
+    key: String,
+    gate: State<'_, Gate>,
+) -> Result<(), AppError> {
     let program = sidecar_program()?;
-    tauri::async_runtime::spawn_blocking(move || store(&program, &[], &name, key, TIMEOUT))
+    let stored = name.clone();
+    tauri::async_runtime::spawn_blocking(move || store(&program, &[], &stored, key, TIMEOUT))
         .await
-        .map_err(|_| AppError::Spawn("the key store task failed".into()))?
+        .map_err(|_| AppError::Spawn("the key store task failed".into()))??;
+    gate.typed(&name);
+    Ok(())
 }
 
 /// Removes a stored key by name.
 #[tauri::command]
-pub async fn provider_key_delete(name: String) -> Result<(), AppError> {
+pub async fn provider_key_delete(name: String, gate: State<'_, Gate>) -> Result<(), AppError> {
+    gate.forgot(&name);
     let program = sidecar_program()?;
     tauri::async_runtime::spawn_blocking(move || delete(&program, &[], &name, TIMEOUT))
         .await

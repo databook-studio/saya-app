@@ -1,6 +1,6 @@
 # The chat screen of the installed app, with a fake model: a chat without a folder that writes a
 # file after it is allowed, a chat in a folder chosen in the real dialog, light and dark, the
-# Settings pages, and a computer without git. Pictures are kept; a step that cannot be done, or
+# Settings pages, adding a tool server (mcp.ps1), and a computer without git. Pictures are kept; a step that cannot be done, or
 # a file that is not where it belongs, fails the run.
 param($App, $Look)
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -195,6 +195,9 @@ try {
     Theme 1
     Start-Sleep 2
     Look-At-Settings $running
+    . (Join-Path $PSScriptRoot 'mcp.ps1')
+    if (Engine-Configures-Mcp $App) { Try-Mcp $running }
+    else { 'tool server: this engine cannot configure them; not tried' | Tee-Object -Append (Join-Path $Look 'chat.txt') }
     # The same app on a computer without git.
     [void]$running.CloseMainWindow()
     [void]$running.WaitForExit(15000)

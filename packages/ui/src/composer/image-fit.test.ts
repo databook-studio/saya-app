@@ -36,6 +36,18 @@ const fit = async (bytes: Uint8Array, max: number, codec: Codec, name = 'shot.pn
     fitImage(name, bytes, max, codec)
 
 describe('fitImage', () => {
+    it('shrinks each picture as for a 1 MiB request, however much room there is', async () => {
+        const { codec, asked } = fake(photo)
+        const big = png(2880, 1800, { pad: 2_000_000 })
+        const roomy = await fit(big, 16 * 1024 * 1024, codec)
+        if (!('ok' in roomy)) throw new Error(roomy.error)
+        expect(roomy.ok.smaller).toBe(true)
+        expect(roomy.ok.data.length).toBeLessThan(1024 * 1024)
+        const tight = fake(photo)
+        await fit(big, 1_000_000, tight.codec)
+        expect(asked).toEqual(tight.asked)
+    })
+
     it('leaves a small image as it is, and decodes nothing', async () => {
         const { codec, asked } = fake(flat)
         const result = await fit(png(100, 100), 10_000, codec)

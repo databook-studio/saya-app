@@ -108,7 +108,19 @@ impl EngineState {
         Ok(generation)
     }
 
-    /// Writes one framed line to the engine's stdin.
+    /// `send`, only while the engine of `generation` is the one running.
+    pub fn send_to(&self, generation: u64, line: &str) -> Result<(), AppError> {
+        let bytes = frame_outgoing(line)?;
+        let mut inner = self.lock();
+        let running = inner.running.as_mut().ok_or(AppError::NotRunning)?;
+        if running.generation != generation {
+            return Err(AppError::NotRunning);
+        }
+        running.child.write_all(&bytes).map_err(AppError::Write)
+    }
+
+    /// Writes one framed line to whichever engine is running.
+    #[cfg(test)]
     pub fn send(&self, line: &str) -> Result<(), AppError> {
         let bytes = frame_outgoing(line)?;
         let mut inner = self.lock();

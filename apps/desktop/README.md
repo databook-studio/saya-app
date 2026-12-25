@@ -19,9 +19,38 @@ npm run tauri -w apps/desktop -- dev                 # dev server + app window
 npm run tauri -w apps/desktop -- build --debug --bundles app   # unsigned debug bundle
 ```
 
-The engine reads the user's own saya config and keys through the inherited environment.
+The engine reads the user's own saya config and keys through the inherited environment. On macOS
+and Linux the app also asks the account's login shell for its `PATH` once per start
+(`login_path`), and gives the engine child, only it, the folders that are new: an app opened from
+the Finder or a desktop menu otherwise finds few tools.
 The app never reads, stores or asks for API keys; setup and missing-key messages come from
 the engine and are shown as text.
+
+## Tool servers and web search
+
+What is allowed is the engine's to judge: the app holds no list of names, commands, addresses or
+key shapes. It sends a plan and shows the engine's statement, warnings and refusals. The app's own
+parts are reading a pasted description into the form, keeping keys, and the native yes.
+
+The yes sits in the Rust relay (`engine/consent/`), which every message to the engine passes, so
+the page alone cannot give it. The relay notes the engine's own plan answers and server lists, and
+holds `_saya/setup/apply`, `_saya/mcp/test` and `_saya/websearch/test` until a native dialog,
+worded from what the engine said, is answered. It asks for every server and every search service a
+plan would set; a plan the shell did not see is refused. `_saya/mcp/setEnabled` is not asked about:
+it only switches a server the person already saved, off and on again. This covers the settings
+pages, not the app's terminal, where a command runs as typed.
+
+### Ask before a saved key goes to a new address
+
+`_saya/setup/check`, `_saya/setup/models` and applying a plan are held the same way when they would
+send a saved key (a stored one, or one in an environment variable) to an address that is neither
+the provider's own nor already saved with that key: "Send the key for X to Y?". One yes per pair,
+until the app closes. Both facts come from the engine's `providers`, `status` and `profiles`
+answers; the app keeps no list. A key just stored through the app's own key command may go to the
+first address it is used with. `status` states a saved address as a host alone, so for it a
+different port on that host is not told apart.
+
+The engine tests of all this run with `SAYA_BIN=/path/to/saya cargo test live_`.
 
 ## The chat
 

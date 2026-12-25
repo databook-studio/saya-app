@@ -70,6 +70,8 @@ describe.skipIf(!bin || !chromeBin)('live engine: large images (needs SAYA_BIN, 
 
     const report = (names: string[], made: Attached) =>
         made.items.forEach((item, i) => {
+            // The same size whatever the engine reads: it is sent again with every turn.
+            expect(item.data.length).toBeLessThan(1024 * 1024)
             const bytes = Buffer.from(item.data, 'base64')
             const { width, height } = inspect(bytes)
             process.stdout.write(
@@ -78,17 +80,19 @@ describe.skipIf(!bin || !chromeBin)('live engine: large images (needs SAYA_BIN, 
             )
         })
 
-    it('sends a 2 MB screenshot, which unshrunk is refused', async () => {
+    it('sends a 2 MB screenshot, which an engine that reads less refuses unshrunk', async () => {
         const made = await attach(['screen.png'])
         report(['screen.png'], made)
         expect(made.sizes[0]).toBeGreaterThan(1_500_000)
         expect(made.refused).toEqual([])
         const raw = 'A'.repeat(Math.ceil(made.sizes[0]! / 3) * 4)
-        const whole = { ...made.items[0]!, data: raw }
-        store.outbox.book.update(id(), d => ({ ...d, text: 'hi', attachments: [whole] }))
-        store.outbox.send(id())
-        expect(box().refusal).toBe(TOO_LARGE_TO_SEND)
-        expect(box().attachments).toHaveLength(1)
+        if (raw.length > store.requestLimit) {
+            const whole = { ...made.items[0]!, data: raw }
+            store.outbox.book.update(id(), d => ({ ...d, text: 'hi', attachments: [whole] }))
+            store.outbox.send(id())
+            expect(box().refusal).toBe(TOO_LARGE_TO_SEND)
+            expect(box().attachments).toHaveLength(1)
+        }
         await send('what does the terminal say?', made.items)
     }, 90_000)
 
@@ -117,7 +121,9 @@ describe.skipIf(!bin || !chromeBin)('live engine: large images (needs SAYA_BIN, 
         await send(box().text, made.items)
     }, 120_000)
 
-    it('does not hang when the engine refuses a line the app let through', async () => {
+    it('does not hang when the engine refuses a line the app let through', async context => {
+        // An engine that reads more than 8 MiB cannot be made to refuse one this way.
+        context.skip(engine.client.requestLimit > 8 * 1024 * 1024)
         const image = { type: 'image' as const, mimeType: 'image/png', data: 'A'.repeat(1_100_000) }
         const client = engine.client as unknown as {
             conn: { limitRequests(bytes: number): void }

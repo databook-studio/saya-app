@@ -26,6 +26,7 @@ import { Reader } from '../protocol/guards'
 import { parsePhaseModels } from './phase-parse'
 import type { PhaseModels, PhaseRole } from './phase-types'
 import { SayaSetup, hasReviewEscalate } from './setup'
+import { SayaMcp } from './mcp'
 import {
     INSTRUCTIONS_GET_METHOD,
     INSTRUCTIONS_SET_METHOD,
@@ -59,10 +60,13 @@ export class SayaExtensions {
     readonly setup: SayaSetup
     /** The team surface (engine version 2). */
     readonly team: SayaTeam
+    /** The configured MCP servers. */
+    readonly mcp: SayaMcp
 
     constructor(private readonly host: ExtensionHost) {
         this.setup = new SayaSetup(host)
         this.team = new SayaTeam(host)
+        this.mcp = new SayaMcp(host)
     }
 
     async jobsList(sessionId: string, signal?: AbortSignal): Promise<JobSummary[]> {

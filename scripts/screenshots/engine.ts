@@ -2,37 +2,8 @@
 import type { MemoryEnd } from '@saya/acp-client'
 import transcript from '../../contracts/transcripts/c1_initialize_and_new.json'
 import lock from '../../engine.lock?raw'
-import * as c from './content'
-
-type Frame = Record<string, unknown>
-
-const text = (t: string) => ({ type: 'text', text: t })
-const output = (t: string) => [{ type: 'content', content: text(t) }]
-
-const tool = (id: string, title: string, kind: string, path: string, content: unknown[]) => ({
-    sessionUpdate: 'tool_call',
-    toolCallId: id,
-    title,
-    kind,
-    status: 'completed',
-    locations: [{ path }],
-    content,
-})
-
-const diff = (oldText: string | null, newText: string) => ({
-    type: 'diff',
-    path: 'summary.md',
-    oldText,
-    newText,
-})
-
-const HISTORY: Frame[] = [
-    { sessionUpdate: 'user_message_chunk', content: text(c.ASKED) },
-    tool('1', 'Read notes.md', 'read', 'notes.md', output(c.NOTES)),
-    tool('2', 'Read budget.csv', 'read', 'budget.csv', output(c.BUDGET)),
-    tool('3', 'Edit summary.md', 'edit', 'summary.md', [diff(null, c.SUMMARY)]),
-    { sessionUpdate: 'agent_message_chunk', content: text(c.ANSWER) },
-]
+import type { Frame } from './frames'
+import type { Scene } from './scene-types'
 
 const MODES = [
     { id: 'ask', name: 'Ask' },
@@ -41,9 +12,9 @@ const MODES = [
     { id: 'plan', name: 'Plan' },
 ]
 
-const opened = (sessionId: string) => ({
+const opened = (sessionId: string, mode: string) => ({
     sessionId,
-    modes: { currentModeId: 'ask', availableModes: MODES },
+    modes: { currentModeId: mode, availableModes: MODES },
     configOptions: [
         {
             id: 'model',
@@ -56,41 +27,36 @@ const opened = (sessionId: string) => ({
 })
 
 // The handshake a real engine sends, as recorded in contracts/transcripts, so the app
-// offers in the pictures what it offers for real.
+// offers in the pictures what it offers for real. The recording predates the team, which
+// the pinned engine also advertises (child sessions and a team, version 2).
 const recorded = transcript.find(entry => entry.dir === 'agent')!.frame.result!
-const engine = JSON.parse(lock) as { version: string }
-const INIT = { ...recorded, agentInfo: { ...recorded.agentInfo, version: engine.version } }
+const saya = recorded.agentCapabilities!._meta.saya
+const INIT = {
+    ...recorded,
+    agentInfo: {
+        ...recorded.agentInfo,
+        version: (JSON.parse(lock) as { version: string }).version,
+    },
+    agentCapabilities: {
+        ...recorded.agentCapabilities,
+        _meta: {
+            saya: {
+                ...saya,
+                childSessions: { maxChildren: 8 },
+                team: { version: 2, maxBackground: 3, maxMessages: 32, maxMessageBytes: 2048 },
+            },
+        },
+    },
+}
 
-export function scriptEngine(end: MemoryEnd): void {
+export function scriptEngine(end: MemoryEnd, scene: Scene): void {
     const send = (frame: Frame) => end.send(JSON.stringify({ jsonrpc: '2.0', ...frame }))
     const update = (sessionId: string, u: Frame) =>
         send({ method: 'session/update', params: { sessionId, update: u } })
-
-    /** A turn that stops where the app asks: the edit waits, and is never answered. */
-    const ask = (sessionId: string) => {
-        update(sessionId, { sessionUpdate: 'agent_message_chunk', content: text(c.ASK_SAID) })
-        const call = {
-            toolCallId: 'ask',
-            kind: 'edit',
-            status: 'pending',
-            content: [diff(c.SUMMARY, c.PAINTING)],
-            locations: [{ path: 'summary.md' }],
-            rawInput: { path: 'summary.md' },
-        }
-        update(sessionId, { sessionUpdate: 'tool_call', title: 'Edit summary.md', ...call })
-        send({
-            id: 'permission',
-            method: 'session/request_permission',
-            params: {
-                sessionId,
-                toolCall: { title: 'Write summary.md', ...call },
-                options: [
-                    { optionId: 'allow_once', name: 'Allow once', kind: 'allow_once' },
-                    { optionId: 'reject_once', name: 'Reject', kind: 'reject_once' },
-                ],
-            },
-        })
-    }
+    const listed = [
+        ...scene.chats.map(chat => ({ ...chat, cwd: scene.folder })),
+        ...(scene.other?.chats.map(chat => ({ ...chat, cwd: scene.other!.folder })) ?? []),
+    ]
 
     end.onLine(line => {
         const { id, method, params } = JSON.parse(line) as {
@@ -103,18 +69,29 @@ export function scriptEngine(end: MemoryEnd): void {
         if (method === 'initialize') reply(INIT)
         else if (method === 'session/list')
             reply({
-                sessions: c.CHATS.map(chat => ({
+                sessions: listed.map((chat, age) => ({
                     sessionId: chat.sessionId,
                     cwd: chat.cwd,
                     title: chat.title,
-                    updatedAt: new Date(Date.now() - chat.age * 3_600_000).toISOString(),
+                    updatedAt: new Date(Date.now() - (age + 1) * 3_600_000).toISOString(),
                 })),
             })
         else if (method === 'session/load') {
-            if (session === 'tidy') for (const frame of HISTORY) update(session, frame)
-            reply(opened(session))
-        } else if (method === 'session/new') reply(opened('new'))
-        else if (method === 'session/prompt') ask(session)
-        else if (id !== undefined && method) reply({})
+            if (session === 'open') for (const frame of scene.history) update(session, frame)
+            reply(opened(session, scene.mode ?? 'ask'))
+            if (session === 'open')
+                for (const notice of scene.notices ?? []) setTimeout(() => send(notice), 50)
+        } else if (method === 'session/new') reply(opened('new', 'ask'))
+        else if (method === 'session/prompt')
+            scene.turn?.({
+                update: frame => update(session, frame),
+                permission: asked =>
+                    send({
+                        id: 'permission',
+                        method: 'session/request_permission',
+                        params: { sessionId: session, ...asked },
+                    }),
+            })
+        else if (id !== undefined && method) reply(scene.answers?.[method] ?? {})
     })
 }

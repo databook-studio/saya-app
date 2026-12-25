@@ -69,6 +69,11 @@ description = "Show the native folder chooser from Rust and record the user's pi
 commands.allow = ["pick_workspace"]
 
 [[permission]]
+identifier = "allow-pick-program"
+description = "Show the native file chooser for an MCP server's program; returns the path, grants nothing."
+commands.allow = ["pick_program"]
+
+[[permission]]
 identifier = "allow-workspace-request"
 description = "Ask the user, with a native question, to open a folder the app does not know; true only if already a workspace or the user agrees."
 commands.allow = ["workspace_request"]
@@ -112,6 +117,11 @@ commands.allow = ["export_markdown"]
 identifier = "allow-export-csv"
 description = "Save a table as a CSV file: the user picks the place in a native save dialog shown by Rust; the webview sends no path."
 commands.allow = ["export_csv"]
+
+[[permission]]
+identifier = "allow-export-picture"
+description = "Save a diagram as SVG or PNG to a file chosen in a native dialog."
+commands.allow = ["export_picture"]
 
 [[permission]]
 identifier = "allow-print-window"
@@ -414,12 +424,14 @@ permissions = [
     "allow-app-store-save",
     "allow-app-set-badge",
     "allow-pick-workspace",
+    "allow-pick-program",
     "allow-workspace-request",
     "allow-files-list",
     "allow-files-read",
     "allow-files-search",
     "allow-export-markdown",
     "allow-export-csv",
+    "allow-export-picture",
     "allow-print-window",
     "allow-drop-resolve",
     "allow-keep-awake",

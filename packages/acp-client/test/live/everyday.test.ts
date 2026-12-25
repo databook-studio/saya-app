@@ -112,7 +112,10 @@ describe.skipIf(!bin).each(['a plain folder', 'a folder holding .git'])(
             const asked = provider.requests.length
             steps.push({ hang: true })
             const turn = engine.client.prompt(sessionId, 'take your time')
-            await expect.poll(() => provider.requests.length).toBeGreaterThan(asked)
+            // A second, the default, is not enough on a busy runner.
+            await expect
+                .poll(() => provider.requests.length, { timeout: 20_000 })
+                .toBeGreaterThan(asked)
             await engine.client.cancel(sessionId)
             expect((await turn).stopReason).toBe('cancelled')
             expect(await ask('and now?', { text: 'Carrying on.' })).toBe('end_turn')

@@ -52,6 +52,7 @@ export function useCandidate(props: CandidateProps) {
     )
     const [address, setAddress] = useState(prefill?.baseUrl ?? '')
     const [label, setLabel] = useState('')
+    const [typing, setTyping] = useState(false)
     const [busy, setBusy] = useState(false)
     const [result, setResult] = useState<Checked | undefined>(props.failed)
     /** A check the person has walked away from says nothing when it answers. */
@@ -68,7 +69,9 @@ export function useCandidate(props: CandidateProps) {
     const answer = cloud ? cloudAnswer(route) : undefined
     const v2 = isV2(api) ? api : undefined
     // A cloud route has no list to ask for: its catalogue is offered as suggestions.
-    const models = useModels(cloud ? undefined : v2, provider.id, baseUrl, key.named)
+    const keyed = key.named !== undefined || provider.connection?.envKey === true
+    const held = typing && keyed
+    const models = useModels(cloud ? undefined : v2, provider.id, baseUrl, key.named, held)
 
     const save = async () => {
         setBusy(true)
@@ -166,6 +169,7 @@ export function useCandidate(props: CandidateProps) {
         },
         address,
         setAddress,
+        setTyping,
         urlRequired,
         label,
         setLabel,

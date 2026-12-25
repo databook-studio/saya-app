@@ -41,12 +41,14 @@ export function createHost(): ChatHost {
             void openUrl(url).catch(error => console.error('could not open the link', error))
         },
         pickWorkspace: pickFolder,
+        pickProgram: () => invoke<string | null>('pick_program'),
         onFilesDropped,
         resolveDropped,
         // Only the Mac shell can hold the assertion: elsewhere there is no switch to show.
         ...(systemOf() === 'mac' ? { keepAwake } : {}),
         exportText: (name, text) => invoke('export_markdown', { name, text }),
         exportCsv: (name, text) => invoke('export_csv', { name, text }),
+        exportPicture: (name, bytes) => invoke('export_picture', { name, data: Array.from(bytes) }),
         printPage: () => invoke('print_window'),
         revealPath,
         gitBranch,
