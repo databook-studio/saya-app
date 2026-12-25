@@ -7,7 +7,7 @@ import { ReportContext } from '../report/context'
 import { TextScaleContext } from '../primitives/text-scale'
 import { RootContext } from '../primitives'
 import type { SettingsStore } from '../settings'
-import { ProviderSettingsContext } from '../transcript/provider-settings'
+import { ProviderNeededContext, ProviderSettingsContext } from '../transcript/provider-settings'
 import { SaveTable } from '../transcript/save-table'
 import type { ChatHost } from './types'
 
@@ -16,6 +16,7 @@ export function ShellProviders({
     root,
     settings,
     onProviderSettings,
+    providerMissing,
     host,
     scale,
     reminders,
@@ -26,6 +27,8 @@ export function ShellProviders({
     root: HTMLElement | null
     settings: SettingsStore
     onProviderSettings: (() => void) | undefined
+    /** No model provider is set up yet. */
+    providerMissing: boolean
     /** The text size as a factor. */
     scale: number
     /** Saves a table or a diagram from an answer, when it can. */
@@ -38,21 +41,25 @@ export function ShellProviders({
     return (
         <RootContext.Provider value={root}>
             <ProviderSettingsContext.Provider value={onProviderSettings}>
-                <TextScaleContext.Provider value={scale}>
-                    <SaveTable.Provider value={host.exportCsv}>
-                        <SavePicture.Provider value={host.exportPicture}>
-                            <ModelPrefsProvider settings={settings}>
-                                <ReminderCards.Provider value={reminders}>
-                                    <PromptsContext.Provider value={prompts}>
-                                        <ReportContext.Provider value={report}>
-                                            {children}
-                                        </ReportContext.Provider>
-                                    </PromptsContext.Provider>
-                                </ReminderCards.Provider>
-                            </ModelPrefsProvider>
-                        </SavePicture.Provider>
-                    </SaveTable.Provider>
-                </TextScaleContext.Provider>
+                <ProviderNeededContext.Provider
+                    value={providerMissing ? onProviderSettings : undefined}
+                >
+                    <TextScaleContext.Provider value={scale}>
+                        <SaveTable.Provider value={host.exportCsv}>
+                            <SavePicture.Provider value={host.exportPicture}>
+                                <ModelPrefsProvider settings={settings}>
+                                    <ReminderCards.Provider value={reminders}>
+                                        <PromptsContext.Provider value={prompts}>
+                                            <ReportContext.Provider value={report}>
+                                                {children}
+                                            </ReportContext.Provider>
+                                        </PromptsContext.Provider>
+                                    </ReminderCards.Provider>
+                                </ModelPrefsProvider>
+                            </SavePicture.Provider>
+                        </SaveTable.Provider>
+                    </TextScaleContext.Provider>
+                </ProviderNeededContext.Provider>
             </ProviderSettingsContext.Provider>
         </RootContext.Provider>
     )

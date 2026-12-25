@@ -25,6 +25,7 @@ import { useGitRepos } from './useGitRepos'
 import { useWorktrees } from './useWorktrees'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useSidebarModel } from './useSidebarModel'
+import { useProviderMissing } from './useProviderMissing'
 import { useShellExtras } from './useShellExtras'
 import { useSplit } from './useSplit'
 import { useUpdates } from '../updates/useUpdates'
@@ -52,6 +53,12 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
     )
     const dialogs = useShellDialogState()
     const { openLink, openSettings } = dialogs
+    const providerMissing = useProviderMissing(
+        client,
+        host,
+        state.engine.state === 'ready',
+        dialogs.settingsOpen
+    )
     const folder = session?.cwd || state.workspace
     const own = hostFor(host, folder)
     const worktrees = useWorktrees(host)
@@ -110,6 +117,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
             prompts={extras.prompts.value}
             report={extras.report.open}
             settings={local.settings}
+            providerMissing={providerMissing}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
             }
