@@ -11,12 +11,14 @@ type Props = {
     onDismiss: () => void
     /** On a failed turn's card: send the message again. */
     onRetry?: () => void
+    /** On a paused turn that is the last thing in the chat. */
+    onContinue?: () => void
     /** Why the turn failed; some reasons also need the provider settings. */
     reason?: TurnReason | undefined
 }
 
 /** The engine's end-of-turn state (stopped, cancelled, failed) as a card the user can dismiss. */
-export function NoticeCard({ level, text, onDismiss, onRetry, reason }: Props) {
+export function NoticeCard({ level, text, onDismiss, onRetry, onContinue, reason }: Props) {
     const openSettings = useContext(ProviderSettingsContext)
     const error = level === 'error'
     const Icon = error ? AlertCircle : Info
@@ -26,6 +28,11 @@ export function NoticeCard({ level, text, onDismiss, onRetry, reason }: Props) {
                 <Icon size={16} aria-hidden="true" />
                 <span>{text}</span>
             </p>
+            {onContinue && (
+                <button type="button" className="saya-btn" onClick={onContinue}>
+                    Continue
+                </button>
+            )}
             {onRetry && (
                 <button type="button" className="saya-btn" onClick={onRetry}>
                     Try again

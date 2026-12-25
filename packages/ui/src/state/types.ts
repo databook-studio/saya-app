@@ -46,6 +46,8 @@ export type TranscriptItem =
           text: string
           /** Why the turn failed, when the engine said. */
           reason?: TurnReason
+          /** The turn paused and can be carried on. */
+          resume?: boolean
       }
 
 /** One tool call as the engine reported it, merged across its updates. Keyed by id. */

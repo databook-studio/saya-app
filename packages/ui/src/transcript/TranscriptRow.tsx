@@ -28,6 +28,8 @@ type Props = {
     ops?: MessageOps
     /** On the failed turn's error only. */
     onRetryFailed?: () => void
+    /** On a paused turn's notice, while it is the last thing in the chat. */
+    onContinue?: () => void
     /** The turn before this message of yours: where "Rewind to here" goes back to. */
     rewindTarget?: string
 }
@@ -48,6 +50,7 @@ export const TranscriptRow = memo(function TranscriptRow({
     ops,
     rewindTarget,
     onRetryFailed,
+    onContinue,
 }: Props) {
     switch (item.kind) {
         case 'user':
@@ -109,6 +112,7 @@ export const TranscriptRow = memo(function TranscriptRow({
                         onDismiss={() => onDismiss(item.id)}
                         onRetry={item.level === 'error' ? onRetryFailed : undefined}
                         reason={item.reason}
+                        onContinue={item.resume ? onContinue : undefined}
                     />
                 </div>
             )

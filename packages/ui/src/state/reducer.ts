@@ -13,6 +13,7 @@ import { blockText } from './content'
 import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
 import { trimPictures } from './kept-pictures'
+import { guardStop, STOP_NOTICES } from './engine-words'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
 import { REVIEW_STARTED, reviewLabel } from './review-turn'
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
@@ -56,13 +57,6 @@ export type SessionAction =
     | { type: 'seen' }
     | { type: 'settings_pending'; pending: boolean }
     | { type: 'notice'; level: 'info' | 'error'; text: string }
-
-const STOP_NOTICES: Partial<Record<StopReason, string>> = {
-    max_tokens: 'The reply stopped because it reached the length limit.',
-    max_turn_requests: 'The reply stopped because it reached the limit on model requests.',
-    refusal: 'The model declined to continue.',
-    cancelled: 'Stopped.',
-}
 
 /** Pure: folds one action into the view of a session. Never mutates its input. */
 export function sessionReducer(view: SessionView, action: SessionAction): SessionView {
@@ -189,7 +183,9 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
 
 function applyUpdate(view: SessionView, update: SessionUpdate): SessionView {
     switch (update.sessionUpdate) {
-        case 'agent_message_chunk':
+        case 'agent_message_chunk': {
+            const stop = guardStop(blockText(update.content))
+            if (stop) return pushItem(view, { kind: 'notice', level: 'info', ...stop })
             return appendText(
                 { ...view, retry: undefined },
                 'agent',
@@ -197,6 +193,7 @@ function applyUpdate(view: SessionView, update: SessionUpdate): SessionView {
                 'engine',
                 update.messageId
             )
+        }
         case 'agent_thought_chunk': {
             const { retry, rest } = takeRetry(blockText(update.content))
             const next = { ...view, retry }
