@@ -1,3 +1,4 @@
+import { FormError } from '../primitives/FormError'
 import { useCallback, useEffect, useState } from 'react'
 import type { SetupStatus, WebSearchChange, WebSearchStatus, WebSearchTest } from '@saya/acp-client'
 import { describe } from '../panel/useLoad'
@@ -53,6 +54,11 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
             ? haveKey || input.hasKey
             : service === 'searxng' && address.trim() !== ''
     const locked = current?.editable === false
+    /** The address takes the cursor when the refusal quotes it. */
+    const about = (message: string) =>
+        service === 'searxng' && address.trim() && message.includes(address.trim())
+            ? { field: 'saya-search-address' }
+            : {}
 
     /** Stores a typed key, then plans the change. Nothing is written by a plan. */
     const planned = async () => {
@@ -149,9 +155,14 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
                     </div>
                     {service === 'searxng' && (
                         <div className="saya-setup-field">
+                            <p className="saya-help" id="saya-search-limit">
+                                A search service on this computer over http cannot be used yet: the
+                                address must start with https.
+                            </p>
                             <label htmlFor="saya-search-address">Address</label>
                             <input
                                 id="saya-search-address"
+                                aria-describedby="saya-search-limit"
                                 className="saya-input"
                                 placeholder="https://search.example.com/search"
                                 spellCheck={false}
@@ -195,15 +206,15 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
                         <StatusText tone="ok">{`It works: ${result.results ?? 0} results`}</StatusText>
                     </p>
                 ) : (
-                    <div role="alert">
+                    <FormError>
                         <StatusText tone="error">The test failed</StatusText>
-                        {result.error && <p className="saya-help">{result.error}</p>}
-                    </div>
+                        {result.error && <span className="saya-help">{` ${result.error}`}</span>}
+                    </FormError>
                 ))}
             {(failure ?? input.failure) && (
-                <p className="saya-banner" role="alert" data-level="error">
+                <FormError {...about(failure ?? input.failure!)}>
                     {failure ?? input.failure}
-                </p>
+                </FormError>
             )}
             {current !== undefined && !locked && (
                 <div className="saya-actions">

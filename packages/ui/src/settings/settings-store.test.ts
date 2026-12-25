@@ -24,7 +24,6 @@ describe('cleanSettings', () => {
                 startSuggestions: false,
                 menuBarIcon: false,
                 shortTitles: false,
-                modelReminders: false,
                 checkUpdates: false,
                 checkPullRequests: true,
             })
@@ -35,7 +34,6 @@ describe('cleanSettings', () => {
             startSuggestions: false,
             menuBarIcon: false,
             shortTitles: false,
-            modelReminders: false,
             theme: 'dark',
             textSize: 100,
             notifications: false,

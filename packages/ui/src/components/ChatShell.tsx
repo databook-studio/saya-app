@@ -25,6 +25,7 @@ import { useGitRepos } from './useGitRepos'
 import { useWorktrees } from './useWorktrees'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useSidebarModel } from './useSidebarModel'
+import { useProviderMissing } from './useProviderMissing'
 import { useShellExtras } from './useShellExtras'
 import { useSplit } from './useSplit'
 import { useUpdates } from '../updates/useUpdates'
@@ -52,6 +53,12 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
     )
     const dialogs = useShellDialogState()
     const { openLink, openSettings } = dialogs
+    const providerMissing = useProviderMissing(
+        client,
+        host,
+        state.engine.state === 'ready',
+        dialogs.settingsOpen
+    )
     const folder = session?.cwd || state.workspace
     const own = hostFor(host, folder)
     const worktrees = useWorktrees(host)
@@ -99,7 +106,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
 
     const resize = { layout, dispatch, scale: text.scale }
 
-    const extras = useShellExtras(host, store, state, known, local, prefs, root)
+    const extras = useShellExtras(host, store, state, known, local, root)
     const update = useUpdates({ host, store, state, needsYou, local, openLink, container: root })
     return (
         <ShellProviders
@@ -108,6 +115,8 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
             host={host}
             extras={extras}
             settings={local.settings}
+            providerMissing={providerMissing}
+            onMcpSettings={() => openSettings('MCP servers')}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
             }
@@ -143,6 +152,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     pane={layout.pane}
                     session={session}
                     host={own}
+                    saveFiles={shell.place.files?.onSave}
                     jobs={jobs}
                     folder={folder}
                     fileRequest={contexts.fileRequest}

@@ -25,6 +25,8 @@ pub struct Listing {
     pub damaged: bool,
     /// Another running SAYA keeps them.
     pub elsewhere: bool,
+    /// A chat's model may set, list and stop reminders.
+    pub model_may: bool,
 }
 
 fn chat_of(chat: Option<String>) -> Result<Option<String>, AppError> {
@@ -49,6 +51,7 @@ fn listing<'a>(book: &'a Book, items: impl Iterator<Item = &'a Item>) -> Listing
         readable: book.readable(),
         damaged: book.damaged(),
         elsewhere: book.elsewhere(),
+        model_may: book.model_may(),
     }
 }
 
@@ -90,7 +93,7 @@ pub async fn reminders_add<R: Runtime>(
         by_model,
     };
     let added = held.with(|book| {
-        let item = book.add(wish, origin)?;
+        let item = book.add_from(wish, origin)?;
         Ok(book.view(&item))
     });
     changed(&app, added)
@@ -123,5 +126,16 @@ pub async fn reminders_snooze<R: Runtime>(
     id: String,
 ) -> Result<bool, AppError> {
     let out = held.with(|book| book.snooze(&id));
+    changed(&app, out)
+}
+
+/// Turns reminders set from a chat on or off.
+#[tauri::command]
+pub async fn reminders_allow_model<R: Runtime>(
+    app: AppHandle<R>,
+    held: Held<'_>,
+    allowed: bool,
+) -> Result<(), AppError> {
+    let out = held.with(|book| book.allow_model(allowed));
     changed(&app, out)
 }

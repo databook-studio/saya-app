@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { fakeKeys, v1Api, v2Api } from '../../test/providers-fakes'
+import { fakeKeys, MODELS, v1Api, v2Api } from '../../test/providers-fakes'
 import type { SetupApi } from '../setup/types'
 import { ProvidersFlow } from './ProvidersFlow'
 import { modelField } from '../../test/model-field'
@@ -31,6 +31,20 @@ const finish = async () => {
 const KEY = 'fake-test-key-0000-not-real'
 
 describe('ProvidersFlow (v2 engine)', () => {
+    it('never fills in a model the list does not have, and says so about one typed', async () => {
+        const api = v2Api({ models: vi.fn(async () => MODELS) })
+        mount(api)
+        await userEvent.click(await row('Groq'))
+        await press('Continue')
+        await screen.findByRole('button', { name: /gpt-x/ })
+        expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+        await press('Use a model that is not listed')
+        expect(await modelField()).toHaveValue('')
+        await userEvent.type(await modelField(), 'my-own')
+        expect(screen.getByText(/“my-own” is not in this list/)).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled()
+    })
+
     it('chooses, connects with a test, picks a model, reviews, then saves', async () => {
         const api = v2Api()
         const { onSaved } = mount(api)

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { AppSettings, SettingsStore } from '../settings'
 import type { SayaStore } from '../state/store'
 import type { ChatHost } from '../components/types'
 import { waitingFirst } from './answers'
@@ -13,9 +12,7 @@ export function useShellReminders(
     { reminders: host, reach }: ChatHost,
     store: SayaStore,
     /** The chats that can still be opened. */
-    known: ReadonlySet<string>,
-    settings: SettingsStore,
-    prefs: AppSettings
+    known: ReadonlySet<string>
 ) {
     const client = store.client
     const { listing, refresh } = useReminders(host)
@@ -53,8 +50,8 @@ export function useShellReminders(
                         reach={reach}
                         model={
                             client.capabilities?.saya.reminders && {
-                                allowed: prefs.modelReminders,
-                                onChange: on => void settings.update({ modelReminders: on }),
+                                allowed: listing?.modelMay ?? false,
+                                onChange: on => void host.allowModel(on).then(refresh, refresh),
                             }
                         }
                         onClose={() => setOpen(false)}

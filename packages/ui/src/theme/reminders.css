@@ -134,3 +134,14 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
+
+.saya-due-rest {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--saya-space-sm);
+    padding: var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: var(--saya-radius-block);
+    background: var(--saya-bg-primary);
+}

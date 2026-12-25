@@ -1,3 +1,4 @@
+import { FormError } from '../primitives/FormError'
 import { CheckResult } from './CheckResult'
 import { explain } from './explain'
 import type { Candidate } from './useCandidate'
@@ -13,12 +14,7 @@ export const keyProblem = (c: Candidate): boolean =>
 export function CheckNotice({ candidate: c }: { candidate: Candidate }) {
     const result = c.result
     if (!result) return null
-    if ('error' in result)
-        return (
-            <p className="saya-banner" role="alert" data-level="error">
-                {result.error}
-            </p>
-        )
+    if ('error' in result) return <FormError>{result.error}</FormError>
     return (
         <CheckResult
             result={result}

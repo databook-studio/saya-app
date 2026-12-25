@@ -1,3 +1,4 @@
+import { FormError } from '../primitives/FormError'
 import type { ReactNode } from 'react'
 import type { ProviderPreset } from '@saya/acp-client'
 import { ConfirmDialog } from '../primitives'
@@ -93,11 +94,7 @@ export function KeyPanel({
                     problem={problem}
                 />
             )}
-            {k.failure && (
-                <p className="saya-banner" role="alert" data-level="error">
-                    {k.failure}
-                </p>
-            )}
+            {k.failure && <FormError>{k.failure}</FormError>}
             {removeHere && k.asking && keyName && (
                 <ConfirmDialog
                     title="Remove the stored key?"

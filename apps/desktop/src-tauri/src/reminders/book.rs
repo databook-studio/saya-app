@@ -126,7 +126,7 @@ impl Book {
         self.source == Source::Elsewhere
     }
 
-    fn refuse_unless_ours(&self) -> Result<(), Refused> {
+    pub(super) fn refuse_unless_ours(&self) -> Result<(), Refused> {
         match self.source {
             Source::Ours => Ok(()),
             Source::Unreadable => {
@@ -293,7 +293,7 @@ pub(super) fn written(local: DateTime) -> String {
 
 #[cfg(test)]
 #[path = "book_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "limits_tests.rs"]

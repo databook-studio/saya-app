@@ -1,5 +1,6 @@
+import { offered } from '../composer/slash'
 import type { AvailableCommand } from '@saya/acp-client'
-import { useEffect, useMemo, useRef } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 import {
     AttachMenu,
     AttachmentTray,
@@ -22,6 +23,7 @@ import { useAttachments } from '../composer/useAttachments'
 import type { ContextSlot } from '../composer/ComposerFooter'
 import { useComposerFlow } from '../composer/useComposerFlow'
 import { contextFigures } from '../state/selectors'
+import { ProviderNeededContext } from '../transcript/provider-settings'
 import type { ChatActions } from '../state/chat-actions'
 import type { SessionView, StoreState } from '../state/types'
 import type { ChatHost } from './types'
@@ -60,6 +62,7 @@ export function ComposerArea({
     folderCommands,
 }: Props) {
     const flow = useComposerFlow(store.outbox, session)
+    const setUp = useContext(ProviderNeededContext)
     const { text: draft, setDraft } = flow
     // "Edit and resend" and a comment from the Changes pane each apply once; one made before
     // this mounted belongs to whoever was showing then.
@@ -132,13 +135,14 @@ export function ComposerArea({
                 focusSignal={fill?.seq}
                 startHere={!state.activeId && Boolean(state.chatsRoot)}
                 turn={session?.turn.status ?? 'idle'}
-                commands={session?.commands ?? folderCommands ?? []}
+                commands={offered(session?.commands ?? folderCommands ?? [], noFolder)}
                 history={history}
                 searchFiles={searchFiles}
                 onMention={flow.addMention}
                 onLargePaste={flow.addPaste}
                 onFiles={files => void attachments.add(files)}
                 disabledReason={disabledReason}
+                setUp={setUp}
                 holdSend={state.opening || session?.load !== undefined || attachments.preparing}
                 hasAttachments={
                     attachments.items.length > 0 ||

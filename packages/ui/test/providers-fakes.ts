@@ -217,7 +217,12 @@ export function v2Api(over: Partial<SetupApi> = {}): SetupApi {
         plan: vi.fn(async () => PLAN),
         apply: vi.fn(async () => ({ written: [PLAN.file] })),
         probe: vi.fn(async () => ({ ok: true, message: 'Reached the provider.' })),
-        models: vi.fn(async () => MODELS),
+        // As a real provider's list does, it has the provider's own usual model.
+        models: vi.fn(async ({ provider }: { provider: string }) => {
+            const usual = CATALOGUE.find(p => p.id === provider)?.defaultModel
+            if (!usual || MODELS.models.some(m => m.id === usual)) return MODELS
+            return { ...MODELS, models: [...MODELS.models, { id: usual, source: 'live' as const }] }
+        }),
         local: vi.fn(async () => LOCAL),
         check: vi.fn(async () => ({ ok: true, code: 'ok' as const, message: 'It works.' })),
         settings: vi.fn(async () => ({ values: SETTINGS_ROWS })),

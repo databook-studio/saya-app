@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react'
 import { Header, type LayoutAction, type LayoutState } from '../frame'
 import { ShipChip } from '../ship'
+import { isChatFolder } from '../utils/format'
 import type { SayaStore } from '../state/store'
 import type { SessionView, StoreState } from '../state/types'
 import { Conversation } from './Conversation'
@@ -54,6 +55,11 @@ export function ChatMain(props: Props) {
                 onTogglePanel={() => dispatch({ type: 'toggle_panel' })}
                 onToggleSplit={split.toggle}
                 split={split.open}
+                onSaveFiles={
+                    place.files && session && isChatFolder(session.cwd)
+                        ? () => place.files?.onSave(session.cwd)
+                        : undefined
+                }
             />
             <div className="saya-chats" data-split={split.open ? 'true' : undefined}>
                 <section className="saya-chat-pane" aria-label="Chat in view">

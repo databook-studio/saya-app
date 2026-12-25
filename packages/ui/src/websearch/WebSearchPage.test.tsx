@@ -139,3 +139,15 @@ describe('WebSearchPage', () => {
         expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     })
 })
+
+describe('a search service on this computer', () => {
+    it('is said to be out of reach before the address is asked for', async () => {
+        const user = userEvent.setup()
+        render(<WebSearchPage api={fake()} />)
+        await user.selectOptions(await screen.findByLabelText('Service'), 'searxng')
+        const note = screen.getByText(/on this computer over http cannot be used yet/)
+        const field = screen.getByLabelText('Address')
+        expect(note.compareDocumentPosition(field)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+        expect(field).toHaveAccessibleDescription(/cannot be used yet/)
+    })
+})

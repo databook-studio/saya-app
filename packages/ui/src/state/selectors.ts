@@ -1,6 +1,7 @@
 import type { SessionSummary } from '@saya/acp-client'
 import { buildDiff } from '../utils/diff-lines'
 import { baseName } from '../utils/format'
+import { reviewTitle } from './review-turn'
 import type { SessionListState, SessionView, ToolCallView, TranscriptItem } from './types'
 
 /**
@@ -8,8 +9,8 @@ import type { SessionListState, SessionView, ToolCallView, TranscriptItem } from
  * question. The app's own rename is applied by the callers and always wins over all of these.
  */
 export function sessionTitle(view: SessionView | undefined, summary?: SessionSummary): string {
-    if (view?.title) return view.title
-    if (summary?.title) return summary.title
+    const title = view?.title || summary?.title
+    if (title) return reviewTitle(title) ? 'Review' : title
     const asked = view?.items.find(i => i.kind === 'user')
     return asked?.kind === 'user' && asked.text ? asked.text : 'New chat'
 }

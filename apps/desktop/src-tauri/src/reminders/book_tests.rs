@@ -6,13 +6,13 @@ use super::*;
 use crate::reminders::item::Repeat;
 use crate::reminders::testing::Fake;
 
-pub(super) struct Rig {
+pub(crate) struct Rig {
     pub dir: TempDir,
     pub clock: Arc<Fake>,
     pub book: Book,
 }
 
-pub(super) fn rig(local: &str) -> Rig {
+pub(crate) fn rig(local: &str) -> Rig {
     let dir = tempfile::tempdir().unwrap();
     let clock = Arc::new(Fake::at(local, "Europe/Berlin"));
     let book = Book::open(dir.path().join("reminders.json"), clock.clone());

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { remindersLogFor } from '../src/reminders/log'
 import { requestKey } from '../src/reminders/log'
-import { box, engine, listed, memory, mount, sidebar, FOLDER } from './no-folder-shell'
+import { box, engine, listed, mount, sidebar, FOLDER } from './no-folder-shell'
 import { daily, remindersHost, timer } from './reminders-host'
 
 afterEach(cleanup)
@@ -43,6 +43,21 @@ describe('the sidebar entry', () => {
     it('is not there without an app that keeps them', async () => {
         await mount(engine())
         expect(within(sidebar()).queryByRole('button', { name: /^Reminders/ })).toBeNull()
+    })
+})
+
+describe('many due at once', () => {
+    const many = [1, 2, 3, 4].map(n => ({ ...due, id: `r${n}`, text: `burst ${n}` }))
+
+    it('shows two, counts the rest, and can dismiss them all', async () => {
+        const { host } = await shell(...many)
+        const user = userEvent.setup()
+        const page = within(await screen.findByRole('region', { name: 'Due reminders' }))
+        expect(await page.findAllByRole('group', { name: /^Reminder: / })).toHaveLength(2)
+        await user.click(page.getByRole('button', { name: 'Show 2 more' }))
+        expect(page.getAllByRole('group', { name: /^Reminder: / })).toHaveLength(4)
+        await user.click(page.getByRole('button', { name: 'Dismiss all' }))
+        await waitFor(() => expect(host.done).toHaveBeenCalledTimes(4))
     })
 })
 
@@ -187,8 +202,8 @@ describe('the page', () => {
 })
 
 describe('the model’s setting', () => {
-    it('is on the page only with an engine that has the tool, and is saved', async () => {
-        const settings = memory()
+    it('is on the page only with an engine that has the tool, and is kept by the app', async () => {
+        const fake = remindersHost()
         const setup = engine()
         setup.engine.on('initialize', () => ({
             protocolVersion: 1,
@@ -198,18 +213,14 @@ describe('the model’s setting', () => {
                 _meta: { saya: { reminders: { version: 1 } } },
             },
         }))
-        await mount(setup, { reminders: remindersHost().host, settings })
+        await mount(setup, { reminders: fake.host })
         const { user, page } = await openPage()
         const allow = await page.findByRole('switch', { name: 'Let the model set reminders' })
         expect(allow).toBeChecked()
         expect(page.getByText(/ask SAYA in a chat/)).toBeVisible()
         await user.click(allow)
         expect(allow).not.toBeChecked()
-        await waitFor(() =>
-            expect(settings.save).toHaveBeenLastCalledWith(
-                expect.objectContaining({ modelReminders: false })
-            )
-        )
+        await waitFor(() => expect(fake.host.allowModel).toHaveBeenCalledWith(false))
     })
 })
 

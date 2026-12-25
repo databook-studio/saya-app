@@ -1,11 +1,13 @@
 import { stampDocuments } from './message-documents'
 import type { SessionAction } from './session-action'
-import type { SessionUpdate, StopReason, TurnEnded } from '@saya/acp-client'
+import type { SessionUpdate, TurnEnded } from '@saya/acp-client'
 import { blockText } from './content'
 import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
 import { trimPictures } from './kept-pictures'
+import { guardStop, STOP_NOTICES } from './engine-words'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
+import { REVIEW_STARTED, reviewLabel } from './review-turn'
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
 import { addUsage } from './totals'
 import { trackTurns } from './turn-log'
@@ -13,13 +15,6 @@ import type { SessionView, ToolCallView } from './types'
 import { takeRetry } from './retry-notice'
 
 export type { SessionAction }
-
-const STOP_NOTICES: Partial<Record<StopReason, string>> = {
-    max_tokens: 'The reply stopped because it reached the length limit.',
-    max_turn_requests: 'The reply stopped because it reached the limit on model requests.',
-    refusal: 'The model declined to continue.',
-    cancelled: 'Stopped.',
-}
 
 /** Pure: folds one action into the view of a session. Never mutates its input. */
 export function sessionReducer(view: SessionView, action: SessionAction): SessionView {
@@ -124,10 +119,16 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
             }
             return { ...next, turn: { status: 'idle' }, retry: undefined, failedPrompt }
         }
-        case 'review_started':
-            return { ...view, turn: { status: 'running' }, unread: undefined }
-        case 'review_stopped':
-            return { ...view, turn: { status: 'idle' } }
+        case 'review_started': {
+            const said = pushItem(view, { kind: 'notice', level: 'info', text: REVIEW_STARTED })
+            return { ...said, turn: { status: 'running' }, unread: undefined }
+        }
+        case 'review_stopped': {
+            const last = view.items.at(-1)
+            const unsaid = last?.kind === 'notice' && last.text === REVIEW_STARTED
+            const items = unsaid ? view.items.slice(0, -1) : view.items
+            return { ...view, items, turn: { status: 'idle' } }
+        }
         case 'cancel_requested':
             return view.turn.status === 'running'
                 ? { ...view, turn: { status: 'cancelling' } }
@@ -145,7 +146,9 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
 
 function applyUpdate(view: SessionView, update: SessionUpdate): SessionView {
     switch (update.sessionUpdate) {
-        case 'agent_message_chunk':
+        case 'agent_message_chunk': {
+            const stop = guardStop(blockText(update.content))
+            if (stop) return pushItem(view, { kind: 'notice', level: 'info', ...stop })
             return appendText(
                 { ...view, retry: undefined },
                 'agent',
@@ -153,6 +156,7 @@ function applyUpdate(view: SessionView, update: SessionUpdate): SessionView {
                 'engine',
                 update.messageId
             )
+        }
         case 'agent_thought_chunk': {
             const { retry, rest } = takeRetry(blockText(update.content))
             const next = { ...view, retry }
@@ -203,6 +207,8 @@ function applyEnded(view: SessionView, ended: TurnEnded): SessionView {
 /** The engine echoes history on load; during a live local turn the prompt is already shown. */
 function userChunk(view: SessionView, text: string, messageId?: string): SessionView {
     if (view.turn.status !== 'idle') return view
+    const review = reviewLabel(text)
+    if (review) return pushItem(view, { kind: 'notice', level: 'info', text: review })
     return appendText(view, 'user', text, 'engine', messageId)
 }
 

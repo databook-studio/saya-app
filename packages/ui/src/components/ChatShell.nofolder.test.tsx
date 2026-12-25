@@ -185,47 +185,23 @@ describe('ChatShell: a chat without a folder', () => {
         )
     })
 
-    it('asks the shell about the files before deleting, and keeps the chat on Cancel', async () => {
-        const meta = memory()
-        const remove = vi.fn(async () => 'cancelled' as const)
+    it('offers "Save files to a folder…" in the chat menu and in Files too', async () => {
+        const save = vi.fn(async () => null)
         const setup = engine()
-        listed(setup, ['a', FOLDER, 'first idea'])
-        await mount(setup, { metadata: meta, chatFolders: folders({ remove }) })
-        const del = async () => {
-            await userEvent.click(screen.getByRole('button', { name: 'Actions for first idea' }))
-            await userEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }))
-        }
-        await within(sidebar()).findByRole('button', { name: /^first idea/ })
-        await del()
-        await waitFor(() => expect(remove).toHaveBeenCalledWith(FOLDER))
-        expect(meta.save).not.toHaveBeenCalled()
-        remove.mockResolvedValueOnce('kept' as never)
-        await del()
-        await waitFor(() =>
-            expect(meta.save).toHaveBeenCalledWith({ a: { archived: true, deleted: true } })
+        const files = { list: vi.fn(async () => []), read: vi.fn() } as never
+        await mount(setup, { chatFolders: folders({ save }), files })
+        await userEvent.type(await box(), 'hello{Enter}')
+        await waitFor(() => expect(sent(setup, 'session/prompt')).toHaveLength(1))
+        await userEvent.click(await screen.findByRole('button', { name: 'Chat actions' }))
+        await userEvent.click(
+            await screen.findByRole('menuitem', { name: 'Save files to a folder…' })
         )
-        expect(screen.getByRole('status', { name: 'Files' })).toHaveTextContent(FOLDER)
-    })
-
-    it('leaves the folder alone while another chat still uses it', async () => {
-        const setup = engine()
-        listed(setup, ['a', FOLDER, 'first idea'], ['b', FOLDER, 'its fork'])
-        const { chats } = await mount(setup)
-        await userEvent.click(await screen.findByRole('button', { name: 'Actions for first idea' }))
-        await userEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }))
-        await waitFor(() =>
-            expect(within(sidebar()).queryByRole('button', { name: /^first idea/ })).toBeNull()
-        )
-        expect(chats.remove).not.toHaveBeenCalled()
-    })
-
-    it('archiving touches nothing', async () => {
-        const setup = engine()
-        listed(setup, ['a', FOLDER, 'first idea'])
-        const { chats } = await mount(setup)
-        await userEvent.click(await screen.findByRole('button', { name: 'Actions for first idea' }))
-        await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive' }))
-        expect(chats.remove).not.toHaveBeenCalled()
+        expect(save).toHaveBeenCalledWith(FOLDER)
+        await userEvent.click(screen.getByRole('button', { name: 'Show panel' }))
+        const panel = within(screen.getByRole('complementary', { name: 'Side panel' }))
+        await userEvent.click(panel.getByRole('button', { name: /Files/ }))
+        await userEvent.click(panel.getByRole('button', { name: 'Save files to a folder…' }))
+        expect(save).toHaveBeenCalledTimes(2)
     })
 
     it('opens a chat whose files are gone to be read only, and says so', async () => {

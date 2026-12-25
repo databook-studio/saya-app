@@ -3,7 +3,7 @@ import type { ModelProfile, ProviderPreset, SetupPlanRequest } from '@saya/acp-c
 import { AddressField, addressOk } from '../providers/AddressField'
 import { kindOf } from '../providers/model'
 import { ModelPicker } from '../providers/ModelPicker'
-import { useModels } from '../providers/useModels'
+import { modelShown, useModels } from '../providers/useModels'
 import { Select, SettingsPage } from '../settings/kit'
 import { keyNameFor } from '../setup/key-name'
 import { isV2, type SetupApiPhased } from '../setup/types'
@@ -26,7 +26,8 @@ type Props = {
 export function ProfileForm({ api, providers, taken, edit, prefill, onReview, onCancel }: Props) {
     const start = prefill ?? edit
     const [providerId, setProviderId] = useState(start?.provider ?? '')
-    const [model, setModel] = useState(start?.model ?? '')
+    const [typed, setModel] = useState(start?.model ?? '')
+    const [suggested, setSuggested] = useState(false)
     const [address, setAddress] = useState(start?.baseUrl ?? '')
     const [typing, setTyping] = useState(false)
     const [name, setName] = useState(edit?.name ?? '')
@@ -44,6 +45,7 @@ export function ProfileForm({ api, providers, taken, edit, prefill, onReview, on
     const v2 = isV2(api) ? api : undefined
     const held = typing && (keyName !== undefined || provider?.connection?.envKey === true)
     const models = useModels(provider ? v2 : undefined, providerId, baseUrl, keyName, held)
+    const model = modelShown(typed, suggested, v2 ? models : undefined)
     const others = taken.filter(n => n !== edit?.name)
     const nameIssue = edit ? undefined : nameProblem(name, others)
     const descIssue = descriptionProblem(description)
@@ -57,6 +59,7 @@ export function ProfileForm({ api, providers, taken, edit, prefill, onReview, on
         setProviderId(id)
         const next = providers.find(p => p.id === id)
         setModel(next?.defaultModel ?? next?.models?.[0] ?? '')
+        setSuggested(true)
         setAddress('')
     }
     return (
@@ -131,7 +134,10 @@ export function ProfileForm({ api, providers, taken, edit, prefill, onReview, on
                     <ModelPicker
                         provider={provider}
                         model={model}
-                        onModel={setModel}
+                        onModel={value => {
+                            setModel(value)
+                            setSuggested(false)
+                        }}
                         models={v2 ? models : undefined}
                     />
                 </>

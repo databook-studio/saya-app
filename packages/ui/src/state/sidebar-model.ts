@@ -5,6 +5,7 @@ import type { ChildMap } from './children'
 import { groupSessions, type SessionRow } from './selectors'
 import { nestChildren, type ChildRow } from './sidebar-children'
 import { foldChatFolders } from './sidebar-folders'
+import { orderGroups, orderRows } from './sidebar-order'
 import { foldWorktrees, shortBranch, type WorktreeMap } from './worktrees'
 import { chatStatus, type ChatStatus } from './status'
 import type { SessionListState, SessionView } from './types'
@@ -107,7 +108,17 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
         }
         return { ...group, sessions }
     })
-    return { pinned, groups, archived }
+    const opened = input.open.map(view => view.sessionId)
+    const sorted = (rows: ChatRow[]) => orderRows(rows, input.needsYou, opened)
+    return {
+        pinned: sorted(pinned),
+        groups: orderGroups(
+            groups.map(g => ({ ...g, sessions: sorted(g.sessions) })),
+            input.needsYou,
+            input.current
+        ),
+        archived,
+    }
 }
 
 const matches = (rows: ChatRow[], q: string, text: ReadonlySet<string>) =>

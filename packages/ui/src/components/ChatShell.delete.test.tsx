@@ -57,6 +57,17 @@ describe('ChatShell: deleting a chat for good', () => {
         await waitFor(() => expect(lastSaved(s.metadata)).not.toContain('Roof'))
     })
 
+    it('leaves the other rows where they were, with the pointer over the list', async () => {
+        const s = await mount(saved(5))
+        const names = () =>
+            [...nav().querySelectorAll('.saya-session-title')].map(e => e.textContent)
+        await userEvent.hover(nav().querySelector<HTMLElement>('.saya-sidebar-scroll')!)
+        await choose('Chat 3', /^Delete/)
+        await press('Delete')
+        await waitFor(() => expect(s.engine.count('session/delete')).toBe(1))
+        await waitFor(() => expect(names()).toEqual(['Chat 1', 'Chat 2', 'Chat 4', 'Chat 5']))
+    })
+
     it('does nothing when the person cancels, or the delete fails', async () => {
         const s = await mount()
         await choose('Chat 2', /^Delete/)

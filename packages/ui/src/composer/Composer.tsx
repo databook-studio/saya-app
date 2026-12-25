@@ -43,6 +43,8 @@ type Props = {
     holdSend?: boolean
     /** Why typing is unavailable (engine not ready), shown instead of the placeholder. */
     disabledReason?: string
+    /** No model provider is set up: nothing is sent, and this opens the place to set one up. */
+    setUp?: (() => void) | undefined
     /** Left of the text: the "+" menu. */
     leading?: ReactNode
     /** Right of the text, before Send: the model and effort controls. */
@@ -81,6 +83,7 @@ export function Composer({
     onLargePaste,
     disabledReason,
     holdSend = false,
+    setUp,
     leading,
     trailing,
     tray,
@@ -108,6 +111,7 @@ export function Composer({
         turn !== 'cancelling' &&
         !disabledReason &&
         !holdSend &&
+        !setUp &&
         !tooLong &&
         (value.trim().length > 0 || hasAttachments)
     const hint = hintFor(value, commands)
@@ -148,8 +152,8 @@ export function Composer({
     const pick = (index: number) => {
         if (!shown) return
         if (shown.kind === 'slash') {
-            const command = shown.commands[index]
-            const saved = shown.prompts[index - shown.commands.length]
+            const saved = shown.prompts[index]
+            const command = shown.commands[index - shown.prompts.length]
             if (command) edit(commandInsert(command), commandInsert(command).length)
             else if (saved) edit(saved.text, saved.text.length)
         } else {
@@ -233,6 +237,14 @@ export function Composer({
                 {trailing}
                 <SendButton turn={turn} canSend={canSend} onSend={onSend} onStop={onStop} />
             </div>
+            {setUp && (
+                <p role="status" className="saya-composer-hint">
+                    No model provider is set up yet, so nothing can be sent. What you type is kept.{' '}
+                    <button type="button" className="saya-link" onClick={setUp}>
+                        Set up a provider
+                    </button>
+                </p>
+            )}
             {error && (
                 <p role="status" className="saya-composer-hint" data-level="error">
                     {error}

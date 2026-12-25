@@ -17,14 +17,12 @@ export function useShellExtras(
     state: Parameters<typeof useReport>[1],
     known: Reminders[2],
     local: {
-        settings: Reminders[3]
         meta: Documents[2]
         metaMap: Documents[3]
     },
-    prefs: Reminders[4],
     root: HTMLElement | null
 ) {
-    const reminders = useShellReminders(host, store, known, local.settings, prefs)
+    const reminders = useShellReminders(host, store, known)
     const prompts = usePrompts(host.prompts, store, root)
     const report = useReport(host, state)
     const documents = useShellDocuments(store, state, local.meta, local.metaMap)

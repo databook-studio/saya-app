@@ -130,6 +130,11 @@
     color: var(--saya-warning);
 }
 
+.saya-banner .saya-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .saya-bypass-banner {
     margin: 0 0 var(--saya-space-sm);
 }

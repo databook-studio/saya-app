@@ -61,7 +61,7 @@
     gap: var(--saya-space-sm);
     align-items: center;
 }
-textarea.saya-input {
+.saya-mcp-paste textarea.saya-input {
     resize: vertical;
     font-family: var(--saya-font-mono);
 }
@@ -88,17 +88,6 @@ textarea.saya-input {
 .saya-mcp-warnings ul {
     margin: 0;
     padding-left: var(--saya-space-lg);
-}
-/* A group of fields reads as the other fields do, without the browser's box around it. */
-fieldset.saya-setup-field {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-fieldset.saya-setup-field > legend {
-    padding: 0;
-    margin-bottom: var(--saya-space-xs);
 }
 .saya-setup-key.saya-mcp-arg {
     flex-wrap: nowrap;

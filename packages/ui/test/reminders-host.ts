@@ -24,7 +24,14 @@ export const daily: ReminderView = {
 
 /** A host over a list the test changes. */
 export function remindersHost(...start: ReminderView[]) {
-    const state = { reminders: start, now: NOW, readable: true, damaged: false, elsewhere: false }
+    const state = {
+        reminders: start,
+        now: NOW,
+        readable: true,
+        damaged: false,
+        elsewhere: false,
+        modelMay: true,
+    }
     const changed = new Set<() => void>()
     const opened = new Set<(id: string) => void>()
     const change = (reminders: ReminderView[]) => {
@@ -56,6 +63,10 @@ export function remindersHost(...start: ReminderView[]) {
             if (!state.reminders.some(r => r.id === id && r.chat === chat)) return false
             without(id)
             return true
+        }),
+        allowModel: vi.fn(async (on: boolean) => {
+            state.modelMay = on
+            change(state.reminders)
         }),
         cancel: vi.fn(async (id: string) => (without(id), true)),
         done: vi.fn(async (id: string) => (without(id), true)),

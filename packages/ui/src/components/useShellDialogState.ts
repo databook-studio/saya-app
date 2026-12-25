@@ -11,7 +11,7 @@ export function useShellDialogState() {
     const [about, setAbout] = useState<AboutMode | null>(null)
     const [skillsOpen, setSkillsOpen] = useState(false)
     const [settingsOpen, setSettingsOpen] = useState(false)
-    const [settingsSection, setSettingsSection] = useState<'Providers' | 'About'>()
+    const [settingsSection, setSettingsSection] = useState<'Providers' | 'About' | 'MCP servers'>()
     const [searchSignal, setSearchSignal] = useState(0)
     const [newChatSignal, setNewChatSignal] = useState(0)
 
@@ -19,7 +19,7 @@ export function useShellDialogState() {
         const https = safeHttpsUrl(url)
         if (https) setLink(https)
     }, [])
-    const openSettings = useCallback((section?: 'Providers' | 'About') => {
+    const openSettings = useCallback((section?: 'Providers' | 'About' | 'MCP servers') => {
         setSettingsSection(section)
         setSettingsOpen(true)
     }, [])

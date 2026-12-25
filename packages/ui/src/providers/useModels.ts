@@ -44,3 +44,18 @@ export function useModels(
     const shown: Loaded<SetupModels | undefined> = waiting ? { state: 'loading' } : loaded
     return { ...shown, refresh: () => setForced(n => n + 1) }
 }
+
+/**
+ * The model to show and save. One the person did not pick is shown only when the provider's
+ * list has it, or when there is no list to be had: never a catalogue's guess the server lacks.
+ */
+export function modelShown(
+    model: string,
+    suggested: boolean,
+    models: Loaded<SetupModels | undefined> | undefined
+): string {
+    if (!suggested || models === undefined) return model
+    if (models.state === 'loading') return ''
+    const list = models.state === 'ready' ? (models.data?.models ?? []) : []
+    return list.length === 0 || list.some(m => m.id === model) ? model : ''
+}

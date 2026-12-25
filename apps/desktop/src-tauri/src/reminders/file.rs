@@ -25,6 +25,10 @@ pub struct Saved {
     /// The number the next id is made from.
     pub next: u64,
     pub items: Vec<Item>,
+    /// The person turned off reminders set from a chat. Kept here, with the list, because an
+    /// older app rewrites the settings without what it does not know.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub model_off: bool,
 }
 
 pub enum Loaded {
@@ -41,6 +45,8 @@ struct Raw {
     #[serde(default)]
     next: u64,
     items: Vec<Value>,
+    #[serde(default)]
+    model_off: bool,
 }
 
 /// Released by name when it is dropped: a child process that is just starting can hold the open
@@ -92,7 +98,10 @@ pub fn load(path: &Path) -> Loaded {
     }
     let mut saved = Saved::new();
     let mut whole = false;
+    // What cannot be read is off.
+    saved.model_off = true;
     if let Some(raw) = raw {
+        saved.model_off = raw.model_off;
         let count = raw.items.len();
         saved.next = raw.next;
         saved.items = raw

@@ -13,26 +13,31 @@ vi.mock('@/shared/tauri-transport', () => ({
     describeExit: () => '',
 }))
 
+const list = vi.fn(async () => ({ modelMay: true }))
+vi.mock('@/shared/reminders/reminders', () => ({ reminderHost: { list: () => list() } }))
+
 const { createEngine } = await import('./connect')
 
-const connectedWith = async (load: () => Promise<unknown>) => {
+const connected = async () => {
     create.mockClear()
-    await createEngine({} as never, load).connect()
+    await createEngine({} as never, async () => undefined).connect()
     return (create.mock.calls[0]?.[0] as Options).reminders
 }
 
 describe('the model’s reminders at engine start', () => {
-    it('are offered unless the setting is off', async () => {
-        expect(await connectedWith(async () => undefined)).toBeDefined()
-        expect(await connectedWith(async () => ({ modelReminders: false }))).toBeUndefined()
-        expect(await connectedWith(async () => Promise.reject(new Error('no')))).toBeUndefined()
+    it('are offered only while the shell says the model may', async () => {
+        list.mockResolvedValueOnce({ modelMay: true })
+        expect(await connected()).toBeDefined()
+        list.mockResolvedValueOnce({ modelMay: false })
+        expect(await connected()).toBeUndefined()
+        list.mockRejectedValueOnce(new Error('no'))
+        expect(await connected()).toBeUndefined()
     })
 
-    it('read the setting again at each request', async () => {
-        let on = true
-        const offered = await connectedWith(async () => ({ modelReminders: on }))
+    it('ask the shell again at each request', async () => {
+        const offered = await connected()
         expect(await offered!.enabled()).toBe(true)
-        on = false
+        list.mockResolvedValueOnce({ modelMay: false })
         expect(await offered!.enabled()).toBe(false)
     })
 })

@@ -14,6 +14,7 @@ import { OlderButton } from './OlderButton'
 import { useOlderChats, type OlderChats } from './useOlderChats'
 import { SessionList } from './SessionList'
 import { SnippetContext } from './Snippet'
+import { keepOrder } from './keep-order'
 import { useSavedSearch, type SavedChats } from './useSavedSearch'
 import type { RowActions, WorktreeActions } from './types'
 import { WorkspaceSection } from './WorkspaceSection'
@@ -84,7 +85,9 @@ export function Sidebar(props: Props) {
 
     const hits = useMemo(() => searchText?.(query), [searchText, query])
     const found = useSavedSearch(query, saved)
-    const matching = filterSidebar(model, query, new Set([...(hits ?? []), ...found.hits.keys()]))
+    const [pointedAt, setPointedAt] = useState<SidebarModel>()
+    const steady = keepOrder(model, pointedAt)
+    const matching = filterSidebar(steady, query, new Set([...(hits ?? []), ...found.hits.keys()]))
     const older = useOlderChats(matching, list, query, props.older)
     const shown = older.model
     const archivedElsewhere = older.unread && props.older?.archivedElsewhere === true
@@ -131,7 +134,12 @@ export function Sidebar(props: Props) {
                     }}
                 />
             </div>
-            <div className="saya-sidebar-scroll" onScroll={older.onScroll}>
+            <div
+                className="saya-sidebar-scroll"
+                onScroll={older.onScroll}
+                onPointerEnter={() => setPointedAt(model)}
+                onPointerLeave={() => setPointedAt(undefined)}
+            >
                 <NewChatMenu
                     recent={props.recent}
                     disabled={disabled}
