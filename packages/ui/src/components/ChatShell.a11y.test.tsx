@@ -19,6 +19,16 @@ describe('what a screen reader is told', () => {
         const shown = button.querySelector('.saya-profile-name')!.textContent!
         expect(button.getAttribute('aria-label')).toContain(shown)
         expect(sidebar()).toContainElement(button)
+        // The avatar's letter is drawn by the style, so it is not among the button's words.
+        expect(button.textContent).toBe(shown)
+    })
+
+    it('wraps what a message’s PDF line says, at the message’s side', () => {
+        const css = readFileSync('src/theme/messages.css', 'utf8')
+        const rule = (selector: string) => css.slice(css.indexOf(`${selector} {`)).split('}')[0]!
+        expect(rule('.saya-user-documents .saya-chip-size')).toContain('white-space: normal;')
+        expect(rule('.saya-user-documents .saya-chip')).toContain('flex-wrap: wrap;')
+        expect(rule('.saya-documents-lost')).toContain('text-align: right;')
     })
 
     it('writes the line under a turn in a colour that can be read', () => {

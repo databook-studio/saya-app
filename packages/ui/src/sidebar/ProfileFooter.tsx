@@ -50,9 +50,11 @@ export function ProfileFooter({ engine, about, banner, onAbout, onSettings }: Pr
                         // The name holds the words on the button, so it can be asked for by them.
                         aria-label={version ? `${name} · ${version} menu` : `${name} menu`}
                     >
-                        <span className="saya-avatar" aria-hidden="true">
-                            {name.slice(0, 1).toUpperCase()}
-                        </span>
+                        <span
+                            className="saya-avatar"
+                            data-letter={name.slice(0, 1).toUpperCase()}
+                            aria-hidden="true"
+                        />
                         <span className="saya-profile-name">
                             {name}
                             {version && <small>{` · ${version}`}</small>}
