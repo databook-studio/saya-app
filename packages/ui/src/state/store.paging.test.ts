@@ -32,6 +32,16 @@ describe('SayaStore: older chats', () => {
         expect(more()).toBe(false)
     })
 
+    it('paints the list once when it reads all of them', async () => {
+        const { store, ids } = await started(saved(20))
+        const seen = new Set<unknown>()
+        const stop = store.subscribe(() => seen.add(store.getSnapshot().list))
+        await store.loadEveryChat()
+        stop()
+        expect(ids()).toHaveLength(20)
+        expect(seen.size).toBe(1)
+    })
+
     it('keeps the older pages when the newest is read again', async () => {
         const { store, ids, records } = await started()
         await store.loadOlder()

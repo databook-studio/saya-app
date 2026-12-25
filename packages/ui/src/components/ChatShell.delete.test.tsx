@@ -73,6 +73,26 @@ describe('ChatShell: deleting a chat for good', () => {
         expect(row('Chat 2')).not.toBeNull()
     })
 
+    it('gives focus back after Cancel, and keeps it somewhere after a delete', async () => {
+        await mount()
+        const button = () =>
+            within(nav()).getByRole('button', { name: 'Actions for Chat 2', hidden: true })
+        const openDelete = async () => {
+            button().focus()
+            await userEvent.keyboard('{Enter}')
+            await userEvent.click(await screen.findByRole('menuitem', { name: /^Delete/ }))
+            await asked()
+        }
+        await openDelete()
+        await userEvent.keyboard('{Escape}')
+        await waitFor(() => expect(button()).toHaveFocus())
+        await openDelete()
+        await press('Delete')
+        await waitFor(() =>
+            expect(screen.getByRole('searchbox', { name: 'Search chats' })).toHaveFocus()
+        )
+    })
+
     it.each([
         ['running', 'This chat is still working.', 'Stop it and delete'],
         [

@@ -1,4 +1,4 @@
-import { RpcError, type SessionSummary } from '@saya/acp-client'
+import { RpcError, type SessionPage, type SessionSummary } from '@saya/acp-client'
 import { errorMessage } from './engine-status'
 import { StoreTurns } from './store-turns'
 
@@ -49,43 +49,40 @@ export abstract class StoreSessions extends StoreTurns {
 
     /** One more page of older chats. Calls while one is being read share it. */
     loadOlder(): Promise<void> {
-        this.older ??= this.readOlder().finally(() => (this.older = undefined))
+        this.older ??= this.readOlder(1).finally(() => (this.older = undefined))
         return this.older
     }
 
     /** Every older chat, for a search or the archived list. */
     async loadEveryChat(): Promise<void> {
-        for (let page = 0; page < MAX_PAGES; page += 1) {
-            const { list } = this.snapshot
-            if (list.status !== 'ready' || !list.nextCursor) return
-            await this.loadOlder()
-            const after = this.snapshot.list
-            // A page that failed, or led nowhere new, ends it.
-            if (after.status === 'ready' && after.nextCursor === list.nextCursor) return
-        }
+        await this.older
+        this.older ??= this.readOlder(MAX_PAGES).finally(() => (this.older = undefined))
+        await this.older
     }
 
-    private async readOlder(): Promise<void> {
+    /** Reads up to `pages` more and shows them together: a repaint per page would stall. */
+    private async readOlder(pages: number): Promise<void> {
         const { list } = this.snapshot
         if (list.status !== 'ready' || !list.nextCursor) return
+        const found: SessionSummary[] = []
+        const seen = new Set<string>()
+        let cursor: string | undefined = list.nextCursor
         try {
-            const page = await this.client.sessionPage({ cursor: list.nextCursor })
-            const now = this.snapshot.list
-            if (now.status !== 'ready') return
-            const items = unique([...now.items, ...page.sessions])
-            const nextCursor = page.nextCursor
-            this.patch({
-                list: {
-                    status: 'ready',
-                    items,
-                    deeper: true,
-                    ...(nextCursor ? { nextCursor } : {}),
-                },
-            })
+            while (cursor && !seen.has(cursor) && seen.size < pages) {
+                seen.add(cursor)
+                const page: SessionPage = await this.client.sessionPage({ cursor })
+                found.push(...page.sessions)
+                cursor = page.nextCursor
+            }
         } catch (error) {
             this.patch({ notice: `Older chats could not be read. ${errorMessage(error)}` })
             this.noteFailure(error)
         }
+        const now = this.snapshot.list
+        if (now.status !== 'ready') return
+        const items = unique([...now.items, ...found])
+        const next = cursor ? { nextCursor: cursor } : {}
+        this.patch({ list: { status: 'ready', items, deeper: true, ...next } })
     }
 
     /** All of one folder's recorded chats. Rejects rather than answer with only some. */

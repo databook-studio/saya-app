@@ -10,6 +10,8 @@ type Props = {
     cancelLabel?: string
     /** The change is risky: the confirm button is drawn as a warning. */
     danger?: boolean
+    /** Where focus goes afterwards, for a question opened from a menu that has closed. */
+    returnTo?: HTMLElement | null
     onConfirm: () => void
     onCancel: () => void
 }
@@ -22,6 +24,7 @@ export function ConfirmDialog({
     confirmLabel,
     cancelLabel = 'Cancel',
     danger = false,
+    returnTo,
     onConfirm,
     onCancel,
 }: Props) {
@@ -30,7 +33,14 @@ export function ConfirmDialog({
         <AlertDialog.Root open onOpenChange={open => !open && onCancel()}>
             <AlertDialog.Portal container={container}>
                 <AlertDialog.Overlay className="saya-overlay" />
-                <AlertDialog.Content className="saya-dialog">
+                <AlertDialog.Content
+                    className="saya-dialog"
+                    onCloseAutoFocus={event => {
+                        if (!returnTo?.isConnected) return
+                        event.preventDefault()
+                        returnTo.focus()
+                    }}
+                >
                     <AlertDialog.Title className="saya-dialog-title">{title}</AlertDialog.Title>
                     <AlertDialog.Description className="saya-dialog-desc">
                         {description}

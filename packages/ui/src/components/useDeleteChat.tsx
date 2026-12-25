@@ -7,10 +7,30 @@ import type { ChatHost } from './types'
 import type { ChatFolder } from './useChatFolders'
 import type { LocalStores } from './useLocalStores'
 
+/** The button whose menu is in use: a menu is labelled by the button that opened it. */
+const menuButton = (): HTMLElement | null => {
+    const menu = document.activeElement?.closest('[role="menu"]')
+    const button = menu?.getAttribute('aria-labelledby')
+    return button ? document.getElementById(button) : null
+}
+
+/** After a menu or dialog has closed and handed focus back. */
+const settled = () => new Promise(resolve => setTimeout(resolve))
+
+/** A deleted chat's row takes the focus with it: put it on the list's search box. */
+const keepFocus = async () => {
+    await settled()
+    await settled()
+    if (document.activeElement === document.body)
+        document.querySelector<HTMLInputElement>('.saya-sidebar .saya-search')?.focus()
+}
+
 type Asking = {
     id: string
     title: string
     folder: ChatFolder
+    /** The row's button, to give the focus back to. */
+    returnTo: HTMLElement | null
     /** The chat's own folder goes with it. */
     removeFiles: boolean
     /** Why the engine would not delete it. Absent: not tried yet. */
@@ -48,12 +68,15 @@ export function useDeleteChat(options: {
         async (what: Asking, force: boolean) => {
             setAsking(undefined)
             const outcome = await store.deleteSession(what.id, force)
-            if (outcome === 'running' || outcome === 'unappliedChanges')
+            if (outcome === 'running' || outcome === 'unappliedChanges') {
+                await settled()
                 return setAsking({ ...what, refused: outcome })
+            }
             if (outcome !== 'deleted') return
             meta.forget(what.id)
             store.outbox.book.drop(what.id)
             if (memory.getSnapshot().lastSessionId === what.id) memory.setLast(undefined)
+            void keepFocus()
             const { cwd } = what.folder
             if (!what.removeFiles || !host.chatFolders) return
             const left = `The chat is deleted. Its files are still in ${cwd}`
@@ -69,9 +92,10 @@ export function useDeleteChat(options: {
 
     const ask = useCallback(
         async (id: string) => {
+            const returnTo = menuButton()
             const title = titleOf(id)
             const folder = await folderOf(id)
-            const what = { id, title, folder, removeFiles: folder.files === 'own' }
+            const what = { id, title, folder, returnTo, removeFiles: folder.files === 'own' }
             const confirm = host.chatFolders?.confirmRemove
             if (folder.files !== 'own' || !confirm) return setAsking(what)
             let answer
@@ -99,6 +123,7 @@ export function useDeleteChat(options: {
             detail={asking.title}
             confirmLabel={refused?.confirm ?? 'Delete'}
             danger
+            returnTo={asking.returnTo}
             onConfirm={() => void remove(asking, asking.refused !== undefined)}
             onCancel={() => setAsking(undefined)}
         />
