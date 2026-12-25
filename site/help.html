@@ -25,7 +25,7 @@
         <meta property="og:image:height" content="630" />
         <meta
             property="og:image:alt"
-            content="The SAYA logo, white rings and the word SAYA, on lavender"
+            content="The SAYA logo and the words: a desktop agent for code and everyday work, on lavender"
         />
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="stylesheet" href="style.css" />
@@ -37,6 +37,7 @@
             <nav aria-label="Pages">
                 <ul>
                     <li><a href="./">Download</a></li>
+                    <li><a href="examples.html">Examples</a></li>
                     <li><a href="help.html" aria-current="page">Help</a></li>
                     <li><a href="privacy.html">Privacy</a></li>
                 </ul>
@@ -50,11 +51,17 @@
                     <li><a href="#start">First start</a></li>
                     <li><a href="#keys">Add a provider</a></li>
                     <li><a href="#folder">Chats and folders</a></li>
-                    <li><a href="#pictures">Pictures, tables and PDF</a></li>
-                    <li><a href="#opening">Opening SAYA</a></li>
+                    <li><a href="#code">Working on code</a></li>
                     <li><a href="#modes">Permission modes</a></li>
                     <li><a href="#approve">Approving a command</a></li>
                     <li><a href="#worktrees">Chats in their own copy of a project</a></li>
+                    <li><a href="#pictures">Pictures, diagrams, tables and PDF</a></li>
+                    <li><a href="#suggestions">Starting a chat</a></li>
+                    <li><a href="#prompts">Saved prompts</a></li>
+                    <li><a href="#reminders">Timers and reminders</a></li>
+                    <li><a href="#opening">Opening SAYA</a></li>
+                    <li><a href="#servers">MCP servers</a></li>
+                    <li><a href="#search">Web search</a></li>
                     <li><a href="#updates">Updates</a></li>
                     <li><a href="#uninstall">Uninstalling</a></li>
                     <li><a href="#files">Where your files are</a></li>
@@ -124,47 +131,6 @@
                 Y?". Choose <strong>Allow</strong> only if that address is yours or your provider's.
             </p>
 
-            <h2 id="servers">MCP servers</h2>
-            <p>
-                An MCP server gives SAYA more tools. Under Settings, <strong>MCP servers</strong>,
-                choose <strong>Add a server</strong>: either a program on this computer or a web
-                address. You can paste the JSON from the server's instructions to fill the form.
-            </p>
-            <ul>
-                <li>
-                    Keys you give go into your computer's key store, not into your settings file.
-                </li>
-                <li>
-                    Before anything starts you see exactly what will run or where data can go. SAYA
-                    then asks in a window of its own; say yes only if you know where the server
-                    comes from.
-                </li>
-                <li>
-                    <strong>Test</strong> shows the tools the server offers. A saved server starts
-                    in new chats; open chats keep the servers they have.
-                </li>
-                <li>
-                    "Could not start this program": SAYA looks in the folders your shell's PATH
-                    names (on Windows, your account's). Use <strong>Choose…</strong> to give the
-                    program's full path.
-                </li>
-            </ul>
-            <p>
-                Servers set by a folder's own settings file are listed but changed only in that
-                file.
-            </p>
-
-            <h2 id="search">Web search</h2>
-            <p>
-                Under Settings, <strong>Web search</strong>, choose Brave Search (with your API key)
-                or a SearXNG server (with its https address), then <strong>Test</strong> and
-                <strong>Save</strong>. SAYA asks in a window of its own first. New chats use it.
-            </p>
-            <p>
-                Adding and changing servers, and the Web search page, appear only when the engine
-                inside the app supports them.
-            </p>
-
             <h2 id="folder">Chats and folders</h2>
             <p>
                 <strong>Without a folder:</strong> just write on the start screen, or choose
@@ -187,111 +153,35 @@
                 approval asks before you allow it.
             </p>
 
-            <h2 id="pictures">Pictures, tables and PDF</h2>
+            <h2 id="code">Working on code</h2>
             <ul>
                 <li>
-                    You can attach up to 4 pictures to a message (PNG, JPEG, WebP or GIF, up to 30
-                    MB each), if your model can read pictures. A large one is made smaller to send,
-                    and SAYA says so. Location data and notes are removed from the copy of a JPEG,
-                    PNG or WebP picture that is sent. Your file is not changed.
+                    <strong>Project folder.</strong> Open the project's folder. SAYA reads its
+                    instruction files, such as <code>AGENTS.md</code>, and its skills. Hooks come
+                    only from your own settings.
                 </li>
                 <li>
-                    <strong>Save as CSV</strong> under a table saves it as a file for a spreadsheet.
-                    Text that a spreadsheet could run as a formula is saved as plain text.
+                    <strong>Own copy.</strong> In a Git project, a chat can work
+                    <a href="#worktrees">in its own copy</a>, so your files stay as they are.
                 </li>
                 <li>
-                    A diagram written as a <code>mermaid</code> block in an answer is drawn as a
-                    picture, with its code under <strong>Show code</strong>. You can open it larger,
-                    copy the code, or save it as SVG or PNG. Flowcharts and sequence, state, class
-                    and ER diagrams are drawn; other kinds are shown as code. The drawing is done on
-                    your computer.
+                    <strong>Checks.</strong> Ask it to run your tests or a build: they run on your
+                    computer, after your yes in Ask mode. File edits show as diffs. In a Git
+                    project, the Changes panel shows everything that differs, and a comment you add
+                    to a line goes into your next message.
                 </li>
                 <li>
-                    <strong>Save as PDF…</strong> in a chat's menu opens your system's print panel,
-                    which can save a PDF. It holds the messages, code, tables and recent pictures
-                    you sent; each step takes one line.
+                    <strong>Commit and pull request.</strong> Stage and commit in the Changes panel;
+                    the app does not run the project's commit hooks.
+                    <strong>Push branch</strong> and <strong>Create PR</strong> ask you first. A
+                    pull request needs GitHub and the
+                    <a href="https://cli.github.com">GitHub CLI</a>, signed in.
+                </li>
+                <li>
+                    <strong>Going back.</strong> You can go back to an earlier message and put back
+                    files SAYA edited. What a command changed stays.
                 </li>
             </ul>
-
-            <h2 id="opening">Opening SAYA</h2>
-            <p>
-                All are off until you turn them on, under Settings, General,
-                <strong>Opening SAYA</strong>.
-            </p>
-            <ul>
-                <li>
-                    <strong>Open from anywhere</strong>: a keyboard shortcut that brings SAYA up
-                    from another app, and hides it again. Press the keys you want, or take the one
-                    SAYA suggests. It works while SAYA is running.
-                </li>
-                <li>
-                    <strong>Keep SAYA running when its window is closed</strong>: closing the window
-                    hides it instead of quitting, so running chats, terminals and reminders go on.
-                    It needs SAYA in the menu bar or notification area, and turns that on. Bring the
-                    window back from that icon, the Dock or taskbar, the shortcut or by starting
-                    SAYA again. <strong>Quit</strong> in the icon's menu still quits.
-                </li>
-                <li>
-                    <strong>Open at login</strong>: starts SAYA when you log in, without a window if
-                    SAYA is shown in the menu bar or notification area.
-                </li>
-            </ul>
-
-            <h2 id="reminders">Timers and reminders</h2>
-            <p>
-                <strong>Reminders</strong> in the sidebar sets a timer (5 seconds to 24 hours) or a
-                reminder for a date and time, once or repeating: every day, Monday to Friday, every
-                week or every month. A monthly one on the 31st uses the last day of a shorter month.
-                A due one shows a card in SAYA until you answer it, and a system notification with
-                its sound. It runs nothing and sends nothing to your model.
-            </p>
-            <ul>
-                <li>
-                    <strong>SAYA has to be running.</strong> Closing its window quits it, unless you
-                    turn on <strong>Keep SAYA running when its window is closed</strong> (see
-                    <a href="#opening">Opening SAYA</a>). <strong>Open at login</strong> starts it
-                    again with the computer. One that came due while SAYA was closed or the computer
-                    slept is shown as <em>Missed</em> when SAYA is next running; a repeating one
-                    shows only the latest.
-                </li>
-                <li>
-                    If notifications for SAYA are off in your system settings, or Do Not Disturb is
-                    on, only the card shows. On Windows, clicking the notification does not open
-                    SAYA.
-                </li>
-                <li>
-                    With an engine that supports it, you can also ask for one in a chat. A card in
-                    the chat shows what was set, with <strong>Undo</strong>. The model can also list
-                    and remove the reminders set in that same chat, never those you set on the page
-                    or in another chat; listing them sends their text to your provider. A forked or
-                    imported chat counts as another chat.
-                    <strong>Let the model set reminders</strong>, on the Reminders page, turns all
-                    of this off.
-                </li>
-            </ul>
-
-            <h2 id="start">Starting a chat</h2>
-            <p>
-                An empty chat offers a few things to start with, chosen by what is open: a code
-                project, another folder or no folder. Choosing one only fills the message box. Turn
-                them off under Settings, General.
-            </p>
-
-            <h2 id="prompts">Saved prompts</h2>
-            <p>
-                Text you type often can be kept: from the "+" button next to the message box, or
-                from a message you sent. Insert it again from Saved prompts in the sidebar, or type
-                "/" and the start of its name. Inserting never sends. Saved prompts stay on this
-                computer. For instructions SAYA should follow by itself, use skills.
-            </p>
-
-            <h2 id="report">Reporting a problem</h2>
-            <p>
-                "Report a problem", on Settings, About and beside an error, writes a short text for
-                you: the versions, your system and the kind of the last error. It holds nothing from
-                your chats or files. You can change it, copy it and open GitHub, where you paste it.
-                SAYA sends nothing. For a security problem use the private report, not an issue.
-            </p>
 
             <h2 id="modes">Permission modes</h2>
             <p>You pick the mode for each chat, next to the message box.</p>
@@ -366,6 +256,146 @@
                     first if it holds work that is saved nowhere else.
                 </li>
             </ul>
+
+            <h2 id="pictures">Pictures, diagrams, tables and PDF</h2>
+            <ul>
+                <li>
+                    You can attach up to 4 pictures to a message (PNG, JPEG, WebP or GIF, up to 30
+                    MB each), if your model can read pictures. A large one is made smaller to send,
+                    and SAYA says so. Location data and notes are removed from the copy of a JPEG,
+                    PNG or WebP picture that is sent. Your file is not changed.
+                </li>
+                <li>
+                    <strong>Save as CSV</strong> under a table saves it as a file for a spreadsheet.
+                    Text that a spreadsheet could run as a formula is saved as plain text.
+                </li>
+                <li>
+                    A diagram written as a <code>mermaid</code> block in an answer is drawn as a
+                    picture, with its code under <strong>Show code</strong>. You can open it larger,
+                    copy the code, or save it as SVG or PNG. Flowcharts and sequence, state, class
+                    and ER diagrams are drawn; other kinds are shown as code. The drawing is done on
+                    your computer.
+                </li>
+                <li>Formulas written in LaTeX in an answer are drawn as formulas.</li>
+                <li>
+                    <strong>Save as PDF…</strong> in a chat's menu opens your system's print panel,
+                    which can save a PDF. It holds the messages, code, tables and recent pictures
+                    you sent; each step takes one line.
+                </li>
+            </ul>
+
+            <h2 id="suggestions">Starting a chat</h2>
+            <p>
+                An empty chat offers a few things to start with, chosen by what is open: a code
+                project, another folder or no folder. Choosing one only fills the message box. Turn
+                them off under Settings, General.
+            </p>
+
+            <h2 id="prompts">Saved prompts</h2>
+            <p>
+                Text you type often can be kept: from the "+" button next to the message box, or
+                from a message you sent. Insert it again from Saved prompts in the sidebar, or type
+                "/" and the start of its name. Inserting never sends. Saved prompts stay on this
+                computer. For instructions SAYA should follow by itself, use skills.
+            </p>
+
+            <h2 id="reminders">Timers and reminders</h2>
+            <p>
+                <strong>Reminders</strong> in the sidebar sets a timer (5 seconds to 24 hours) or a
+                reminder for a date and time, once or repeating: every day, Monday to Friday, every
+                week or every month. A monthly one on the 31st uses the last day of a shorter month.
+                A due one shows a card in SAYA until you answer it, and a system notification with
+                its sound. It runs nothing and sends nothing to your model.
+            </p>
+            <ul>
+                <li>
+                    <strong>SAYA has to be running.</strong> Closing its window quits it, unless you
+                    turn on <strong>Keep SAYA running when its window is closed</strong> (see
+                    <a href="#opening">Opening SAYA</a>). <strong>Open at login</strong> starts it
+                    again with the computer. One that came due while SAYA was closed or the computer
+                    slept is shown as <em>Missed</em> when SAYA is next running; a repeating one
+                    shows only the latest.
+                </li>
+                <li>
+                    If notifications for SAYA are off in your system settings, or Do Not Disturb is
+                    on, only the card shows. On Windows, clicking the notification does not open
+                    SAYA.
+                </li>
+                <li>
+                    With an engine that supports it, you can also ask for one in a chat. A card in
+                    the chat shows what was set, with <strong>Undo</strong>. The model can also list
+                    and remove the reminders set in that same chat, never those you set on the page
+                    or in another chat; listing them sends their text to your provider. A forked or
+                    imported chat counts as another chat.
+                    <strong>Let the model set reminders</strong>, on the Reminders page, turns all
+                    of this off.
+                </li>
+            </ul>
+
+            <h2 id="opening">Opening SAYA</h2>
+            <p>
+                All are off until you turn them on, under Settings, General,
+                <strong>Opening SAYA</strong>.
+            </p>
+            <ul>
+                <li>
+                    <strong>Open from anywhere</strong>: a keyboard shortcut that brings SAYA up
+                    from another app, and hides it again. Press the keys you want, or take the one
+                    SAYA suggests. It works while SAYA is running.
+                </li>
+                <li>
+                    <strong>Keep SAYA running when its window is closed</strong>: closing the window
+                    hides it instead of quitting, so running chats, terminals and reminders go on.
+                    It needs SAYA in the menu bar or notification area, and turns that on. Bring the
+                    window back from that icon, the Dock or taskbar, the shortcut or by starting
+                    SAYA again. <strong>Quit</strong> in the icon's menu still quits.
+                </li>
+                <li>
+                    <strong>Open at login</strong>: starts SAYA when you log in, without a window if
+                    SAYA is shown in the menu bar or notification area.
+                </li>
+            </ul>
+
+            <h2 id="servers">MCP servers</h2>
+            <p>
+                An MCP server gives SAYA more tools. Under Settings, <strong>MCP servers</strong>,
+                choose <strong>Add a server</strong>: either a program on this computer or a web
+                address. You can paste the JSON from the server's instructions to fill the form.
+            </p>
+            <ul>
+                <li>
+                    Keys you give go into your computer's key store, not into your settings file.
+                </li>
+                <li>
+                    Before anything starts you see exactly what will run or where data can go. SAYA
+                    then asks in a window of its own; say yes only if you know where the server
+                    comes from.
+                </li>
+                <li>
+                    <strong>Test</strong> shows the tools the server offers. A saved server starts
+                    in new chats; open chats keep the servers they have.
+                </li>
+                <li>
+                    "Could not start this program": SAYA looks in the folders your shell's PATH
+                    names (on Windows, your account's). Use <strong>Choose…</strong> to give the
+                    program's full path.
+                </li>
+            </ul>
+            <p>
+                Servers set by a folder's own settings file are listed but changed only in that
+                file.
+            </p>
+
+            <h2 id="search">Web search</h2>
+            <p>
+                Under Settings, <strong>Web search</strong>, choose Brave Search (with your API key)
+                or a SearXNG server (with its https address), then <strong>Test</strong> and
+                <strong>Save</strong>. SAYA asks in a window of its own first. New chats use it.
+            </p>
+            <p>
+                Adding and changing servers, and the Web search page, appear only when the engine
+                inside the app supports them.
+            </p>
 
             <h2 id="updates">Updates</h2>
             <p>
@@ -450,9 +480,17 @@
 
             <h2 id="report">Report a problem</h2>
             <p>
+                "Report a problem", on Settings, About and beside an error, writes a short text for
+                you: the versions, your system and the kind of the last error. It holds nothing from
+                your chats or files. You can change it, copy it and open GitHub, where you paste it.
+                SAYA sends nothing. For a security problem use the private report, not an issue.
+            </p>
+            <p>
+                Or
                 <a href="https://github.com/databook-studio/saya-app/issues"
-                    >Open an issue on GitHub</a
-                >. Say which version (Settings, About), which system, what you did and what
+                    >open an issue on GitHub</a
+                >
+                yourself: say which version (Settings, About), which system, what you did and what
                 happened. Issues are public: leave out keys, passwords and private content.
             </p>
             <p>

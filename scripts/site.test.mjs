@@ -18,7 +18,7 @@ const tags = html =>
 
 describe('the site', () => {
     it('has a home, a help and a privacy page', () => {
-        expect(pages.sort()).toEqual(['help.html', 'index.html', 'privacy.html'])
+        expect(pages.sort()).toEqual(['examples.html', 'help.html', 'index.html', 'privacy.html'])
     })
 
     it.each(pages)('%s: links inside the site resolve', page => {
@@ -106,7 +106,9 @@ describe('the logo on the site', () => {
 })
 
 describe('the screenshots', () => {
-    const names = ['chat', 'ask', 'changes']
+    const names = ['chat', 'ask', 'changes', 'test', 'plan', 'team', 'pr']
+    const inReadme = ['test', 'team', 'chat', 'ask']
+    const examples = read('examples.html').replace(/\s+/g, ' ')
     const home = read('index.html').replace(/\s+/g, ' ')
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 
@@ -134,7 +136,7 @@ describe('the screenshots', () => {
         }
     )
 
-    it.each(names)('%s: the page and the README show both themes at twice the size', name => {
+    it.each(names)('%s: a page shows both themes at twice the size', name => {
         const [width, height] = webp(`${name}-light.webp`).size
         expect(webp(`${name}-dark.webp`).size).toEqual([width, height])
         const picture = new RegExp(
@@ -142,13 +144,52 @@ describe('the screenshots', () => {
                 `<img src="images/${name}-light.webp" width="${width / 2}" height="${height / 2}"` +
                 `( loading="lazy")? alt="[^"]{30,}" />`
         )
-        expect(home).toMatch(picture)
-        expect(picture.exec(home)[1] !== undefined).toBe(name !== 'chat')
+        expect(`${home} ${examples}`).toMatch(picture)
+    })
+
+    it.each(inReadme)('%s: the README shows both themes', name => {
         expect(readme).toContain(`srcset="site/images/${name}-dark.webp"`)
         expect(readme).toContain(`src="site/images/${name}-light.webp"`)
     })
 
-    it('puts the first picture before the download', () => {
-        expect(home.indexOf('images/chat-light')).toBeLessThan(home.indexOf('id="download"'))
+    it('puts the coding picture, which is not lazy, before the download', () => {
+        expect(home.indexOf('images/test-light')).toBeGreaterThan(0)
+        expect(home.indexOf('images/test-light')).toBeLessThan(home.indexOf('id="download"'))
+        expect(/images\/test-light\.webp"[^>]*loading/.test(home)).toBe(false)
+    })
+})
+
+describe('code and everyday work', () => {
+    const line = 'a desktop agent for code and everyday work'
+
+    it('is the line in the title of the home page and the start of the README', () => {
+        expect(read('index.html')).toContain(`<title>SAYA: ${line}</title>`)
+        const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+        expect(readme).toContain(`SAYA is ${line}`)
+        expect(readme.indexOf('## For code')).toBeGreaterThan(0)
+        expect(readme.indexOf('## For code')).toBeLessThan(readme.indexOf('## How it is built'))
+    })
+
+    it.each(['index.html', 'examples.html', 'help.html', 'privacy.html'])(
+        '%s links the examples in its navigation',
+        page => {
+            const nav = /<nav aria-label="Pages">[\s\S]*?<\/nav>/.exec(read(page))[0]
+            expect(nav).toContain('href="examples.html"')
+        }
+    )
+
+    it('gives ten examples, each with a prompt as selectable text', () => {
+        const page = read('examples.html')
+        expect(page.match(/<article /g)).toHaveLength(10)
+        expect(page.match(/<pre\s+class="prompt"/g)).toHaveLength(10)
+    })
+
+    it.each(pages)('%s: gives no id twice', page => {
+        const ids = [...read(page).matchAll(/ id="([^"]+)"/g)].map(m => m[1])
+        expect(ids).toEqual([...new Set(ids)])
+    })
+
+    it('has a part on working on code in the help', () => {
+        expect(read('help.html')).toContain('<h2 id="code">Working on code</h2>')
     })
 })

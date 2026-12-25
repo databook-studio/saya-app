@@ -67,7 +67,12 @@ export function social() {
         '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="#b9a6da"/><stop offset="1" stop-color="#a48ec8"/>' +
         '</linearGradient></defs><rect width="1200" height="1200" fill="url(#bg)"/>'
-    return wrap(gradient + placed('stacked', 'dark', 390, 350, 420, 500), '0 0 1200 1200')
+    // The words are set in a system font, so make the pictures on a Mac.
+    const line =
+        '<text x="600" y="838" text-anchor="middle" font-family="Georgia, serif" font-size="44" ' +
+        'fill="#ffffff">A desktop agent for code and everyday work</text>'
+    const logo = placed('stacked', 'dark', 411, 322, 378, 450)
+    return wrap(gradient + logo + line, '0 0 1200 1200')
 }
 
 /** 150 by 150; the top 57 rows are the installer's header. */

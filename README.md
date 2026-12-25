@@ -5,26 +5,66 @@
   </picture>
 </h1>
 
-SAYA is a desktop agent for everyday work: files, the shell, writing, web research, jobs,
-skills, MCP and plugins. It asks before it changes files or runs commands, unless you choose a
-mode that does not. A chat can work in a folder you choose, or without one: its files stay with
-the chat until you save them somewhere. It has no database features.
-
-You can also attach pictures (large ones are made smaller, and location data is removed from
-JPEG, PNG and WebP), see diagrams in answers drawn as pictures, save a table as CSV or a chat as
-PDF, and, if you turn them on, open SAYA with a shortcut from anywhere or at login. Timers and
-reminders are kept on your computer and go off while SAYA is running.
-
-<picture>
-    <source media="(prefers-color-scheme: dark)" srcset="site/images/chat-dark.webp" />
-    <img src="site/images/chat-light.webp" alt="SAYA with a list of chats on the left and, in the open one, an answer that sums up household notes and a budget as a short list and a table." />
-</picture>
+SAYA is a desktop agent for code and everyday work, on Mac and Windows. It works with an AI model on your projects
+and your files, and you bring the model: your own account at a provider, or one that runs on
+your computer. It asks before it changes files or runs commands, unless you choose a mode that
+asks less. A chat can work in a folder you choose, or without one: its files stay with the chat
+until you save them somewhere. It has no database features.
 
 SAYA is in beta. Builds are on this repository's Releases page: one disk image for Macs with
 Apple silicon or Intel, and an installer for 64-bit Windows. The Windows beta is not
 code-signed, so Windows warns before it runs: **More info > Run anyway**.
 
-## What it looks like
+## For code
+
+- Reads, searches and edits a project folder, and runs its commands and tests.
+- Shows each file edit as a diff. In a Git project the Changes panel shows everything that
+  differs, and a comment on a line goes into your next message.
+- Plan mode: it reads and plans, and changes nothing until you approve the plan.
+- A chat can work in its own copy of a Git project (a worktree), on its own branch.
+- Ask for workers and several can run at once. In a Git project, one that writes in the
+  background has its own copy; you review its changes and apply them.
+- Commit, push and open a pull request beside the chat (pull requests need GitHub and `gh`).
+- A terminal, a file viewer and a preview of pages served from your computer.
+- Goes back to an earlier message and puts edited files back, though not what a command changed.
+- Reads the project's instruction files and skills, and runs the hooks in your own settings.
+- Any supported provider or a local model, with different models for planning, building and
+  reviewing if you want.
+- Draws Mermaid diagrams in answers, such as how the parts of a project fit together, and saves
+  them as SVG or PNG.
+
+On Windows there is no sandbox for commands, and Read only mode runs none.
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/test-dark.webp" />
+    <img src="site/images/test-light.webp" alt="A chat in SAYA: a test run that fails, a one-line change to a date function shown as a diff, and the test run passing." />
+</picture>
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/team-dark.webp" />
+    <img src="site/images/team-light.webp" alt="The Team panel in SAYA with two finished workers; the new test file one of them made is open for review, with an Apply button." />
+</picture>
+
+## For everything else
+
+It sums up and writes documents, sorts and renames files with commands you approve, reads web
+pages you give it, and uses your skills, MCP servers and plugins. More worked examples, with
+what to type, are on [the website](https://saya.databookstudio.com/examples.html).
+
+- A chat without a folder, when there are no files to start from.
+- Pictures you attach (large ones are made smaller, and location data is removed from JPEG, PNG
+  and WebP), formulas drawn as formulas, tables saved as CSV and chats saved as PDF.
+- Timers and reminders, set on their own page or asked for in a chat. They go off while SAYA is
+  running.
+- Saved prompts, and a few suggestions in an empty chat.
+- MCP servers and web search (Brave or your own SearXNG) set up in Settings.
+- If you turn them on: a shortcut that opens SAYA from anywhere, opening at login, and running
+  on when its window is closed.
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/chat-dark.webp" />
+    <img src="site/images/chat-light.webp" alt="SAYA with a list of chats on the left and, in the open one, an answer that sums up household notes and a budget as a short list and a table." />
+</picture>
 
 In Ask mode, SAYA shows you a file change and waits until you allow or reject it.
 
@@ -33,14 +73,8 @@ In Ask mode, SAYA shows you a file change and waits until you allow or reject it
     <img src="site/images/ask-light.webp" alt="An approval card in SAYA showing the lines it wants to add to summary.md, with the buttons Allow once and Reject." />
 </picture>
 
-In a folder that is a Git repository, Changes shows what differs, beside the chat.
-
-<picture>
-    <source media="(prefers-color-scheme: dark)" srcset="site/images/changes-dark.webp" />
-    <img src="site/images/changes-light.webp" alt="A chat in SAYA with the Changes panel open beside it, showing summary.md as a new file with its contents marked as added." />
-</picture>
-
-The pictures are the app's own components with invented content; `node scripts/screenshots/shoot.mjs` takes them again.
+The pictures are the app's own components with invented content;
+`node scripts/screenshots/shoot.mjs` takes them again (`--help` lists them).
 
 ## How it is built
 

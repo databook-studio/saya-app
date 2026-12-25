@@ -1,7 +1,9 @@
 // Takes the pictures on the website and in the README, from the app's own components with a
 // scripted engine (content.ts), at twice the size, as WebP without metadata:
 //
-//     node scripts/screenshots/shoot.mjs          (needs Chrome; CHROME_BIN names another)
+//     node scripts/screenshots/shoot.mjs [scene ...]   (--help lists the scenes)
+//
+// It needs Chrome; CHROME_BIN names another.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,6 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
+import { parseArgs } from './args.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const out = join(root, 'site/images')
@@ -16,6 +19,56 @@ const chromeBin =
     process.env.CHROME_BIN ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const LIMIT = 250 * 1024
 const pause = ms => new Promise(done => setTimeout(done, ms))
+
+// What each scene shows once it is ready, what a reader then does with the app's own
+// controls, and the size of the window.
+const click = (where, words) =>
+    `[...document.querySelectorAll('${where}')].some(b => b.textContent.includes('${words}') && (b.click(), true))`
+const shows = words => `document.body.innerText.includes('${words}')`
+const SCENES = [
+    { name: 'chat', height: 880, ready: shows('Add a date if it matters') },
+    { name: 'ask', width: 900, height: 700, ready: shows('Allow once') },
+    {
+        name: 'changes',
+        height: 880,
+        // The file's diff opens when its row is chosen.
+        steps: [click('.saya-panel button', 'summary.md')],
+        ready: shows('new file mode'),
+    },
+    {
+        name: 'test',
+        height: 860,
+        // Both test runs are opened, to show what they printed.
+        steps: [
+            `[...document.querySelectorAll('main button.saya-tool-head')].filter(b => b.textContent.includes('npm test')).map(b => b.click()).length === 2`,
+        ],
+        ready: shows('12 passed'),
+    },
+    { name: 'plan', width: 900, height: 700, ready: shows('Keep planning') },
+    {
+        name: 'team',
+        height: 1160,
+        steps: [click('button', 'Team (2)'), click('button', 'Review changes')],
+        ready: shows('adds up eggs'),
+    },
+    {
+        name: 'pr',
+        // The message from the chat, typed into the commit box.
+        steps: [
+            `(() => { const box = document.querySelector('textarea[aria-label="Commit message"]'); if (!box) return false; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, 'fix: read recipe card dates in UTC'); box.dispatchEvent(new Event('input', { bubbles: true })); return true })()`,
+        ],
+        ready: shows('Create PR'),
+    },
+]
+
+const asked = parseArgs(
+    process.argv.slice(2),
+    SCENES.map(s => s.name)
+)
+if (asked.message) {
+    console[asked.failed ? 'error' : 'log'](asked.message)
+    process.exit(asked.failed ? 1 : 0)
+}
 
 /** The picture alone: Chrome adds a colour profile (sRGB, what a browser assumes anyway). */
 function bare(webp) {
@@ -86,20 +139,9 @@ async function until(expression) {
     throw new Error(`never: ${expression}`)
 }
 
-// What each scene shows once it is ready, and the part of the window that is kept.
-const SCENES = [
-    { name: 'chat', ready: `document.body.innerText.includes('Add a date if it matters')` },
-    {
-        name: 'ask',
-        width: 900,
-        height: 700,
-        ready: `document.body.innerText.includes('Allow once')`,
-    },
-    { name: 'changes', ready: `document.body.innerText.includes('new file mode')` },
-]
-
 mkdirSync(out, { recursive: true })
-for (const { name, ready, width = 1280, height = 800 } of SCENES) {
+for (const name of asked.take) {
+    const { ready, steps = [], width = 1280, height = 800 } = SCENES.find(s => s.name === name)
     for (const theme of ['light', 'dark']) {
         await call('Emulation.setDeviceMetricsOverride', {
             width,
@@ -115,12 +157,7 @@ for (const { name, ready, width = 1280, height = 800 } of SCENES) {
         })
         await call('Page.navigate', { url: `${address}?scene=${name}` })
         await pause(500)
-        if (name === 'changes') {
-            // The file's diff opens when its row is chosen.
-            await until(
-                `[...document.querySelectorAll('.saya-panel button')].some(b => b.textContent.includes('summary.md') && (b.click(), true))`
-            )
-        }
+        for (const step of steps) await until(step)
         await until(ready)
         // Fold what a reader would fold, with the app's own toggles.
         await run(`[...document.querySelectorAll('main button[aria-expanded="true"]')]
