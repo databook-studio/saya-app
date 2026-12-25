@@ -7,7 +7,11 @@ import { ReportContext } from '../report/context'
 import { TextScaleContext } from '../primitives/text-scale'
 import { RootContext } from '../primitives'
 import type { SettingsStore } from '../settings'
-import { ProviderNeededContext, ProviderSettingsContext } from '../transcript/provider-settings'
+import {
+    McpSettingsContext,
+    ProviderNeededContext,
+    ProviderSettingsContext,
+} from '../transcript/provider-settings'
 import { SaveTable } from '../transcript/save-table'
 import type { ChatHost } from './types'
 
@@ -17,6 +21,7 @@ export function ShellProviders({
     settings,
     onProviderSettings,
     providerMissing,
+    onMcpSettings,
     host,
     scale,
     reminders,
@@ -29,6 +34,7 @@ export function ShellProviders({
     onProviderSettings: (() => void) | undefined
     /** No model provider is set up yet. */
     providerMissing: boolean
+    onMcpSettings: () => void
     /** The text size as a factor. */
     scale: number
     /** Saves a table or a diagram from an answer, when it can. */
@@ -44,21 +50,23 @@ export function ShellProviders({
                 <ProviderNeededContext.Provider
                     value={providerMissing ? onProviderSettings : undefined}
                 >
-                    <TextScaleContext.Provider value={scale}>
-                        <SaveTable.Provider value={host.exportCsv}>
-                            <SavePicture.Provider value={host.exportPicture}>
-                                <ModelPrefsProvider settings={settings}>
-                                    <ReminderCards.Provider value={reminders}>
-                                        <PromptsContext.Provider value={prompts}>
-                                            <ReportContext.Provider value={report}>
-                                                {children}
-                                            </ReportContext.Provider>
-                                        </PromptsContext.Provider>
-                                    </ReminderCards.Provider>
-                                </ModelPrefsProvider>
-                            </SavePicture.Provider>
-                        </SaveTable.Provider>
-                    </TextScaleContext.Provider>
+                    <McpSettingsContext.Provider value={onMcpSettings}>
+                        <TextScaleContext.Provider value={scale}>
+                            <SaveTable.Provider value={host.exportCsv}>
+                                <SavePicture.Provider value={host.exportPicture}>
+                                    <ModelPrefsProvider settings={settings}>
+                                        <ReminderCards.Provider value={reminders}>
+                                            <PromptsContext.Provider value={prompts}>
+                                                <ReportContext.Provider value={report}>
+                                                    {children}
+                                                </ReportContext.Provider>
+                                            </PromptsContext.Provider>
+                                        </ReminderCards.Provider>
+                                    </ModelPrefsProvider>
+                                </SavePicture.Provider>
+                            </SaveTable.Provider>
+                        </TextScaleContext.Provider>
+                    </McpSettingsContext.Provider>
                 </ProviderNeededContext.Provider>
             </ProviderSettingsContext.Provider>
         </RootContext.Provider>

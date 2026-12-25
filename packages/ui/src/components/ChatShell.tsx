@@ -118,6 +118,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
             report={extras.report.open}
             settings={local.settings}
             providerMissing={providerMissing}
+            onMcpSettings={() => openSettings('MCP servers')}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
             }

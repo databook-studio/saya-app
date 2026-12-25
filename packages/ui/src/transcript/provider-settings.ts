@@ -5,3 +5,6 @@ export const ProviderSettingsContext = createContext<(() => void) | undefined>(u
 
 /** Set only while no model provider is set up: opens the place to set one up. */
 export const ProviderNeededContext = createContext<(() => void) | undefined>(undefined)
+
+/** Opens Settings on the MCP page. */
+export const McpSettingsContext = createContext<(() => void) | undefined>(undefined)

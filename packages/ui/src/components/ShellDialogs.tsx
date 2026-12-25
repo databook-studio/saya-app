@@ -24,7 +24,7 @@ type Props = {
     onPrefs: (patch: Partial<AppSettings>) => void
     settingsOpen: boolean
     /** Open settings on this page instead of General. */
-    settingsSection: 'Providers' | 'About' | undefined
+    settingsSection: 'Providers' | 'About' | 'MCP servers' | undefined
     onCloseSettings: () => void
     skillsOpen: boolean
     onCloseSkills: () => void

@@ -15,6 +15,7 @@ import { useForgetRemembered } from './useForgetRemembered'
 import { useMessageOps } from './useMessageOps'
 import type { Insertion } from './useReview'
 import type { ChatHost } from './types'
+import { McpStartNotice } from './McpStartNotice'
 import { EngineStatus } from './EngineStatus'
 import { HelperNote } from './HelperNote'
 import { hostFor } from './plain-folder'
@@ -142,6 +143,7 @@ export function Conversation({
                     </button>
                 </p>
             )}
+            <McpStartNotice session={session} />
             {gone && (
                 <p className="saya-banner" role="status" data-level="warning">
                     This chat’s files are gone, so it can only be read. Start a new chat to carry
