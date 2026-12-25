@@ -1,8 +1,11 @@
 /* The three-pane frame: sidebar | centre | right panel, hairline borders, no shadows. */
 .saya-root {
+    /* 28% of the window at 100% text; more for larger text, so names are not cut short. */
+    --saya-sidebar-cap: min(calc(28% * var(--saya-scale, 1)), 40%);
     display: grid;
     grid-template-columns:
-        min(calc(var(--saya-sidebar-w, 260px) * var(--saya-scale, 1)), 28%) minmax(0, 1fr)
+        min(calc(var(--saya-sidebar-w, 260px) * var(--saya-scale, 1)), var(--saya-sidebar-cap))
+        minmax(0, 1fr)
         min(calc(var(--saya-panel-w, 400px) * var(--saya-scale, 1)), 36%);
     overflow: hidden;
 }
@@ -16,7 +19,7 @@
 
 .saya-root[data-panel='closed'] {
     grid-template-columns:
-        min(calc(var(--saya-sidebar-w, 260px) * var(--saya-scale, 1)), 28%)
+        min(calc(var(--saya-sidebar-w, 260px) * var(--saya-scale, 1)), var(--saya-sidebar-cap))
         minmax(0, 1fr) 0;
 }
 

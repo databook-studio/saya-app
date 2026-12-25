@@ -63,6 +63,20 @@ type Props = {
 }
 
 const NO_PROMPTS: never[] = []
+/**
+ * As tall as what the box shows. An empty one is measured with its placeholder, which WebKit
+ * leaves out of the height, so that a large text size does not clip it.
+ */
+function fitHeight(el: HTMLTextAreaElement) {
+    const empty = el.value === ''
+    if (empty) el.value = el.placeholder
+    el.style.height = 'auto'
+    // The cap grows with the text size (the root font size; 16 px is 100%).
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    el.style.height = `${Math.min(el.scrollHeight, (200 * root) / 16)}px`
+    if (empty) el.value = ''
+}
+
 const byteLength = (text: string) => new TextEncoder().encode(text).length
 /**
  * Multiline input: Enter sends (or queues), Shift+Enter adds a line, Escape stops a running turn,
@@ -116,19 +130,17 @@ export function Composer({
         (value.trim().length > 0 || hasAttachments)
     const hint = hintFor(value, commands)
     const idleHint = idle ? placeholder : 'Queue a message… (Esc stops the reply)'
+    const shownPlaceholder = disabledReason ?? hint ?? idleHint
 
     useEffect(() => {
         const el = area.current
         if (!el) return
-        el.style.height = 'auto'
-        // The cap grows with the text size (the root font size; 16 px is 100%).
-        const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-        el.style.height = `${Math.min(el.scrollHeight, (200 * root) / 16)}px`
+        fitHeight(el)
         if (caretAfter.current !== undefined) {
             el.setSelectionRange(caretAfter.current, caretAfter.current)
             caretAfter.current = undefined
         }
-    }, [value, scale])
+    }, [value, scale, shownPlaceholder])
 
     useEffect(() => {
         const el = area.current
@@ -215,7 +227,7 @@ export function Composer({
                     ref={area}
                     className="saya-input"
                     aria-label="Message"
-                    placeholder={disabledReason ?? hint ?? idleHint}
+                    placeholder={shownPlaceholder}
                     rows={1}
                     value={value}
                     disabled={disabledReason !== undefined}
