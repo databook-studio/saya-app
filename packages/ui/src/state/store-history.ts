@@ -92,13 +92,34 @@ export abstract class StoreHistory extends StoreSlots {
         return result
     }
 
+    /** Closes a quiet chat and loads it again, so that it starts its tool servers anew. */
+    async openAgain(sessionId: string): Promise<void> {
+        const view = this.snapshot.sessions[sessionId]
+        if (!view) return
+        const busy = async () => !this.isQuiet(sessionId) || this.hasRunningCommand(sessionId)
+        if (await busy())
+            return this.patch({
+                notice: 'This chat is still working. Reopen it when it is done.',
+            })
+        // It can only be read back once the engine lists it.
+        if (!this.isRecorded(sessionId)) await this.refreshList()
+        if (!this.isRecorded(sessionId))
+            return this.patch({ notice: 'Send a message in this chat before you reopen it.' })
+        await this.reopen(view, true)
+    }
+
     /** Closes and loads the chat again: the engine reopened it, and its history is the truth. */
-    private async reopen(view: { sessionId: string; cwd: string }): Promise<void> {
+    private async reopen(
+        view: { sessionId: string; cwd: string },
+        /** Give it its settings back: the engine loads a chat with its own. */
+        restore = false
+    ): Promise<void> {
         try {
             await this.client.closeSession(view.sessionId)
         } catch (error) {
             return this.fail(error)
         }
+        if (restore) this.slots.evict(view.sessionId)
         if (await this.replay(view.sessionId, view.cwd, false))
             void this.refreshDetails(view.sessionId)
         void this.refreshList()

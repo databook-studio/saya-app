@@ -73,6 +73,8 @@ export interface McpServer {
     tools: number
     /** One redacted line, only on a failed server. */
     error?: string
+    /** The chat is without it, or has lost it, until the person signs in. */
+    needsSignIn?: true
 }
 
 export function parseSessionDetails(value: unknown): SessionDetails {
@@ -105,6 +107,7 @@ export function parseSessionDetails(value: unknown): SessionDetails {
             }
             const error = r.optStr(s, 'error', at)
             if (error !== undefined) server.error = error
+            if (s.needsSignIn === true) server.needsSignIn = true
             return server
         }),
         ...hooksOf(r, o),

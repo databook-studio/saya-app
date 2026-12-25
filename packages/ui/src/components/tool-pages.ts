@@ -6,6 +6,7 @@ import type { ChatHost } from './types'
 /** The MCP page's means: only where the engine lets servers be configured and the host keeps keys. */
 export function mcpConfig(client: AcpClient, host: ChatHost): McpConfig | undefined {
     const offered = client.capabilities?.saya.mcp?.config
+    const signIn = client.capabilities?.saya.mcp?.signIn
     const { providerKeys: keys, pickProgram } = host
     if (!offered || !keys || !client.capabilities?.saya.setup) return undefined
     const { saya } = client
@@ -16,6 +17,17 @@ export function mcpConfig(client: AcpClient, host: ChatHost): McpConfig | undefi
         test: request => saya.mcp.test(request),
         plan: mcp => saya.setup.plan({ mcp }),
         apply: planId => saya.setup.apply(planId),
+        ...(signIn
+            ? {
+                  signIn: {
+                      seconds: signIn.seconds,
+                      start: server => saya.mcp.signIn.start(server),
+                      cancel: name => saya.mcp.signIn.cancel(name),
+                      address: name => saya.mcp.signIn.address(name),
+                      out: name => saya.mcp.signIn.out(name),
+                  },
+              }
+            : {}),
         ...(pickProgram ? { pickProgram } : {}),
     }
 }

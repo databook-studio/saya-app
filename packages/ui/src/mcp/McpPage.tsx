@@ -9,6 +9,7 @@ import { draftOf, emptyDraft, entryOf, named, notItsOwn, type Draft } from './mo
 import { ServerForm } from './ServerForm'
 import { ServerReview } from './ServerReview'
 import { ServerRow } from './ServerRow'
+import { SignIn } from './SignIn'
 import type { McpConfig } from './types'
 
 /** Test results for as long as this engine client lives, by what was tested. */
@@ -231,7 +232,9 @@ export function McpPage({ api, cwd, children }: Props) {
                                 onTest={() => void test(server)}
                                 onEdit={() => open(draftOf(server))}
                                 onRemove={() => setAsking({ remove: server })}
-                            />
+                            >
+                                <SignIn api={api} server={server} onChanged={load} />
+                            </ServerRow>
                         ))}
                     </ul>
                 </Group>

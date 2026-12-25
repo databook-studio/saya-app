@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { McpStatement } from '@saya/acp-client'
+import { Disclosure } from '../settings/kit'
 import { keyText, reachText, warningText } from './words'
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -23,6 +24,27 @@ const Lines = ({ lines }: { lines: string[] }) =>
             ))}
         </ol>
     )
+
+/**
+ * What a program is given beyond its own variables. The engine says which are the usual system
+ * settings; anything else is named at once.
+ */
+function Given({ passed, usual }: { passed: string[]; usual: string[] }) {
+    const others = passed.filter(name => !usual.includes(name))
+    return (
+        <>
+            {others.length > 0 && <Lines lines={others} />}
+            {usual.length > 0 && (
+                <>
+                    <span>The usual system settings</span>
+                    <Disclosure label="Show their names">
+                        <Lines lines={usual} />
+                    </Disclosure>
+                </>
+            )}
+        </>
+    )
+}
 
 /** Exactly what would run, or where data would go, in the engine's own words. */
 export function StatementView({ statement: s }: { statement: McpStatement }) {
@@ -75,6 +97,11 @@ export function StatementView({ statement: s }: { statement: McpStatement }) {
                         <Fact label="Variables">
                             <Lines lines={keys} />
                         </Fact>
+                        {s.alsoPassed.length > 0 && (
+                            <Fact label="Also given">
+                                <Given passed={s.alsoPassed} usual={s.usualSettings ?? []} />
+                            </Fact>
+                        )}
                     </>
                 ) : (
                     <>

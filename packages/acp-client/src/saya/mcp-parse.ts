@@ -4,6 +4,7 @@ import type {
     McpKeyRow,
     McpList,
     McpServerRow,
+    McpSignInState,
     McpStatement,
     McpTestResult,
     WebSearchStatus,
@@ -11,6 +12,8 @@ import type {
 } from './mcp-types'
 
 const flag = (o: Record<string, unknown>, key: string) => o[key] === true
+
+const SIGN_IN: readonly McpSignInState[] = ['signed-in', 'needed', 'not-used', 'unknown']
 
 function keyRows(r: Reader, list: unknown[], at: string): McpKeyRow[] {
     return list.map((item, i) => {
@@ -59,6 +62,8 @@ export function parseStatement(r: Reader, item: unknown, at: string): McpStateme
         alsoPassed: strings(r.optArr(o, 'alsoPassed', at)),
         env: keyRows(r, r.optArr(o, 'env', at) ?? [], `${at}.env`),
     }
+    const usual = r.optArr(o, 'usualSettings', at)
+    if (usual) program.usualSettings = program.alsoPassed.filter(name => usual.includes(name))
     const found = r.optStr(o, 'foundAt', at)
     if (found !== undefined) program.foundAt = found
     if (typeof o.found === 'boolean') program.found = o.found
@@ -82,6 +87,8 @@ export function parseMcpList(method: string, value: unknown): McpList {
                 used: flag(row, 'used'),
             }
             if (typeof row.sameNameAsUsed === 'boolean') server.sameNameAsUsed = row.sameNameAsUsed
+            const state = SIGN_IN.find(known => known === row.signInState)
+            if (state) server.signInState = state
             return server
         }),
     }

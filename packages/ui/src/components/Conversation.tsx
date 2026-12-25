@@ -151,7 +151,14 @@ export function Conversation({
                     </button>
                 </p>
             )}
-            <McpStartNotice session={session} />
+            <McpStartNotice
+                session={session}
+                onReopen={
+                    session && !readOnly && state.features.close && state.features.load
+                        ? () => void store.openAgain(session.sessionId)
+                        : undefined
+                }
+            />
             {gone && (
                 <p className="saya-banner" role="status" data-level="warning">
                     This chat’s files are gone, so it can only be read. Start a new chat to carry

@@ -16,6 +16,9 @@ const NEW = {
 describe('the MCP and web search pages', () => {
     it('are offered only by an engine that says it can, on a host that keeps keys', () => {
         expect(mcpConfig(client(NEW), host)).toBeDefined()
+        expect(mcpConfig(client(NEW), host)?.signIn).toBeUndefined()
+        const signs = client({ ...NEW, mcp: { ...NEW.mcp, signIn: { seconds: 300 } } })
+        expect(mcpConfig(signs, host)?.signIn?.seconds).toBe(300)
         expect(webSearchConfig(client(NEW), host)?.services).toEqual(['searxng', 'brave'])
         const older = client({ mcp: { maxServers: 32 }, setup: { version: 3 } })
         expect(mcpConfig(older, host)).toBeUndefined()

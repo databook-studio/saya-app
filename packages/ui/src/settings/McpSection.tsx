@@ -44,9 +44,13 @@ function Switches({ pages }: Props) {
                         <div className="saya-settings-row-main">
                             <strong className="saya-label">{server.name}</strong>
                             <span className="saya-actions">
-                                <StatusText tone={STATUS[server.status]?.tone}>
-                                    {STATUS[server.status]?.words ?? server.status}
-                                </StatusText>
+                                {server.needsSignIn ? (
+                                    <StatusText tone="warning">Needs sign-in</StatusText>
+                                ) : (
+                                    <StatusText tone={STATUS[server.status]?.tone}>
+                                        {STATUS[server.status]?.words ?? server.status}
+                                    </StatusText>
+                                )}
                                 <span className="saya-help">{tools(server.tools)}</span>
                             </span>
                         </div>
@@ -56,7 +60,15 @@ function Switches({ pages }: Props) {
                             disabled={pending === server.name}
                             onChange={on => void toggle(server, on)}
                         />
-                        {server.error && <p className="saya-settings-row-error">{server.error}</p>}
+                        {server.needsSignIn ? (
+                            <p className="saya-help">
+                                Sign in to it, then reopen this chat to use it.
+                            </p>
+                        ) : (
+                            server.error && (
+                                <p className="saya-settings-row-error">{server.error}</p>
+                            )
+                        )}
                     </li>
                 ))}
             </ul>

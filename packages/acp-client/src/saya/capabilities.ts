@@ -36,6 +36,8 @@ export interface SayaAgentCapabilities {
         maxErrorChars: number
         /** A host may add, change, test and remove servers. */
         config?: { maxConfigured: number; testSeconds: number }
+        /** A host may sign in to a saved server; one sign-in ends by itself after `seconds`. */
+        signIn?: { seconds: number }
     }
     /** Whether the user opted in to a bypass mode in chats (`allowBypassInEditors`). */
     bypass?: { allowed: boolean }
@@ -168,6 +170,8 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
                 maxConfigured: r.num(m.config, 'maxConfigured', `${at}.mcp.config`),
                 testSeconds: r.num(m.config, 'testSeconds', `${at}.mcp.config`),
             }
+        if (isObj(m.signIn) && m.signIn.version === 1)
+            out.mcp.signIn = { seconds: r.num(m.signIn, 'seconds', `${at}.mcp.signIn`) }
     }
     if (isObj(saya.bypass)) out.bypass = { allowed: saya.bypass.allowed === true }
     if (isObj(saya.setup)) {

@@ -16,13 +16,34 @@ export class ToolsScript {
             headers: [key('Authorization', 'env', 'TEAM_TOKEN', false, false)],
             warnings: [],
             digest: 'd-team',
+            signInState: 'not-used',
             layer: 'user',
             editable: true,
             used: true,
         },
+        {
+            name: 'calendar',
+            kind: 'web',
+            url: 'https://calendar.example.com/mcp',
+            reach: 'internet',
+            encrypted: true,
+            signIn: true,
+            headers: [],
+            warnings: [],
+            digest: 'd-calendar',
+            layer: 'user',
+            editable: true,
+            used: true,
+            signInState: 'needed',
+        },
         { ...program('notes', 'npx', ['-y', 'notes-server'], 'project'), editable: false },
     ]
     private search: Params | undefined
+    private ends: ((ok: boolean) => void) | undefined
+
+    private stands(name: unknown, signInState: string): void {
+        this.servers = this.servers.map(s => (s.name === name ? { ...s, signInState } : s))
+    }
 
     handle(method: string, params: Params): unknown {
         if (method === '_saya/mcp/list') return { servers: this.servers, truncated: false }
@@ -35,6 +56,26 @@ export class ToolsScript {
                 ],
                 dropped: [],
             }
+        if (method === '_saya/mcp/signIn')
+            return new Promise(resolve => {
+                this.ends = ok => {
+                    this.ends = undefined
+                    if (ok) this.stands(params.name, 'signed-in')
+                    resolve(ok ? { ok } : { ok, reason: 'cancelled', error: 'cancelled' })
+                }
+                setTimeout(() => this.ends?.(true), 8000)
+            })
+        if (method === '_saya/mcp/cancelSignIn') {
+            const cancelled = this.ends !== undefined
+            this.ends?.(false)
+            return { cancelled }
+        }
+        if (method === '_saya/mcp/signInAddress')
+            return { url: 'https://login.example.com/authorize?client_id=demo' }
+        if (method === '_saya/mcp/signOut') {
+            this.stands(params.name, 'needed')
+            return { signedOut: true }
+        }
         if (method === '_saya/websearch/test') return { ok: true, results: 3 }
         if (method === '_saya/setup/plan' && (params.mcp || params.webSearch)) {
             const planId = `tools-${++this.planned}`
@@ -159,6 +200,7 @@ export function withTools<T extends { agentCapabilities: { _meta: { saya: object
                         maxServers: 32,
                         maxErrorChars: 200,
                         config: { version: 1, maxConfigured: 8, testSeconds: 30 },
+                        signIn: { version: 1, seconds: 300 },
                     },
                     setup: {
                         ...saya.setup,

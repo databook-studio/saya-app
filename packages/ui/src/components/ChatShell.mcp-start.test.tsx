@@ -22,16 +22,24 @@ const advertising = {
     },
 }
 
-async function mount(status: string) {
+async function mount(status: string, more: object = {}) {
     const setup = fakeSetup()
     setup.engine.on('initialize', () => advertising)
-    setup.engine.on('session/list', () => ({ sessions: [] }))
-    setup.engine.on('session/prompt', () => ({ stopReason: 'end_turn' }))
+    let prompted = false
+    setup.engine.on('session/list', () => ({
+        sessions: prompted ? [{ sessionId: 's1', cwd: '/work', title: 'hi' }] : [],
+    }))
+    setup.engine.on('session/close', () => ({}))
+    setup.engine.on('session/load', () => ({ configOptions: [] }))
+    setup.engine.on('session/prompt', () => {
+        prompted = true
+        return { stopReason: 'end_turn' }
+    })
     setup.engine.on('_saya/sessionDetails', () => ({
         workspaceRoot: '/work',
         instructionFiles: [],
         skills: [],
-        mcpServers: [{ name: 'deadserver', status, tools: 0, error: 'closed its output' }],
+        mcpServers: [{ name: 'deadserver', status, tools: 0, error: 'closed its output', ...more }],
     }))
     render(<ChatShell client={setup.client} workspace="/work" host={{ openExternal: vi.fn() }} />)
     await waitFor(() => expect(storeFor(setup.client).getSnapshot().engine.state).toBe('ready'))
@@ -57,5 +65,31 @@ describe('an MCP server that did not start', () => {
     it('says nothing when all started', async () => {
         await mount('connected')
         expect(screen.queryByText(/did not start/)).toBeNull()
+    })
+
+    it('that waits for a sign-in says so, and leads to where that is done', async () => {
+        const error = 'not signed in: run `saya mcp login deadserver`'
+        const setup = await mount('failed', { needsSignIn: true, error })
+        const said = await screen.findByText(/The MCP server deadserver needs you to sign in/)
+        expect(screen.queryByText(/did not start/)).toBeNull()
+        expect(document.body).not.toHaveTextContent('saya mcp login')
+        const notice = within(said.closest('p')!)
+        // Reopening starts the servers again: the chat is closed, then loaded.
+        await userEvent.click(notice.getByRole('button', { name: 'Reopen this chat' }))
+        await waitFor(() => expect(setup.engine.count('session/load')).toBe(1))
+        expect(setup.engine.count('session/close')).toBe(1)
+        await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }))
+        const dialog = within(await screen.findByRole('dialog', { name: 'Settings' }))
+        expect(dialog.getByRole('tab', { name: 'MCP servers' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        )
+        expect(dialog.getByText('Needs sign-in')).toBeInTheDocument()
+        expect(dialog.queryByText(/saya mcp login/)).toBeNull()
+    })
+
+    it('that lost its sign-in while it was connected says so too', async () => {
+        await mount('connected', { needsSignIn: true, error: undefined })
+        await screen.findByText(/deadserver needs you to sign in/)
     })
 })

@@ -1,6 +1,6 @@
 import type { McpTestResult } from '@saya/acp-client'
 import { StatusText } from '../settings/kit'
-import { NOT_FOUND, notStarted } from './words'
+import { NOT_FOUND, notStarted, SIGN_IN_FIRST, wantsSignIn } from './words'
 
 /** What a test found. Everything the server wrote is shown as plain text. */
 export function TestOutcome({ result }: { result: McpTestResult }) {
@@ -8,7 +8,11 @@ export function TestOutcome({ result }: { result: McpTestResult }) {
         return (
             <div role="alert" className="saya-mcp-outcome">
                 <StatusText tone="error">The test failed</StatusText>
-                {result.error && <p className="saya-help">{result.error}</p>}
+                {result.error && (
+                    <p className="saya-help">
+                        {wantsSignIn(result.error) ? SIGN_IN_FIRST : result.error}
+                    </p>
+                )}
                 {notStarted(result.error) && <p className="saya-help">{NOT_FOUND}</p>}
             </div>
         )

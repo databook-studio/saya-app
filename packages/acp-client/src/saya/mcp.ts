@@ -1,5 +1,6 @@
 import type { AgentCapabilities } from '../protocol/results'
 import type { ExtensionHost } from './extensions'
+import { SayaMcpSignIn } from './mcp-sign-in'
 import { parseMcpList, parseMcpTest } from './mcp-parse'
 import type { McpList, McpTestRequest, McpTestResult } from './mcp-types'
 import { UNTIMED } from './untimed'
@@ -11,7 +12,11 @@ export const hasMcpConfig = (c: AgentCapabilities) => c.saya.mcp?.config !== und
  * listing starts and contacts nothing.
  */
 export class SayaMcp {
-    constructor(private readonly host: ExtensionHost) {}
+    readonly signIn: SayaMcpSignIn
+
+    constructor(private readonly host: ExtensionHost) {
+        this.signIn = new SayaMcpSignIn(host)
+    }
 
     /** The engine lets a host add, change and remove servers. */
     get configurable(): boolean {

@@ -13,22 +13,44 @@ fn text(value: &Value) -> String {
     shown::text(value.as_str().unwrap_or("(not stated)"), WIDTH)
 }
 
+fn key(out: &mut String, row: &Value, label: &str) {
+    let from = match row["from"].as_str() {
+        Some("keyring") => "the stored key",
+        Some("env") => "the environment variable",
+        _ => "a key from",
+    };
+    out.push_str(&format!("{label}: {from} {}", text(&row["key"])));
+    if row["ownKey"] != true {
+        out.push_str("\n  NOT THIS SERVER'S OWN KEY. It may be used elsewhere too.");
+    }
+    out.push('\n');
+}
+
 fn keys(out: &mut String, server: &Value, list: &str, label: &str) {
     for row in server[list].as_array().into_iter().flatten() {
-        let from = match row["from"].as_str() {
-            Some("keyring") => "the stored key",
-            Some("env") => "the environment variable",
-            _ => "a key from",
-        };
+        key(out, row, &format!("{label} {}", text(&row["name"])));
+    }
+}
+
+/// What a program gets beyond its own variables. The engine says which are the usual system
+/// settings; every other one is named.
+fn given(out: &mut String, server: &Value) {
+    let names = |list: &str| server[list].as_array().cloned().unwrap_or_default();
+    let usual = names("usualSettings");
+    let (known, others): (Vec<Value>, Vec<Value>) = names("alsoPassed")
+        .into_iter()
+        .partition(|name| usual.contains(name));
+    if !known.is_empty() {
+        out.push_str("Also given: the usual system settings\n");
+    }
+    for name in others.iter().take(MAX_ARGS) {
+        out.push_str(&format!("Also given: {}\n", text(name)));
+    }
+    if others.len() > MAX_ARGS {
+        let more = others.len() - MAX_ARGS;
         out.push_str(&format!(
-            "{label} {}: {from} {}",
-            text(&row["name"]),
-            text(&row["key"])
+            "WARNING: {more} more variables are not listed here.\n"
         ));
-        if row["ownKey"] != true {
-            out.push_str("\n  NOT THIS SERVER'S OWN KEY. It may be used elsewhere too.");
-        }
-        out.push('\n');
     }
 }
 
@@ -45,10 +67,7 @@ fn search(out: &mut String, change: &Value) {
     out.push_str("Your search words, and the search key, can go to this service.\n");
 }
 
-fn one(out: &mut String, server: &Value) {
-    if server["kind"] == "search" {
-        return search(out, server);
-    }
+fn named(out: &mut String, server: &Value) {
     out.push_str(&format!("Server: {}\n", text(&server["name"])));
     for warning in server["warnings"].as_array().into_iter().flatten() {
         let why = match warning["reason"].as_str() {
@@ -59,11 +78,38 @@ fn one(out: &mut String, server: &Value) {
         };
         out.push_str(&format!("WARNING: {} {why}.\n", text(&warning["field"])));
     }
+}
+
+fn address_of(out: &mut String, server: &Value) {
+    out.push_str(&format!("Address: {}\n", text(&server["url"])));
+    if server["encrypted"] != true {
+        out.push_str("The connection is not encrypted.\n");
+    }
+}
+
+/// The question before the browser is opened for `server`.
+pub(super) fn sign_in(server: &Value) -> (&'static str, String) {
+    let mut body = String::new();
+    named(&mut body, server);
+    address_of(&mut body, server);
+    if server["clientSecret"].is_object() {
+        key(&mut body, &server["clientSecret"], "Sent to sign in");
+    }
+    body.push_str(
+        "\nSAYA will contact this address, register itself if asked to, and open your browser \
+         at a page this server chooses. Signing in there lets SAYA use your account with it.\n\n\
+         Allow it only if you know where it comes from.",
+    );
+    ("Allow SAYA to sign in to this server?", body)
+}
+
+fn one(out: &mut String, server: &Value) {
+    if server["kind"] == "search" {
+        return search(out, server);
+    }
+    named(out, server);
     if server["kind"] == "web" {
-        out.push_str(&format!("Address: {}\n", text(&server["url"])));
-        if server["encrypted"] != true {
-            out.push_str("The connection is not encrypted.\n");
-        }
+        address_of(out, server);
         keys(out, server, "headers", "Header");
         out.push_str("Your questions and data can go to this address.\n");
         return;
@@ -90,6 +136,7 @@ fn one(out: &mut String, server: &Value) {
     }
     out.push_str(&format!("Folder: {}\n", text(&server["folder"])));
     keys(out, server, "env", "Variable");
+    given(out, server);
     out.push_str("This program runs on this computer with your rights.\n");
 }
 

@@ -48,6 +48,13 @@ impl Seen {
         self.plans.iter().rev().find(|p| Some(p.id.as_str()) == id)
     }
 
+    /// The server the engine last described under this name and digest.
+    pub fn server(&self, params: &Value) -> Option<&Value> {
+        let digest = params["digest"].as_str()?;
+        let mut latest = self.servers.iter().rev();
+        latest.find(|s| s["digest"] == digest && s["name"] == params["name"])
+    }
+
     /// Notes one line from the engine. A predecessor's late line is ignored.
     pub fn hear(&mut self, generation: u64, line: &str) {
         const MARKS: [&str; 6] = [
@@ -102,7 +109,8 @@ impl Seen {
 pub(super) fn what(server: &Value) -> String {
     let mut server = server.clone();
     if let Some(object) = server.as_object_mut() {
-        for key in ["layer", "editable", "used", "sameNameAsUsed", "digest"] {
+        let standing = ["layer", "editable", "used", "sameNameAsUsed", "signInState"];
+        for key in standing.into_iter().chain(["digest"]) {
             object.remove(key);
         }
         for list in ["env", "headers"] {

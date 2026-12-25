@@ -77,6 +77,7 @@ export { FORK_METHOD, REWIND_METHOD, parseForkResult, parseRewindResult } from '
 export type { ForkResult, RewindRequest, RewindResult, RewindScope } from './rewind'
 export { SayaSetup } from './setup'
 export { SayaMcp } from './mcp'
+export { SayaMcpSignIn } from './mcp-sign-in'
 export type * from './mcp-types'
 export type {
     CheckCode,

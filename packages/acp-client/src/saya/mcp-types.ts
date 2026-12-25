@@ -32,6 +32,8 @@ export type McpStatement = {
           /** A folder put first on the server's `PATH`. */
           pathAdds?: string
           alsoPassed: string[]
+          /** Those of `alsoPassed` the engine calls usual system settings. */
+          usualSettings?: string[]
           env: McpKeyRow[]
       }
     | {
@@ -45,12 +47,21 @@ export type McpStatement = {
       }
 )
 
+/** How a server in use stands. `unknown`: the key store could not be read. */
+export type McpSignInState = 'signed-in' | 'needed' | 'not-used' | 'unknown'
+
+/** How a sign-in ended. `error` is one line in the engine's words. */
+export type McpSignInResult =
+    { ok: true } | { ok: false; reason: 'cancelled' | 'timed-out' | 'failed'; error: string }
+
 /** A configured server: its statement, and which file it comes from. */
 export type McpServerRow = McpStatement & {
     layer: string
     editable: boolean
     used: boolean
     sameNameAsUsed?: boolean
+    /** Absent for a server not in use, and from an engine that does not say. */
+    signInState?: McpSignInState
 }
 
 export interface McpList {

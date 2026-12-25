@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { McpServerRow, McpTestResult } from '@saya/acp-client'
 import { StatusText } from '../settings/kit'
 import { TestOutcome } from './TestOutcome'
@@ -11,6 +12,8 @@ type Props = {
     onTest(): void
     onEdit(): void
     onRemove(): void
+    /** Its sign-in, where it has one. */
+    children?: ReactNode
 }
 
 /** Why a server cannot be changed here, in words. */
@@ -26,7 +29,7 @@ function locked(server: McpServerRow): string | undefined {
 const unreadable = (s: McpServerRow) =>
     s.warnings.some(w => w.reason === 'hidden-secret' || w.reason === 'hidden-characters')
 
-export function ServerRow({ server, result, testing, busy, ...on }: Props) {
+export function ServerRow({ server, result, testing, busy, children, ...on }: Props) {
     const keys = server.kind === 'program' ? server.env : server.headers
     const reason = locked(server)
     return (
@@ -53,6 +56,7 @@ export function ServerRow({ server, result, testing, busy, ...on }: Props) {
                 </p>
             ))}
             {reason && <p className="saya-help">{reason}</p>}
+            {children}
             {result && <TestOutcome result={result} />}
             {!result && server.used && <p className="saya-help">Not tested since SAYA started.</p>}
             <div className="saya-actions">

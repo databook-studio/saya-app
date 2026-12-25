@@ -99,3 +99,11 @@
 .saya-mcp-arg > .saya-icon-btn {
     flex: none;
 }
+.saya-mcp-sign-in {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+}
+.saya-mcp-sign-in p {
+    margin: 0;
+}
