@@ -13,10 +13,12 @@ export function useReveal<T extends HTMLElement>(fieldId?: string) {
         if (!field) return
         field.focus({ preventScroll: true })
         field.setAttribute('aria-invalid', 'true')
-        field.setAttribute('aria-describedby', id)
+        const before = field.getAttribute('aria-describedby')
+        field.setAttribute('aria-describedby', before ? `${before} ${id}` : id)
         return () => {
             field.removeAttribute('aria-invalid')
-            field.removeAttribute('aria-describedby')
+            if (before) field.setAttribute('aria-describedby', before)
+            else field.removeAttribute('aria-describedby')
         }
     }, [fieldId, id])
     return { ref, id }

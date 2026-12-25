@@ -155,9 +155,14 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
                     </div>
                     {service === 'searxng' && (
                         <div className="saya-setup-field">
+                            <p className="saya-help" id="saya-search-limit">
+                                A search service on this computer over http cannot be used yet: the
+                                address must start with https.
+                            </p>
                             <label htmlFor="saya-search-address">Address</label>
                             <input
                                 id="saya-search-address"
+                                aria-describedby="saya-search-limit"
                                 className="saya-input"
                                 placeholder="https://search.example.com/search"
                                 spellCheck={false}
