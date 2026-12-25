@@ -16,6 +16,13 @@ function Engine-Configures-Mcp($app) {
     if (-not $child.WaitForExit(10000)) { $child.Kill() }
     [bool]($reply | ConvertFrom-Json).result.agentCapabilities._meta.saya.mcp.config
 }
+# A real click lands only on what is in view: focusing scrolls it there first.
+function Press($process, $name, $type = [System.Windows.Automation.ControlType]::Button) {
+    $element = Find $process $name $type
+    $element.SetFocus()
+    Start-Sleep -Milliseconds 300
+    Click-Element $element
+}
 function Fill($process, $name, $words) {
     (Find $process $name ([System.Windows.Automation.ControlType]::Edit)).SetFocus()
     # SendKeys reads these as commands unless each is in braces.
@@ -60,39 +67,39 @@ function Try-Mcp($process) {
     $mark = Join-Path $env:TEMP 'saya-fake-mcp-started'
     Remove-Item $mark -ErrorAction SilentlyContinue
     [void](Open-Settings $process)
-    Click $process 'MCP servers' ([System.Windows.Automation.ControlType]::TabItem)
-    Click $process 'Add a server'
+    Press $process 'MCP servers' ([System.Windows.Automation.ControlType]::TabItem)
+    Press $process 'Add a server'
     Fill $process 'Name' 'fixture'
     Fill $process 'Program' (Get-Command python).Source
-    Click $process 'Add an argument'
+    Press $process 'Add an argument'
     Fill $process 'Argument 1' (Join-Path $PSScriptRoot 'fake_mcp.py')
-    Click $process 'Add an argument'
+    Press $process 'Add an argument'
     Fill $process 'Argument 2' $mark
-    Click $process 'Continue'
+    Press $process 'Continue'
     Shown $process 'This program runs on this computer with your rights.'
     Shot '10-mcp-review'
 
-    Click $process 'Test'
+    Press $process 'Test'
     Answer $process "Don't allow"
-    Shown $process 'You did not allow it, so nothing was started or saved.'
+    Shown $process 'You did not allow it, so nothing was sent, started or saved.'
     if (Test-Path $mark) { throw 'the server was started after a no' }
     if (Saved-Servers) { throw 'a server was saved after a no' }
-    Click $process 'Save'
+    Press $process 'Save'
     Answer $process "Don't allow"
     if (Saved-Servers) { throw 'a server was saved after a no' }
 
-    Click $process 'Test'
+    Press $process 'Test'
     Answer $process 'Allow'
     Shown $process 'It works: 1 tool'
     if (-not (Test-Path $mark)) { throw 'the server was not started by the test' }
     Shot '10-mcp-tested'
     # The yes covers saving the same server: no second question.
-    Click $process 'Save'
+    Press $process 'Save'
     Start-Sleep 3
     if (-not (Saved-Servers)) { throw 'the server was not saved' }
     Shot '10-mcp-saved'
 
-    Click $process 'Remove'
+    Press $process 'Remove'
     Start-Sleep 1
     # The question's own "Remove" is the last one on the page.
     $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
@@ -103,6 +110,6 @@ function Try-Mcp($process) {
     Start-Sleep 3
     if (Saved-Servers) { throw 'the server was not removed' }
     "tool server: refused, then tested, saved and removed" | Tee-Object -Append (Join-Path $Look 'chat.txt')
-    Click $process 'Close settings'
+    Press $process 'Close settings'
     Start-Sleep 1
 }
