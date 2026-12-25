@@ -24,6 +24,8 @@ export interface ReminderListing {
     damaged: boolean
     /** Another running SAYA keeps them. */
     elsewhere: boolean
+    /** A chat's model may set, list and stop reminders. Off while the list cannot be read. */
+    modelMay: boolean
 }
 
 export interface ReminderWish {
@@ -43,6 +45,8 @@ export interface RemindersHost {
     listFor(chat: string): Promise<ReminderListing>
     /** For the model: false for one that was not set in this chat. */
     cancelFor(chat: string, id: string): Promise<boolean>
+    /** Turns the model's reminders on or off; kept with the list, not with the settings. */
+    allowModel(on: boolean): Promise<void>
     /** Its card was seen. */
     done(id: string): Promise<boolean>
     /** Again in 10 minutes. */

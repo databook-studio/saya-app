@@ -23,8 +23,6 @@ export interface AppSettings {
     checkPullRequests: boolean
     /** Ask the engine for a short written title per new chat. Read when the engine starts. */
     shortTitles: boolean
-    /** Whether the model may set reminders when asked. */
-    modelReminders: boolean
     /** Show the menu-bar icon (where the host has one). */
     menuBarIcon: boolean
     /** A mode id new chats start in. Never a bypass mode; applied only if the engine offers it. */
@@ -52,7 +50,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     checkPullRequests: false,
     menuBarIcon: true,
     shortTitles: true,
-    modelReminders: true,
     defaultMode: undefined,
     defaultModel: undefined,
     defaultEffort: undefined,
@@ -131,10 +128,6 @@ export function cleanSettings(raw: unknown): AppSettings {
         checkPullRequests: v['checkPullRequests'] === true,
         shortTitles:
             typeof v['shortTitles'] === 'boolean' ? v['shortTitles'] : DEFAULT_SETTINGS.shortTitles,
-        modelReminders:
-            typeof v['modelReminders'] === 'boolean'
-                ? v['modelReminders']
-                : DEFAULT_SETTINGS.modelReminders,
         menuBarIcon:
             typeof v['menuBarIcon'] === 'boolean' ? v['menuBarIcon'] : DEFAULT_SETTINGS.menuBarIcon,
         defaultMode: mode && !isBypassId(mode) ? mode : undefined,
@@ -171,5 +164,3 @@ export class SettingsStore extends PersistedStore<AppSettings> {
         this.change(cleanSettings({ ...this.snapshot, ...patch }))
     }
 }
-
-export const modelRemindersWanted = (saved: unknown): boolean => cleanSettings(saved).modelReminders

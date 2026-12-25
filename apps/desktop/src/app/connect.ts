@@ -1,6 +1,6 @@
 import pkg from '../../package.json'
 import { IncompatibleEngineError, type AcpClient, type Unsubscribe } from '@saya/acp-client'
-import { createChatClient, modelRemindersWanted, shortTitlesWanted } from '@saya/ui'
+import { createChatClient, shortTitlesWanted } from '@saya/ui'
 import { appStore } from '@/shared/app-data'
 import { reminderHost } from '@/shared/reminders'
 import {
@@ -67,7 +67,11 @@ export function createEngine(
             }
             // Read at each start: the titles choice is fixed once the engine is initialized.
             const generateTitles = await savedSettings().then(shortTitlesWanted, () => false)
-            const modelMay = () => savedSettings().then(modelRemindersWanted, () => false)
+            const modelMay = () =>
+                reminderHost.list().then(
+                    listing => listing.modelMay,
+                    () => false
+                )
             const reminders = (await modelMay())
                 ? { host: reminderHost, enabled: modelMay }
                 : undefined

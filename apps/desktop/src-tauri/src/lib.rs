@@ -146,6 +146,7 @@ pub fn run() {
             reminders::commands::reminders_cancel,
             reminders::commands::reminders_done,
             reminders::commands::reminders_snooze,
+            reminders::commands::reminders_allow_model,
             power::commands::keep_awake,
             tray::commands::tray_set_state,
             tray::commands::tray_set_visible,

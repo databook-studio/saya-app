@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { remindersLogFor } from '../src/reminders/log'
 import { requestKey } from '../src/reminders/log'
-import { box, engine, listed, memory, mount, sidebar, FOLDER } from './no-folder-shell'
+import { box, engine, listed, mount, sidebar, FOLDER } from './no-folder-shell'
 import { daily, remindersHost, timer } from './reminders-host'
 
 afterEach(cleanup)
@@ -187,8 +187,8 @@ describe('the page', () => {
 })
 
 describe('the model’s setting', () => {
-    it('is on the page only with an engine that has the tool, and is saved', async () => {
-        const settings = memory()
+    it('is on the page only with an engine that has the tool, and is kept by the app', async () => {
+        const fake = remindersHost()
         const setup = engine()
         setup.engine.on('initialize', () => ({
             protocolVersion: 1,
@@ -198,18 +198,14 @@ describe('the model’s setting', () => {
                 _meta: { saya: { reminders: { version: 1 } } },
             },
         }))
-        await mount(setup, { reminders: remindersHost().host, settings })
+        await mount(setup, { reminders: fake.host })
         const { user, page } = await openPage()
         const allow = await page.findByRole('switch', { name: 'Let the model set reminders' })
         expect(allow).toBeChecked()
         expect(page.getByText(/ask SAYA in a chat/)).toBeVisible()
         await user.click(allow)
         expect(allow).not.toBeChecked()
-        await waitFor(() =>
-            expect(settings.save).toHaveBeenLastCalledWith(
-                expect.objectContaining({ modelReminders: false })
-            )
-        )
+        await waitFor(() => expect(fake.host.allowModel).toHaveBeenCalledWith(false))
     })
 })
 

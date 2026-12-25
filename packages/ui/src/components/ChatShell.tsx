@@ -106,7 +106,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
 
     const resize = { layout, dispatch, scale: text.scale }
 
-    const extras = useShellExtras(host, store, state, known, local.settings, prefs, root)
+    const extras = useShellExtras(host, store, state, known, root)
     const update = useUpdates({ host, store, state, needsYou, local, openLink, container: root })
     return (
         <ShellProviders

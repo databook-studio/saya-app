@@ -14,11 +14,9 @@ export function useShellExtras(
     store: Reminders[1],
     state: Parameters<typeof useReport>[1],
     known: Reminders[2],
-    settings: Reminders[3],
-    prefs: Reminders[4],
     root: HTMLElement | null
 ) {
-    const reminders = useShellReminders(host, store, known, settings, prefs)
+    const reminders = useShellReminders(host, store, known)
     const prompts = usePrompts(host.prompts, store, root)
     const report = useReport(host, state)
     const view = useMemo(

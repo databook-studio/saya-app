@@ -394,6 +394,11 @@ description = "Ask to be reminded again in 10 minutes."
 commands.allow = ["reminders_snooze"]
 
 [[permission]]
+identifier = "allow-reminders-allow-model"
+description = "Let chats set reminders, or stop letting them."
+commands.allow = ["reminders_allow_model"]
+
+[[permission]]
 identifier = "allow-reminders-chat-list"
 description = "Read the timers and reminders set in one chat, for its model."
 commands.allow = ["reminders_chat_list"]
@@ -443,6 +448,7 @@ permissions = [
     "allow-update-install",
     "allow-notify-chat",
     "allow-reminders-list",
+    "allow-reminders-allow-model",
     "allow-reminders-chat-list",
     "allow-reminders-chat-cancel",
     "allow-reminders-add",
