@@ -186,6 +186,12 @@ describe('ChatShell: older chats', () => {
         await waitFor(() => expect(row('Chat 8')).not.toBeNull())
     })
 
+    it('draws a match however far back it is', async () => {
+        await mount(saved(130))
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Search chats' }), 'Chat 129')
+        await waitFor(() => expect(row('Chat 129')).not.toBeNull())
+    })
+
     it('finds an archived chat on an older page, and brings it back', async () => {
         await mount(saved(9), { meta: { c8: { archived: true } }, engine: { pageSize: 3 } })
         await userEvent.click(within(nav()).getByRole('button', { name: /^Archived/ }))
