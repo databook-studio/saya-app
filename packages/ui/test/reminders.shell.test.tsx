@@ -224,6 +224,41 @@ describe('the model’s setting', () => {
     })
 })
 
+describe('turning the model’s reminders on', () => {
+    // The engine learns that the app can set reminders only when it starts.
+    async function switched(modelMay: boolean) {
+        const fake = remindersHost()
+        fake.state.modelMay = modelMay
+        const setup = engine()
+        setup.engine.on('initialize', () => ({
+            protocolVersion: 1,
+            authMethods: [],
+            agentCapabilities: {
+                sessionCapabilities: { close: {}, list: {} },
+                _meta: { saya: { reminders: { version: 1 } } },
+            },
+        }))
+        const restart = vi.fn()
+        const facts = { info: vi.fn(), diagnostics: vi.fn(), restart }
+        await mount(setup, { reminders: fake.host, engine: facts })
+        const opened = await openPage()
+        const allow = await opened.page.findByRole('switch', {
+            name: 'Let the model set reminders',
+        })
+        return { ...opened, allow, restart }
+    }
+
+    it('says what is needed, with a button, where the engine started without it', async () => {
+        const { user, page, allow, restart } = await switched(false)
+        expect(page.queryByRole('button', { name: 'Restart now' })).toBeNull()
+        await user.click(allow)
+        expect(await page.findByText('Restart to apply')).toBeVisible()
+        expect(page.getByText(/Restarting stops a reply that is running/)).toBeVisible()
+        await user.click(page.getByRole('button', { name: 'Restart now' }))
+        expect(restart).toHaveBeenCalled()
+    })
+})
+
 describe('in the chat', () => {
     it('shows what the model set as a card with Undo, not as a tool row', async () => {
         const { host, setup, store } = await shell({ ...timer, chat: 's1', byModel: true })

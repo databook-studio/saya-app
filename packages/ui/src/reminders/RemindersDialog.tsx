@@ -15,7 +15,14 @@ type Props = {
     /** Reads the list again. */
     refresh: () => void
     /** The setting for the model; absent with an engine that has no such tool. */
-    model: { allowed: boolean; onChange: (allowed: boolean) => void } | undefined
+    model:
+        | {
+              allowed: boolean
+              onChange: (allowed: boolean) => void
+              /** Present when the engine started without it and has to start again. */
+              restart?: (() => void) | undefined
+          }
+        | undefined
     /** Says whether closing the window keeps SAYA running. */
     reach: ReachHost | undefined
     onClose: () => void
@@ -129,10 +136,24 @@ export function RemindersDialog({ host, listing, refresh, model, reach, onClose 
                             <Group>
                                 <SwitchRow
                                     label="Let the model set reminders"
-                                    help="When you ask in a chat. Turning it on again counts from the next time SAYA starts."
+                                    help="When you ask in a chat."
                                     checked={model.allowed}
                                     onChange={model.onChange}
                                 />
+                                {model.allowed && model.restart && (
+                                    <Row
+                                        label="Restart to apply"
+                                        help="The engine learns of this when it starts. Restarting stops a reply that is running."
+                                    >
+                                        <button
+                                            type="button"
+                                            className="saya-btn"
+                                            onClick={model.restart}
+                                        >
+                                            Restart now
+                                        </button>
+                                    </Row>
+                                )}
                             </Group>
                         )}
                         <p className="saya-help">{`${RUNNING} ${stays ? STAYS : QUITS} ${LOGIN}`}</p>

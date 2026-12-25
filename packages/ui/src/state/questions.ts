@@ -77,6 +77,11 @@ export class QuestionBroker extends Observable<readonly PendingQuestion[]> {
 
 const brokers = new WeakMap<AcpClient, QuestionBroker>()
 
+const declared = new WeakSet<AcpClient>()
+
+/** Whether this client told the engine, as it started, that the app can set reminders. */
+export const declaresReminders = (client: AcpClient): boolean => declared.has(client)
+
 /**
  * A client that can show the agent's questions. Questions are advertised at `initialize`, so
  * the broker has to exist before the client does; the shell finds it again with `questionsFor`.
@@ -96,6 +101,7 @@ export function createChatClient({
         handlers: { askUser: broker.handler, ...(reminder ? { reminder } : {}) },
     })
     setRemindersLog(client, log)
+    if (reminder) declared.add(client)
     brokers.set(client, broker)
     return client
 }
