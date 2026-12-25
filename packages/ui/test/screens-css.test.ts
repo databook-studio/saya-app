@@ -64,3 +64,11 @@ describe('screens taller than the window', () => {
         )
     })
 })
+
+describe('a banner’s button', () => {
+    it('keeps its word on one line however long the message is', () => {
+        const rules = declarations(read('../src/theme/frame.css'), '.saya-banner .saya-btn')
+        expect(rules).toContain('flex-shrink: 0')
+        expect(rules).toContain('white-space: nowrap')
+    })
+})

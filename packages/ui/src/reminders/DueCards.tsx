@@ -15,16 +15,22 @@ type Props = {
 
 export const titleOf = (r: ReminderView) => r.text || 'Timer finished'
 
+const SHOWN = 2
+
 /** What went off and has not been answered, above everything else in the window. */
 export function DueCards({ host, due, canOpen, onOpenChat, focus }: Props) {
     const said = useAnnouncement(due)
+    const [all, setAll] = useState(false)
+    // A clicked notification's card is shown even when it is past the first ones.
+    const shown = all || due.findIndex(r => r.id === focus?.id) >= SHOWN ? due : due.slice(0, SHOWN)
+    const hidden = due.length - shown.length
     const region = useRef<HTMLDivElement>(null)
     useEffect(() => {
         if (!focus) return
         const cards = region.current?.querySelectorAll<HTMLElement>('[data-reminder]')
         const found = Array.from(cards ?? []).find(c => c.dataset.reminder === focus.id)
         ;(found ?? cards?.[0])?.focus()
-    }, [focus, due])
+    }, [focus, due, all])
     return (
         <>
             {/* Said once when it becomes due; the cards themselves are not a live region. */}
@@ -33,7 +39,7 @@ export function DueCards({ host, due, canOpen, onOpenChat, focus }: Props) {
             </p>
             {due.length > 0 && (
                 <div ref={region} className="saya-due" role="region" aria-label="Due reminders">
-                    {due.map(r => (
+                    {shown.map(r => (
                         <div
                             key={r.id}
                             className="saya-due-card"
@@ -75,6 +81,28 @@ export function DueCards({ host, due, canOpen, onOpenChat, focus }: Props) {
                             </div>
                         </div>
                     ))}
+                    {due.length > SHOWN && (
+                        <div className="saya-due-rest">
+                            {hidden > 0 && (
+                                <button
+                                    type="button"
+                                    className="saya-btn"
+                                    onClick={() => setAll(true)}
+                                >
+                                    {`Show ${hidden} more`}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className="saya-btn"
+                                onClick={() =>
+                                    due.forEach(r => void host.done(r.id).catch(() => undefined))
+                                }
+                            >
+                                Dismiss all
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </>

@@ -46,6 +46,21 @@ describe('the sidebar entry', () => {
     })
 })
 
+describe('many due at once', () => {
+    const many = [1, 2, 3, 4].map(n => ({ ...due, id: `r${n}`, text: `burst ${n}` }))
+
+    it('shows two, counts the rest, and can dismiss them all', async () => {
+        const { host } = await shell(...many)
+        const user = userEvent.setup()
+        const page = within(await screen.findByRole('region', { name: 'Due reminders' }))
+        expect(await page.findAllByRole('group', { name: /^Reminder: / })).toHaveLength(2)
+        await user.click(page.getByRole('button', { name: 'Show 2 more' }))
+        expect(page.getAllByRole('group', { name: /^Reminder: / })).toHaveLength(4)
+        await user.click(page.getByRole('button', { name: 'Dismiss all' }))
+        await waitFor(() => expect(host.done).toHaveBeenCalledTimes(4))
+    })
+})
+
 describe('a due reminder', () => {
     it('shows a card, announced once, that can be answered', async () => {
         const { host, change, store } = await shell(due)
