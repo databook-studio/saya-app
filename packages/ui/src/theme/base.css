@@ -97,6 +97,8 @@
 }
 
 .saya-btn[data-variant='danger']:hover:not(:disabled) {
+    /* Said again: the plain button's hover would otherwise win, under white words. */
+    background: var(--saya-error);
     opacity: 0.9;
 }
 
