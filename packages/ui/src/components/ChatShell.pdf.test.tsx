@@ -162,6 +162,26 @@ describe('ChatShell: PDFs', () => {
         expect(resolveDropped).toHaveBeenCalledWith('/work/notes', ['/work/notes/in.pdf'], 100_000)
     })
 
+    it('counts pictures with the file, and says so before sending', async () => {
+        const s = await mount({ maxRequestBytes: 120_000 })
+        const png = new File([new Uint8Array(40_000)], 'shot.png', { type: 'image/png' })
+        await pick(png)
+        await screen.findByRole('list', { name: 'Attachments' })
+        await pick(pdf('long.pdf', `%PDF-${'x'.repeat(45_000)}`))
+        await chips()
+        await userEvent.type(box(), 'what does it say?')
+        // Sending is held while the picture is being made smaller, so Enter is offered again.
+        await waitFor(async () => {
+            await userEvent.type(box(), '{Enter}')
+            expect(
+                screen.getByText(
+                    'This message is too large to send. Remove a picture, a PDF or some text.'
+                )
+            ).toBeVisible()
+        })
+        expect(s.prompts).toHaveLength(0)
+    })
+
     it('says a reopened chat no longer has the document, and offers to attach it again', async () => {
         const remembered = { s9: { documents: [{ message: 'msg-1', names: ['report.pdf'] }] } }
         const s = await mount({

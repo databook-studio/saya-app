@@ -21,6 +21,8 @@ const PER_IMAGE = 100
 const ANY_SESSION = 'x'.repeat(64)
 
 export const TOO_LARGE_TO_SEND = 'This message is too large to send. Remove an image or some text.'
+export const TOO_LARGE_WITH_PDF =
+    'This message is too large to send. Remove a picture, a PDF or some text.'
 export const TOO_LARGE_TEXT = 'This message is too large to send. Shorten it or remove a file.'
 
 /** The blocks a message's mentioned files and pasted texts become. */

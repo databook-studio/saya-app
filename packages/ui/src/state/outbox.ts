@@ -1,3 +1,4 @@
+import { isDocument } from '../composer/document-attach'
 import { pasteRefusal } from '../composer/pastes'
 import {
     BUSY_RETRY_MS,
@@ -15,6 +16,7 @@ import {
     promptRequest,
     TOO_LARGE_TEXT,
     TOO_LARGE_TO_SEND,
+    TOO_LARGE_WITH_PDF,
 } from './request-size'
 import type { SayaStore } from './store'
 import type { SessionView } from './types'
@@ -60,7 +62,14 @@ export class Outbox {
             return this.refuse(key, `Up to ${MAX_QUEUED} messages can wait.`)
         const next = { ...message(text), images, files, mentions, pastes }
         if (!fits(this.request(key, next), this.store.requestLimit))
-            return this.refuse(key, images.length ? TOO_LARGE_TO_SEND : TOO_LARGE_TEXT)
+            return this.refuse(
+                key,
+                files.some(isDocument)
+                    ? TOO_LARGE_WITH_PDF
+                    : images.length
+                      ? TOO_LARGE_TO_SEND
+                      : TOO_LARGE_TEXT
+            )
         this.book.update(key, d => ({
             ...taken(d),
             queue: running ? [...d.queue, next] : d.queue,
