@@ -66,7 +66,6 @@ export const DiffView = memo(function DiffView({
                             </div>
                         ) : (
                             <div key={i} className="saya-diff-row" data-kind={row.kind}>
-                                <span className="saya-diff-no">{row.newNo ?? row.oldNo}</span>
                                 <span className="saya-diff-mark" aria-hidden="true">
                                     {MARK[row.kind]}
                                 </span>

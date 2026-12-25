@@ -152,15 +152,6 @@
     background: var(--saya-diff-del);
 }
 
-.saya-diff-no {
-    flex: none;
-    width: 4ch;
-    padding-right: var(--saya-space-sm);
-    color: var(--saya-text-secondary);
-    text-align: right;
-    user-select: none;
-}
-
 .saya-diff-mark {
     flex: none;
     width: 2ch;

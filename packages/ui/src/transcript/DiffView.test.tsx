@@ -13,6 +13,16 @@ describe('DiffView', () => {
         expect(figure).toHaveTextContent('TWO')
     })
 
+    it('numbers no line: the engine does not say where in the file a change sits', () => {
+        // An edit of line 2 arrives as the replaced text alone, so a count from 1 would be wrong.
+        render(<DiffView path="/w/a.md" oldText="two" newText="TWO" />)
+        const rows = screen.getByRole('figure').querySelectorAll('.saya-diff-row')
+        expect(Array.from(rows).map(row => row.textContent)).toEqual([
+            '-Removed: two',
+            '+Added: TWO',
+        ])
+    })
+
     it('says so when nothing changed', () => {
         render(<DiffView path="/w/a.md" oldText="same" newText="same" />)
         expect(screen.getByText('No changes.')).toBeInTheDocument()

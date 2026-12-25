@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildDiff, MAX_DIFF_CHARS } from './diff-lines'
 
 describe('buildDiff', () => {
-    it('marks added and removed lines with line numbers and counts', () => {
+    it('marks added and removed lines with counts', () => {
         const result = buildDiff('a\nb\nc\n', 'a\nB\nc\nd\n')
         if (result.status !== 'ok') throw new Error('expected a diff')
         expect(result.added).toBe(2)
