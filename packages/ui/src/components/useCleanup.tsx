@@ -6,36 +6,34 @@ import type { LocalStores } from './useLocalStores'
 
 /**
  * Earlier versions could only hide a deleted chat. Once the engine can delete, the person is
- * asked, one time, whether those go for good; nothing is removed without that answer.
+ * asked whether those go for good; nothing is removed without that answer.
  */
 export function useCleanup(store: SayaStore, state: StoreState, local: LocalStores): ReactNode {
     const { meta, memory, metaMap, loaded, remembered } = local
     const [found, setFound] = useState<string[]>([])
     const looked = useRef(false)
-    const due =
-        loaded &&
-        !remembered.cleanupAsked &&
-        state.features.delete === true &&
-        state.list.status === 'ready'
+    const due = loaded && state.features.delete === true && state.list.status === 'ready'
 
     useEffect(() => {
         if (!due || looked.current) return
         looked.current = true
+        // Asked by what remains: a hidden chat the person has not chosen to keep.
+        const chosen = new Set(remembered.cleanupKept)
         const hidden = Object.keys(metaMap).filter(id => metaMap[id]!.deleted)
-        if (hidden.length === 0) return
+        if (hidden.every(id => chosen.has(id))) return
         void store.loadEveryChat().then(() => {
             const { list } = store.getSnapshot()
             if (list.status !== 'ready') return
             const stored = new Set(list.items.map(item => item.sessionId))
             setFound(hidden.filter(id => stored.has(id)))
         })
-    }, [due, metaMap, store])
+    }, [due, metaMap, remembered.cleanupKept, store])
 
     if (found.length === 0) return null
     const one = found.length === 1
     const keep = () => {
         setFound([])
-        memory.setCleanupAsked()
+        memory.keepHidden(found)
     }
     const clean = async () => {
         const ids = found
@@ -45,8 +43,8 @@ export function useCleanup(store: SayaStore, state: StoreState, local: LocalStor
             if ((await store.deleteSession(id)) === 'deleted') meta.forget(id)
             else left += 1
         }
-        // Answered for good only once nothing is left: otherwise the next start asks again.
-        if (!left) return memory.setCleanupAsked()
+        // What stayed is not remembered as kept, so the next start asks about it again.
+        if (!left) return
         const rest = `${left} of them could not be deleted and stayed hidden.`
         store.showNote(`${rest} They will be asked about again next time SAYA starts.`)
     }

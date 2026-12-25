@@ -168,7 +168,7 @@ describe('ChatShell: deleting a chat for good', () => {
         expect(chatFolders.remove).not.toHaveBeenCalled()
     })
 
-    it('offers once to clean up chats that earlier versions only hid', async () => {
+    it('offers to clean up chats that earlier versions only hid', async () => {
         const meta = { c2: { archived: true, deleted: true }, gone: { deleted: true } }
         const s = await mount(saved(3), { meta })
         const dialog = await asked()
@@ -177,17 +177,31 @@ describe('ChatShell: deleting a chat for good', () => {
         expect(within(nav()).queryByRole('button', { name: /^Archived/, hidden: true })).toBeNull()
         await press('Delete it')
         await waitFor(() => expect(s.records.map(r => r.sessionId)).toEqual(['c1', 'c3']))
-        await waitFor(() => expect(lastSaved(s.app)).toContain('cleanupAsked'))
     })
 
-    it('leaves them, hidden, when the person says so, and does not ask again', async () => {
+    it('leaves them, hidden, when the person says so, and records which', async () => {
         const meta = { c2: { archived: true, deleted: true } }
         const s = await mount(saved(3), { meta })
         await asked()
         await press('Keep it hidden')
         expect(s.engine.count('session/delete')).toBe(0)
         expect(row('Chat 2')).toBeNull()
-        await waitFor(() => expect(lastSaved(s.app)).toContain('cleanupAsked'))
+        await waitFor(() => expect(lastSaved(s.app)).toContain('"cleanupKept":["c2"]'))
+    })
+
+    it('asks by what remains, whatever an earlier build recorded', async () => {
+        await mount(saved(3), { meta: { c2: { deleted: true } }, app: { cleanupAsked: true } })
+        expect(await asked()).toHaveTextContent('1 chat you deleted earlier is still stored.')
+    })
+
+    it('does not ask again about the ones the person chose to keep', async () => {
+        const s = await mount(saved(3), {
+            meta: { c2: { deleted: true } },
+            app: { cleanupKept: ['c2'] },
+        })
+        await new Promise(r => setTimeout(r, 50))
+        expect(screen.queryByRole('alertdialog')).toBeNull()
+        expect(s.engine.count('session/delete')).toBe(0)
     })
 
     it('asks again another time while some of them could not be deleted', async () => {
@@ -198,12 +212,12 @@ describe('ChatShell: deleting a chat for good', () => {
         await press('Delete it')
         await waitFor(() => expect(s.engine.count('session/delete')).toBe(1))
         expect(await screen.findByText(/will be asked about again/)).toBeInTheDocument()
-        expect(lastSaved(s.app)).not.toContain('cleanupAsked')
+        expect(lastSaved(s.app)).not.toContain('cleanupKept')
     })
 
     it('never shows a hidden chat among the saved chats a search finds', async () => {
         const meta = { c2: { deleted: true } }
-        const s = await mount(saved(3), { meta, app: { cleanupAsked: true } })
+        const s = await mount(saved(3), { meta, app: { cleanupKept: ['c2'] } })
         s.engine.on('_saya/sessions/search', () => ({
             hits: ['c2', 'c9'].map(sessionId => ({
                 sessionId,

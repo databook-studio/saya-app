@@ -6,8 +6,8 @@ export const MAX_RECENT = 10
 export interface ShellMemory {
     recent: string[]
     lastSessionId: string | undefined
-    /** The one offer to clean up chats that earlier versions only hid was answered. */
-    cleanupAsked?: true
+    /** Chats that earlier versions only hid, which the person chose to keep that way. */
+    cleanupKept?: string[]
 }
 
 const folders = (raw: unknown): string[] => {
@@ -16,6 +16,15 @@ const folders = (raw: unknown): string[] => {
         (f): f is string => typeof f === 'string' && f !== '' && f.length < 4096
     )
     return [...new Set(clean)].slice(0, MAX_RECENT)
+}
+
+const MAX_KEPT = 5000
+
+const kept = (raw: unknown): { cleanupKept?: string[] } => {
+    const list = (Array.isArray(raw) ? raw : []).filter(
+        (id): id is string => typeof id === 'string' && id !== '' && id.length < 256
+    )
+    return list.length ? { cleanupKept: [...new Set(list)].slice(-MAX_KEPT) } : {}
 }
 
 export class ShellMemoryStore extends PersistedStore<ShellMemory> {
@@ -32,7 +41,7 @@ export class ShellMemoryStore extends PersistedStore<ShellMemory> {
         return {
             recent: folders(value['recent']),
             lastSessionId: typeof last === 'string' && last ? last : undefined,
-            ...(value['cleanupAsked'] === true ? { cleanupAsked: true as const } : {}),
+            ...kept(value['cleanupKept']),
         }
     }
 
@@ -40,7 +49,7 @@ export class ShellMemoryStore extends PersistedStore<ShellMemory> {
         return {
             recent: folders([...current.recent, ...loaded.recent]),
             lastSessionId: current.lastSessionId ?? loaded.lastSessionId,
-            ...(current.cleanupAsked || loaded.cleanupAsked ? { cleanupAsked: true as const } : {}),
+            ...kept([...(loaded.cleanupKept ?? []), ...(current.cleanupKept ?? [])]),
         }
     }
 
@@ -50,8 +59,10 @@ export class ShellMemoryStore extends PersistedStore<ShellMemory> {
         this.change({ ...this.snapshot, recent: folders([folder, ...this.snapshot.recent]) })
     }
 
-    setCleanupAsked(): void {
-        if (!this.snapshot.cleanupAsked) this.change({ ...this.snapshot, cleanupAsked: true })
+    keepHidden(ids: readonly string[]): void {
+        const before = this.snapshot.cleanupKept ?? []
+        if (ids.every(id => before.includes(id))) return
+        this.change({ ...this.snapshot, ...kept([...before, ...ids]) })
     }
 
     setLast(sessionId: string | undefined): void {
