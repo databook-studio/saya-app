@@ -9,6 +9,7 @@ import type { Place } from '../composer/PlaceControls'
 import { hostError, type WorktreeMap } from '../state/worktrees'
 import { isChatFolder } from '../utils/format'
 import { useChatFolders } from './useChatFolders'
+import { focusMessageBox } from './focus-box'
 import { useCleanup } from './useCleanup'
 import { useDeleteChat } from './useDeleteChat'
 import type { ChatHost } from './types'
@@ -32,6 +33,7 @@ export function useShellActions(
             // The shell's own folders are not ones to come back to.
             if (!isChatFolder(cwd)) memory.visit(cwd)
             store.newChatIn(cwd)
+            focusMessageBox()
         },
         [memory, store]
     )

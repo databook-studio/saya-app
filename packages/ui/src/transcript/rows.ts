@@ -68,8 +68,8 @@ export function formatDuration(ms: number): string {
         : `${Math.floor(seconds / 60)}m${seconds % 60 ? ` ${seconds % 60}s` : ''}`
 }
 
+// A stopped turn is not named here: its reply already ends with "Stopped."
 const STOPPED: Partial<Record<StopReason, string>> = {
-    cancelled: 'Stopped',
     max_tokens: 'Reached the length limit',
     max_turn_requests: 'Reached the request limit',
     refusal: 'Declined by the model',

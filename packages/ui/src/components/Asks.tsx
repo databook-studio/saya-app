@@ -1,6 +1,7 @@
 import type { SessionView } from '../state/types'
 import { ApprovalCard } from '../transcript/ApprovalCard'
 import { EscalationCard, isEscalation } from '../transcript/EscalationCard'
+import { focusMessageBox } from './focus-box'
 import { APPROVE_PLAN, isPlanApproval, PlanApprovalCard } from '../transcript/PlanApprovalCard'
 import { QuestionCard } from '../transcript/QuestionCard'
 import type { SessionAsks } from './useAttention'
@@ -21,20 +22,26 @@ export function Asks({
     plan: { carries: boolean; onApproved: () => void }
 }) {
     const { question, approval, waiting, broker, asker } = asks
+    // The card goes with its answer, and would take the focus with it.
+    const then = (act: () => void) => {
+        const from = document.activeElement
+        act()
+        focusMessageBox(from)
+    }
     if (question) {
         return (
             <QuestionCard
                 key={`q${question.id}`}
                 question={question}
                 waiting={waiting}
-                onAnswer={(id, text) => asker.answer(id, text)}
-                onSkip={id => asker.skip(id)}
+                onAnswer={(id, text) => then(() => asker.answer(id, text))}
+                onSkip={id => then(() => asker.skip(id))}
             />
         )
     }
     if (!approval) return null
-    const onChoose = (id: number, optionId: string) => broker.choose(id, optionId)
-    const onDeny = (id: number) => broker.deny(id)
+    const onChoose = (id: number, optionId: string) => then(() => broker.choose(id, optionId))
+    const onDeny = (id: number) => then(() => broker.deny(id))
     if (isEscalation(approval.request))
         return (
             <EscalationCard

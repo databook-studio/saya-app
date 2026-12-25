@@ -104,7 +104,8 @@ describe('labels', () => {
             'Worked for <1s · 80 tokens'
         )
         expect(footerText({ afterId: 'x', ms: 3000, stopReason: 'cancelled' })).toBe(
-            'Worked for 3s · Stopped'
+            // The reply’s own "Stopped." line already says it.
+            'Worked for 3s'
         )
         expect(footerText({ afterId: 'x', ms: 3000, stopReason: 'max_tokens' })).toBe(
             'Worked for 3s · Reached the length limit'
