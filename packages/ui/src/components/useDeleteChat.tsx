@@ -107,7 +107,7 @@ export function useDeleteChat(options: {
             if (folder.files !== 'own' || !confirm) return setAsking(what)
             let answer
             try {
-                answer = await confirm(folder.cwd)
+                answer = await confirm(folder.cwd, title)
             } catch (error) {
                 return store.showNotice(hostError(error))
             }

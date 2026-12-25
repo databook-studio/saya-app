@@ -8,6 +8,9 @@ export const chatFolders: ChatFolderHost = {
     open: folder => invoke<boolean>('chat_folder_open', { folder }),
     save: folder => invoke<SavedFiles | null>('chat_folder_save', { folder }),
     remove: folder => invoke<'deleted' | 'kept' | 'cancelled'>('chat_folder_delete', { folder }),
-    confirmRemove: folder =>
-        invoke<'delete' | 'keep' | 'cancel' | 'empty'>('chat_folder_confirm_delete', { folder }),
+    confirmRemove: (folder, title) =>
+        invoke<'delete' | 'keep' | 'cancel' | 'empty'>('chat_folder_confirm_delete', {
+            folder,
+            title,
+        }),
 }

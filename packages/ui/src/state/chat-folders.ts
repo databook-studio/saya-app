@@ -17,7 +17,7 @@ export interface ChatFolderHost {
      * Asks, in the shell's own dialog, about deleting a chat whose folder holds files; `empty`
      * when it holds none, so nothing was asked. After `delete`, `remove` does not ask again.
      */
-    confirmRemove?(folder: string): Promise<'delete' | 'keep' | 'cancel' | 'empty'>
+    confirmRemove?(folder: string, title: string): Promise<'delete' | 'keep' | 'cancel' | 'empty'>
 }
 
 export interface SavedFiles {
