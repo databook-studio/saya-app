@@ -26,6 +26,9 @@ const keepFocus = async () => {
         document.querySelector<HTMLInputElement>('.saya-sidebar .saya-search')?.focus()
 }
 
+/** What is needed to clear away a deleted chat. */
+export type Gone = Pick<Asking, 'id' | 'folder' | 'copy' | 'removeCopy' | 'removeFiles'>
+
 type Asking = {
     id: string
     title: string
@@ -69,23 +72,19 @@ export function useDeleteChat(options: {
     folderOf: (id: string) => Promise<ChatFolder>
     titleOf: (id: string) => string
     copies: Copies
-}): { ask: (id: string) => Promise<void>; view: ReactNode } {
+}): {
+    ask: (id: string) => Promise<void>
+    cleared: (what: Gone) => Promise<void>
+    view: ReactNode
+} {
     const { store, local, host, folderOf, titleOf, copies } = options
     const offer = useCopyOffer(store, copies)
     const { meta, memory } = local
     const [asking, setAsking] = useState<Asking>()
 
-    const remove = useCallback(
-        async (what: Asking, force: boolean) => {
-            setAsking(undefined)
-            const outcome = await store.deleteSession(what.id, force)
-            if (outcome === 'running' || outcome === 'unappliedChanges') {
-                await settled()
-                const turn = store.getSnapshot().sessions[what.id]?.turn.status
-                const working = outcome === 'running' && turn && turn !== 'idle'
-                return setAsking({ ...what, refused: working ? 'working' : outcome })
-            }
-            if (outcome !== 'deleted') return
+    /** What the app removes of its own once the engine has deleted the chat. */
+    const cleared = useCallback(
+        async (what: Gone) => {
             meta.forget(what.id)
             store.outbox.book.drop(what.id)
             if (memory.getSnapshot().lastSessionId === what.id) memory.setLast(undefined)
@@ -102,6 +101,21 @@ export function useDeleteChat(options: {
             }
         },
         [store, meta, memory, host.chatFolders, offer]
+    )
+
+    const remove = useCallback(
+        async (what: Asking, force: boolean) => {
+            setAsking(undefined)
+            const outcome = await store.deleteSession(what.id, force)
+            if (outcome === 'running' || outcome === 'unappliedChanges') {
+                await settled()
+                const turn = store.getSnapshot().sessions[what.id]?.turn.status
+                const working = outcome === 'running' && turn && turn !== 'idle'
+                return setAsking({ ...what, refused: working ? 'working' : outcome })
+            }
+            if (outcome === 'deleted') await cleared(what)
+        },
+        [store, cleared]
     )
 
     const ask = useCallback(
@@ -152,5 +166,5 @@ export function useDeleteChat(options: {
             )}
         </ConfirmDialog>
     )
-    return { ask, view }
+    return { ask, cleared, view }
 }

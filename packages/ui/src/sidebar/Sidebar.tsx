@@ -1,5 +1,5 @@
 import type { AboutHost } from '../settings/host-types'
-import { Bell, Bookmark, Archive, Ellipsis, Pin, Search, Sparkles } from 'lucide-react'
+import { Bell, Bookmark, Archive, Ellipsis, Pin, Search, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KEYS } from '../frame'
 import { Menu } from '../primitives'
@@ -252,6 +252,17 @@ export function Sidebar(props: Props) {
                             </button>
                             {(showArchived || query !== '') && (
                                 <SessionList rows={shown.archived} showFolder {...list_} />
+                            )}
+                            {showArchived && query === '' && actions.onDeleteArchived && (
+                                <button
+                                    type="button"
+                                    className="saya-nav-row saya-nav-danger"
+                                    disabled={disabled}
+                                    onClick={actions.onDeleteArchived}
+                                >
+                                    <Trash2 size={16} aria-hidden="true" />
+                                    Delete all archived…
+                                </button>
                             )}
                         </section>
                     )}

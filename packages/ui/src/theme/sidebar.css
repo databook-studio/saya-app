@@ -268,3 +268,7 @@
 .saya-child .saya-status[data-status='cancelled'] {
     color: var(--saya-text-tertiary);
 }
+
+.saya-nav-danger {
+    color: var(--saya-error);
+}

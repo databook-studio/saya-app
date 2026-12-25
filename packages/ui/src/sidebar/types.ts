@@ -14,6 +14,8 @@ export interface RowActions {
     onPrint?: (sessionId: string) => void
     /** Present when the host can remove worktrees; the row offers it for worktree chats only. */
     onRemoveWorktree?: (sessionId: string) => void
+    /** Present where chats are deleted for good. */
+    onDeleteArchived?: () => void
 }
 
 /** What the sidebar needs to offer "New chat in a worktree". Absent: no such items. */

@@ -11,6 +11,7 @@ import { isChatFolder } from '../utils/format'
 import { useChatFolders } from './useChatFolders'
 import { focusMessageBox } from './focus-box'
 import { useCleanup } from './useCleanup'
+import { useDeleteArchived } from './useDeleteArchived'
 import { useDeleteChat } from './useDeleteChat'
 import type { ChatHost } from './types'
 import type { LocalStores } from './useLocalStores'
@@ -166,13 +167,33 @@ export function useShellActions(
         [host.worktrees, worktrees.map, worktrees.refresh]
     )
     const deleter = useDeleteChat({ store, local, host, folderOf, titleOf, copies })
+    const archived = useCallback(async () => {
+        await store.loadEveryChat()
+        const { list } = store.getSnapshot()
+        const { metaMap } = local
+        return list.status !== 'ready'
+            ? []
+            : list.items
+                  .map(item => item.sessionId)
+                  .filter(id => metaMap[id]?.archived && !metaMap[id]?.deleted)
+    }, [store, local])
+    const sweep = useDeleteArchived({
+        store,
+        host,
+        archived,
+        folderOf,
+        titleOf,
+        cleared: deleter.cleared,
+    })
     const actions = useMemo<RowActions>(
         () => ({
             onOpen: id => void store.openSession(id),
             onRename: (id, title) => meta.rename(id, title),
             onPin: (id, pinned) => meta.setPinned(id, pinned),
             onArchive: (id, archived) => meta.setArchived(id, archived),
-            ...(forGood ? { deletesForGood: true as const } : {}),
+            ...(forGood
+                ? { deletesForGood: true as const, onDeleteArchived: () => void sweep.ask() }
+                : {}),
             // An engine that cannot delete: the chat is closed, then hidden in this app.
             onDelete: id =>
                 forGood
@@ -198,6 +219,7 @@ export function useShellActions(
             releaseFiles,
             forGood,
             deleter,
+            sweep,
             host.printPage,
             printChat,
         ]
@@ -207,6 +229,7 @@ export function useShellActions(
             <>
                 {printing.view}
                 {deleter.view}
+                {sweep.view}
                 {cleanup}
             </>
         ),
