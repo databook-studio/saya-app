@@ -29,4 +29,6 @@ export function TestWaiting({ kind, seconds, onCancel }: Props) {
     )
 }
 
-export const CANCELLED = 'The test was cancelled. The server may take a moment to stop.'
+/** Said after Cancel. `stopped`: the engine can stop the test, not only the wait for it. */
+export const cancelledText = (stopped: boolean) =>
+    `The test was cancelled.${stopped ? '' : ' The server may take a moment to stop.'}`

@@ -35,14 +35,22 @@ export function TestOutcome({ result, signsIn, onSetSignIn }: Props) {
     if (!result.ok)
         return (
             <div role="alert" className="saya-mcp-outcome">
-                <StatusText tone="error">The test failed</StatusText>
+                <StatusText tone={result.timedOut ? 'warning' : 'error'}>
+                    {result.timedOut ? 'It did not answer in time' : 'The test failed'}
+                </StatusText>
                 {result.needs === 'key' ? (
                     <p className="saya-help">
                         The server turned SAYA away. A key is probably missing or wrong: give it one
                         in its details.
                     </p>
                 ) : (
-                    result.error && <p className="saya-help">{result.error}</p>
+                    !result.timedOut && result.error && <p className="saya-help">{result.error}</p>
+                )}
+                {result.timedOut && (
+                    <p className="saya-help">
+                        A first start can take longer, because it may download something. Test it
+                        again.
+                    </p>
                 )}
                 {notStarted(result.error) && <p className="saya-help">{NOT_FOUND}</p>}
             </div>

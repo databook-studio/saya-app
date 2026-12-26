@@ -16,6 +16,8 @@ export interface McpConfig {
     list(cwd?: string): Promise<McpList>
     /** Not timed by the app. `signal` ends the wait. */
     test(request: McpTestRequest, signal?: AbortSignal): Promise<McpTestResult>
+    /** Stops the test of that server. Absent: only the wait can be ended. */
+    cancelTest?(name: string): Promise<boolean>
     /** The longest the engine takes for a test. */
     testSeconds?: number
     plan(entries: McpEntry[]): Promise<SetupPlan>

@@ -20,6 +20,10 @@ describe('the MCP and web search pages', () => {
         const signs = client({ ...NEW, mcp: { ...NEW.mcp, signIn: { seconds: 300 } } })
         expect(mcpConfig(signs, host)?.signIn?.seconds).toBe(300)
         expect(webSearchConfig(client(NEW), host)?.services).toEqual(['searxng', 'brave'])
+        expect(mcpConfig(client(NEW), host)?.cancelTest).toBeUndefined()
+        const config = { ...NEW.mcp.config, cancelTest: true }
+        const stops = client({ ...NEW, mcp: { ...NEW.mcp, config } })
+        expect(mcpConfig(stops, host)?.cancelTest).toBeDefined()
         const older = client({ mcp: { maxServers: 32 }, setup: { version: 3 } })
         expect(mcpConfig(older, host)).toBeUndefined()
         expect(webSearchConfig(older, host)).toBeUndefined()

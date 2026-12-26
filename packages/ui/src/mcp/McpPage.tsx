@@ -8,7 +8,7 @@ import { draftOf, emptyDraft, entryOf, named, notItsOwn, signingIn, type Draft }
 import { LendDialog, ServerDialogs, type Asking } from './ServerDialogs'
 import { ServerForm } from './ServerForm'
 import { PageNotes } from './PageNotes'
-import { CANCELLED } from './TestWaiting'
+import { cancelledText } from './TestWaiting'
 import { useServerTest } from './useServerTest'
 import { ServerReview } from './ServerReview'
 import { ServerRow } from './ServerRow'
@@ -140,7 +140,7 @@ export function McpPage({ api, cwd, children }: Props) {
         setNote(undefined)
         try {
             const found = await tester.run({ name: server.name, digest: server.digest })
-            if (!found) return setNote(CANCELLED)
+            if (!found) return setNote(cancelledText(api.cancelTest !== undefined))
             results.set(server.digest, found)
         } catch (e) {
             setFailure(describe(e))
