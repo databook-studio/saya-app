@@ -142,7 +142,9 @@ export function WebSearchPage({ api }: { api: WebSearchConfig }) {
                             disabled={busy !== undefined}
                             onChange={value => {
                                 setService(value as Service)
+                                // What was said was about the other one.
                                 setResult(undefined)
+                                setFailure(undefined)
                             }}
                         >
                             <option value="">None</option>

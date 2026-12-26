@@ -78,6 +78,10 @@ describe('WebSearchPage', () => {
         await user.click(screen.getByRole('button', { name: 'Save' }))
         expect(await screen.findByText(/must be an https URL/)).toBeInTheDocument()
         expect(api.apply).not.toHaveBeenCalled()
+        // It is not about another service.
+        await user.selectOptions(screen.getByLabelText('Service'), 'brave')
+        expect(screen.queryByText(/must be an https URL/)).toBeNull()
+        await user.selectOptions(screen.getByLabelText('Service'), 'searxng')
         await user.clear(screen.getByLabelText('Address'))
         await user.type(screen.getByLabelText('Address'), 'https://s.example/search')
         await user.click(screen.getByRole('button', { name: 'Save' }))

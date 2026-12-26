@@ -47,11 +47,12 @@ export function FolderMenu(props: Props) {
             </span>
         )
     const choices: MenuItem[] = [
-        ...(onNone ? [{ label: 'No folder', onSelect: onNone }] : []),
+        ...(onNone ? [{ label: 'No folder', takesFocus: true, onSelect: onNone }] : []),
         ...recent.map(path => ({
             label: baseName(path) || path,
             hint: path,
             disabled: path === folder,
+            takesFocus: true,
             onSelect: () => onFolder(path),
         })),
         ...(onChoose ? [{ label: 'Choose folder…', onSelect: onChoose }] : []),

@@ -48,10 +48,12 @@ export function useShellActions(
             if (!host.worktrees) return
             if (host.requestWorkspace && !(await host.requestWorkspace(cwd))) {
                 store.showNotice('SAYA needs your permission to use that folder first.')
+                focusMessageBox()
                 return
             }
             memory.visit(cwd)
             store.newWorktreeChat(cwd)
+            focusMessageBox()
         },
         [host, store, memory]
     )

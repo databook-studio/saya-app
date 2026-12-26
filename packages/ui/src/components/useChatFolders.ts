@@ -6,6 +6,7 @@ import type { SayaStore } from '../state/store'
 import type { SessionView, StoreState } from '../state/types'
 import { hostError } from '../state/worktrees'
 import { isChatFolder } from '../utils/format'
+import { focusMessageBox } from './focus-box'
 import type { ChatHost } from './types'
 import type { LocalStores } from './useLocalStores'
 
@@ -34,7 +35,10 @@ export function useChatFolders(
         () =>
             on && chatFolders
                 ? {
-                      onNone: () => store.newChatIn(''),
+                      onNone: () => {
+                          store.newChatIn('')
+                          focusMessageBox()
+                      },
                       files: {
                           onShow: revealPath,
                           onSave: folder =>
