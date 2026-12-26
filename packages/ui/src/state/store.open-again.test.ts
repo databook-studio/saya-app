@@ -40,4 +40,21 @@ describe('SayaStore: opening a chat again', () => {
         expect(engine.count('session/close')).toBe(0)
         expect(store.getSnapshot().notice).toMatch(/still working/)
     })
+
+    it('takes no message while the chat is closed, and keeps it all when the close fails', async () => {
+        const { store, engine } = await chat()
+        engine.on('session/close', () => SILENT)
+        const items = store.getSnapshot().sessions.s1!.items
+        const reopening = store.openAgain('s1')
+        await until(() => expect(engine.count('session/close')).toBe(1))
+        expect(await store.send('too early')).toBe(false)
+        expect(engine.count('session/prompt')).toBe(1)
+        const id = engine.received.find(f => f.method === 'session/close')!.id
+        engine.send({ id, error: { code: -32603, message: 'no' } })
+        await reopening
+        const view = store.getSnapshot().sessions.s1!
+        expect(view.load).toBeUndefined()
+        expect(view.items).toEqual(items)
+        expect(store.getSnapshot().notice).toMatch(/no/)
+    })
 })

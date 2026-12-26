@@ -8,15 +8,17 @@ type Props = {
     api: McpConfig
     server: McpServerRow
     /** Signed in or out: the list says something else now. */
-    onChanged(): Promise<void>
+    onChanged(): Promise<unknown>
+    /** It was just saved: signing in is the next thing to do. */
+    lead?: boolean
 }
 
 /** One server's sign-in: how it stands, and the one thing to do about it. */
-export function SignIn({ api, server, onChanged }: Props) {
+export function SignIn({ api, server, onChanged, lead = false }: Props) {
     const state = server.signInState
     // The engine signs in only to the person's own servers.
     if (!api.signIn || !state || state === 'not-used' || server.layer === 'project') return null
-    return <Shown api={api} means={api.signIn} server={server} onChanged={onChanged} />
+    return <Shown api={api} means={api.signIn} server={server} onChanged={onChanged} lead={lead} />
 }
 
 const minutes = (seconds: number) => {
@@ -35,6 +37,7 @@ function Shown({
     means,
     server,
     onChanged,
+    lead,
 }: Props & { means: NonNullable<McpConfig['signIn']> }) {
     const all = signInsOf(api.key)
     const step = useSyncExternalStore(all.subscribe, () => all.step(server.name))
@@ -57,6 +60,11 @@ function Shown({
         const lost = !document.activeElement || document.activeElement === document.body
         if (pressed.current && lost) main.current?.focus()
     }, [waiting, signedIn])
+    useEffect(() => {
+        if (!lead) return
+        main.current?.scrollIntoView?.({ block: 'center' })
+        main.current?.focus()
+    }, [lead])
     const press = (act: () => Promise<void>) => () => {
         pressed.current = true
         void act()

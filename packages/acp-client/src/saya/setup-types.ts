@@ -94,6 +94,15 @@ export interface SetupChange {
     after: string | null
 }
 
+/** What applying a plan did. */
+export interface SetupApplied {
+    written: string[]
+    /** Servers removed, moved or no longer signed in to, whose sign-in went with that. */
+    signInsForgotten?: string[]
+    /** Those whose sign-in the key store would not delete. */
+    signInsLeft?: string[]
+}
+
 export interface SetupPlan {
     planId: string
     /** The config file the change goes to. */

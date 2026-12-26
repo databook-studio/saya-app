@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import { useState, type RefObject } from 'react'
 import { FormError } from '../primitives/FormError'
 import { SettingsPage, StepFooter } from '../settings/kit'
+import { AccessChoice } from './AccessChoice'
 import { KeyRows } from './KeyRows'
 import { incomplete, type Draft } from './model'
 import { PasteSnippet } from './PasteSnippet'
@@ -198,13 +199,25 @@ export function ServerForm(props: Props) {
                     {refusal('saya-mcp-url')}
                 </div>
             )}
-            <KeyRows
-                key={filled}
-                kind={draft.kind}
-                rows={draft.keys}
-                values={valuesRef}
-                onChange={keys => set({ keys })}
-            />
+            {draft.kind === 'web' && (
+                <AccessChoice
+                    draft={draft}
+                    signs={api.signIn !== undefined}
+                    values={valuesRef}
+                    onChange={set}
+                />
+            )}
+            {(draft.kind === 'program' ||
+                draft.access === 'key' ||
+                (draft.access === 'signIn' && draft.keys.length > 0)) && (
+                <KeyRows
+                    key={filled}
+                    kind={draft.kind}
+                    rows={draft.keys}
+                    values={valuesRef}
+                    onChange={keys => set({ keys })}
+                />
+            )}
             {refusal(undefined)}
         </SettingsPage>
     )

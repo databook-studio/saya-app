@@ -52,7 +52,13 @@ export type McpSignInState = 'signed-in' | 'needed' | 'not-used' | 'unknown'
 
 /** How a sign-in ended. `error` is one line in the engine's words. */
 export type McpSignInResult =
-    { ok: true } | { ok: false; reason: 'cancelled' | 'timed-out' | 'failed'; error: string }
+    | { ok: true }
+    | {
+          ok: false
+          reason: 'cancelled' | 'timed-out' | 'failed'
+          error: string
+          needs?: 'client-id'
+      }
 
 /** A configured server: its statement, and which file it comes from. */
 export type McpServerRow = McpStatement & {
@@ -76,7 +82,8 @@ export type McpKeyRef = { keyring: string; chosen?: true } | { env: string; chos
 /** One change to the servers: the whole of how it is reached, or its removal. */
 export type McpEntry =
     | { name: string; command: string; args?: string[]; env?: Record<string, McpKeyRef> }
-    | { name: string; url: string; headers?: Record<string, McpKeyRef> }
+    /** `signIn` absent: whether it signs in stays as it is. */
+    | { name: string; url: string; headers?: Record<string, McpKeyRef>; signIn?: boolean }
     | { name: string; remove: true }
 
 export type McpTestRequest = { name: string } & ({ planId: string } | { digest: string })
@@ -85,6 +92,8 @@ export interface McpTestResult {
     ok: boolean
     /** Why it failed, one line. */
     error?: string
+    /** What a server that turned the engine away is waiting for. */
+    needs?: 'sign-in' | 'key'
     /** Text a server wrote: shown as text only. */
     tools: { name: string; description: string }[]
     /** Tools the server offered that SAYA left out. */

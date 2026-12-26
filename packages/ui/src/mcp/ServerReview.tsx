@@ -14,12 +14,14 @@ type Props = {
     replaces?: boolean
     onBack(): void
     onSaved(): void
+    /** Plans it again, set to sign in. Absent: it cannot be. */
+    onSetSignIn: (() => void) | undefined
     onTested(digest: string, result: McpTestResult): void
 }
 
 /** Step two: what would happen, before anything is started or saved. */
 export function ServerReview(props: Props) {
-    const { api, name, plan, replaces, onBack, onSaved, onTested } = props
+    const { api, name, plan, replaces, onBack, onSaved, onSetSignIn, onTested } = props
     const [busy, setBusy] = useState<'test' | 'save'>()
     const [result, setResult] = useState<McpTestResult>()
     const [failure, setFailure] = useState<string>()
@@ -71,7 +73,13 @@ export function ServerReview(props: Props) {
                     A server is already saved under this name. Saving replaces it.
                 </p>
             )}
-            {result && <TestOutcome result={result} />}
+            {result && (
+                <TestOutcome
+                    result={result}
+                    signsIn={statement?.kind === 'web' && statement.signIn}
+                    onSetSignIn={onSetSignIn}
+                />
+            )}
             {failure && (
                 <p className="saya-banner" role="alert" data-level="error">
                     {failure}

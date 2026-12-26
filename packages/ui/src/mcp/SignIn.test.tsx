@@ -54,6 +54,7 @@ function engine(first: McpServerRow, offered = true) {
         test: vi.fn(async () => ({
             ok: false,
             error: 'not signed in: run `saya mcp login team`',
+            needs: 'sign-in',
             tools: [],
             dropped: [],
         })),
@@ -187,11 +188,15 @@ describe('signing in to a server', () => {
         expect(button('Sign in to team')).toBeInTheDocument()
     })
 
-    it('puts a test that failed for want of a sign-in in the app’s words', async () => {
-        const { user } = await open(team('needed'))
+    it('takes a test before the sign-in as too early, not as a failure', async () => {
+        const { user, finish } = await open(team('needed'))
         await user.click(button('Test'))
-        const alert = await screen.findByRole('alert')
-        expect(alert).toHaveTextContent('Sign in to this server first')
-        expect(alert).not.toHaveTextContent('saya mcp login')
+        expect(await screen.findByText('Sign in first')).toBeInTheDocument()
+        expect(screen.queryByRole('alert')).toBeNull()
+        expect(document.body).not.toHaveTextContent('saya mcp login')
+        // Signed in, that answer is old.
+        await user.click(button('Sign in to team'))
+        finish({ ok: true })
+        await waitFor(() => expect(screen.queryByText('Sign in first')).toBeNull())
     })
 })

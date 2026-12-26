@@ -23,6 +23,7 @@ import type {
     SetupLocal,
     SetupModels,
     SetupModelsRequest,
+    SetupApplied,
     SetupPlan,
     SetupPlanRequest,
     SetupProbe,
@@ -138,13 +139,18 @@ export class SayaSetup {
     }
 
     /** Writes exactly the planned change. The engine refuses a stale plan. */
-    async apply(planId: string, signal?: AbortSignal): Promise<{ written: string[] }> {
+    async apply(planId: string, signal?: AbortSignal): Promise<SetupApplied> {
         const method = '_saya/setup/apply'
         const r = new Reader(method)
         // The app may ask the person before passing this on, so it is not timed.
         const answer = await this.call(method, { planId }, { signal, ...UNTIMED })
         const o = r.obj(answer, 'result')
-        return { written: strings(r.optArr(o, 'written', 'result')) }
+        const out: SetupApplied = { written: strings(r.optArr(o, 'written', 'result')) }
+        for (const key of ['signInsForgotten', 'signInsLeft'] as const) {
+            const names = strings(r.optArr(o, key, 'result'))
+            if (names.length > 0) out[key] = names
+        }
+        return out
     }
 
     async probe(signal?: AbortSignal): Promise<SetupProbe> {

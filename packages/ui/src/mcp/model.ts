@@ -12,8 +12,16 @@ export interface Draft {
     command: string
     args: string[]
     url: string
+    /** How a web server lets the person in. */
+    access: Access
     keys: KeyRow[]
 }
+
+export type Access = 'open' | 'key' | 'signIn'
+
+/** The key rows that count: a web server without a key is given none. */
+const wanted = (draft: Draft): KeyRow[] =>
+    draft.kind === 'web' && draft.access === 'open' ? [] : draft.keys
 
 /** `new`: a value to store. `keep`: what the saved server reads. `env`: a variable of yours. */
 export interface KeyRow {
@@ -41,6 +49,7 @@ export const emptyDraft = (): Draft => ({
     command: '',
     args: [],
     url: '',
+    access: 'open',
     keys: [],
 })
 
@@ -53,7 +62,10 @@ export function draftOf(server: McpServerRow): Draft {
         kind: server.kind,
         ...(server.kind === 'program'
             ? { command: server.command, args: [...server.args] }
-            : { url: server.url }),
+            : {
+                  url: server.url,
+                  access: server.signIn ? 'signIn' : rows.length > 0 ? 'key' : 'open',
+              }),
         keys: rows.map(k => row(k.name, 'keep', k.key, { from: k.from, own: k.ownKey })),
     }
 }
@@ -76,9 +88,10 @@ export function keyName(server: string, field: string): string {
  * addresses, key references) is judged by the engine's plan, and its refusal is shown.
  */
 export function incomplete(draft: Draft, values: ReadonlyMap<number, string>): string | undefined {
-    const names = draft.keys.map(k => k.name.trim())
+    const keys = wanted(draft)
+    const names = keys.map(k => k.name.trim())
     if (new Set(names).size !== names.length) return 'The same key name is used twice.'
-    const empty = draft.keys.find(k => k.source === 'new' && !values.get(k.id))
+    const empty = keys.find(k => k.source === 'new' && !values.get(k.id))
     return empty ? `Give a value for ${empty.name.trim() || 'the key'}.` : undefined
 }
 
@@ -88,7 +101,7 @@ export function incomplete(draft: Draft, values: ReadonlyMap<number, string>): s
  */
 export function named(draft: Draft, used: readonly string[]) {
     const store: { id: number; name: string }[] = []
-    const keys = draft.keys.map(k => {
+    const keys = wanted(draft).map(k => {
         if (k.source !== 'new') return k
         let name = keyName(draft.name, k.name.trim())
         for (let n = 2; used.includes(name); n++)
@@ -106,14 +119,20 @@ function reference(server: string, k: KeyRow): McpKeyRef {
     return k.from === 'env' ? { env: k.ref, ...chosen } : { keyring: k.ref, ...chosen }
 }
 
-/** The whole of how the server is reached, as the plan takes it. */
-export function entryOf(draft: Draft): McpEntry {
+/** The whole of how the server is reached, as the plan takes it. `signs`: it takes a sign-in. */
+export function entryOf(draft: Draft, signs = false): McpEntry {
+    const rows = wanted(draft)
     const keys = Object.fromEntries(
-        draft.keys.map(k => [k.name.trim(), reference(draft.name, k)] as const)
+        rows.map(k => [k.name.trim(), reference(draft.name, k)] as const)
     )
-    const some = draft.keys.length > 0
+    const some = rows.length > 0
     if (draft.kind === 'web')
-        return { name: draft.name, url: draft.url.trim(), ...(some ? { headers: keys } : {}) }
+        return {
+            name: draft.name,
+            url: draft.url.trim(),
+            ...(some ? { headers: keys } : {}),
+            ...(signs ? { signIn: draft.access === 'signIn' } : {}),
+        }
     const command = draft.command.trim()
     return {
         name: draft.name,
@@ -131,3 +150,10 @@ export function notItsOwn(statement: McpStatement | undefined): string[] {
         .filter(k => !k.ownKey)
         .map(k => `${k.from === 'env' ? 'the environment variable' : 'the stored key'} ${k.key}`)
 }
+
+/** The same server, set to sign in: the sign-in sends the `Authorization` header itself. */
+export const signingIn = (draft: Draft): Draft => ({
+    ...draft,
+    access: 'signIn',
+    keys: wanted(draft).filter(k => k.name.trim().toLowerCase() !== 'authorization'),
+})

@@ -66,5 +66,6 @@ function parseSignIn(method: string, value: unknown): McpSignInResult {
     if (o.ok === true) return { ok: true }
     const reason = o.reason === 'cancelled' || o.reason === 'timed-out' ? o.reason : 'failed'
     const error = typeof o.error === 'string' ? o.error.slice(0, MAX_ERROR) : ''
-    return { ok: false, reason, error }
+    const needs = o.needs === 'client-id' ? { needs: o.needs } : {}
+    return { ok: false, reason, error, ...needs } as McpSignInResult
 }

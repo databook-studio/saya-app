@@ -12,6 +12,8 @@ type Props = {
     onTest(): void
     onEdit(): void
     onRemove(): void
+    /** Absent: the engine cannot save it so. */
+    onSetSignIn: (() => void) | undefined
     /** Its sign-in, where it has one. */
     children?: ReactNode
 }
@@ -57,7 +59,13 @@ export function ServerRow({ server, result, testing, busy, children, ...on }: Pr
             ))}
             {reason && <p className="saya-help">{reason}</p>}
             {children}
-            {result && <TestOutcome result={result} />}
+            {result && (
+                <TestOutcome
+                    result={result}
+                    signsIn={server.kind === 'web' && server.signIn}
+                    onSetSignIn={server.editable ? on.onSetSignIn : undefined}
+                />
+            )}
             {!result && server.used && <p className="saya-help">Not tested since SAYA started.</p>}
             <div className="saya-actions">
                 {server.used && (

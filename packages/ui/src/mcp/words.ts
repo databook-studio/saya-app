@@ -34,8 +34,3 @@ export const NOT_FOUND =
 
 export const notStarted = (error: string | undefined) =>
     error !== undefined && /could not start/i.test(error)
-
-export const SIGN_IN_FIRST = 'Sign in to this server first.'
-
-/** A test's answer has only the engine's sentence, which names the terminal's own command. */
-export const wantsSignIn = (error: string) => /`saya mcp login\b/.test(error)

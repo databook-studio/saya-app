@@ -55,6 +55,7 @@ describe('entryOf', () => {
             name: 'team',
             kind: 'web' as const,
             url: ' https://mcp.example.com/mcp ',
+            access: 'key' as const,
             keys: [row('Authorization', 'keep', 'openai', { from: 'keyring', own: false })],
         }
         expect(entryOf(d)).toEqual({

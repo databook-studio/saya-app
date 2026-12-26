@@ -16,7 +16,8 @@ export interface McpConfig {
     list(cwd?: string): Promise<McpList>
     test(request: McpTestRequest): Promise<McpTestResult>
     plan(entries: McpEntry[]): Promise<SetupPlan>
-    apply(planId: string): Promise<unknown>
+    /** What became of the sign-ins of servers that went or moved. */
+    apply(planId: string): Promise<{ signInsForgotten?: string[]; signInsLeft?: string[] }>
     /** Signing in to a saved server. Absent: the engine does not offer it. */
     signIn?: {
         /** One sign-in ends by itself after this. */

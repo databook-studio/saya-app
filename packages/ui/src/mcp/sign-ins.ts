@@ -14,9 +14,14 @@ type Api = NonNullable<McpConfig['signIn']>
 
 const TOO_LONG = 'It took too long, so it was stopped. Nothing was saved. Try again.'
 
-function ended(result: McpSignInResult): SignInStep {
+/** What to do for a provider that takes no app it does not know. */
+const clientId = (name: string) =>
+    `Its provider does not take apps by themselves. Ask it for a client ID for a native app whose redirect goes to 127.0.0.1. Then add oauth_client_id, and oauth_client_secret if you got one, under [mcp_servers.${name}] in your settings file.`
+
+function ended(name: string, result: McpSignInResult): SignInStep {
     if (result.ok) return { at: 'in' }
     if (result.reason === 'cancelled') return { at: 'cancelled' }
+    if (result.needs) return { at: 'failed', doing: 'in', why: clientId(name) }
     return {
         at: 'failed',
         doing: 'in',
@@ -52,11 +57,14 @@ export class SignIns {
     async start(api: Api, { name, digest }: McpServerRow): Promise<void> {
         if (this.steps.get(name)?.at === 'waiting') return
         this.put(name, { at: 'waiting' })
-        const step = await api.start({ name, digest }).then(ended, (e: unknown): SignInStep => ({
-            at: 'failed',
-            doing: 'in',
-            why: describe(e),
-        }))
+        const step = await api.start({ name, digest }).then(
+            result => ended(name, result),
+            (e: unknown): SignInStep => ({
+                at: 'failed',
+                doing: 'in',
+                why: describe(e),
+            })
+        )
         this.put(name, step)
     }
 

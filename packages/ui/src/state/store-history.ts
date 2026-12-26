@@ -13,8 +13,13 @@ export abstract class StoreHistory extends StoreSlots {
      * False when the engine refused: the chat stays in view with the reason, to be tried again.
      * When no other chat can be closed to make room, the person stays where they were.
      */
-    protected async replay(sessionId: string, cwd: string, activate: boolean): Promise<boolean> {
-        const kept = this.snapshot.sessions[sessionId]
+    protected async replay(
+        sessionId: string,
+        cwd: string,
+        activate: boolean,
+        /** The chat as it was, when its view was already put to loading. */
+        kept = this.snapshot.sessions[sessionId]
+    ): Promise<boolean> {
         const closedByUs = this.slots.wasEvicted(sessionId)
         const previous = this.snapshot.activeId
         this.dispatch(sessionId, { type: 'replay_started' }, cwd)
@@ -105,7 +110,9 @@ export abstract class StoreHistory extends StoreSlots {
         if (!this.isRecorded(sessionId)) await this.refreshList()
         if (!this.isRecorded(sessionId))
             return this.patch({ notice: 'Send a message in this chat before you reopen it.' })
-        await this.reopen(view, true)
+        // Asked again: a message may have been sent meanwhile.
+        const now = this.snapshot.sessions[sessionId]
+        if (now && this.isQuiet(sessionId)) await this.reopen(now, true)
     }
 
     /** Closes and loads the chat again: the engine reopened it, and its history is the truth. */
@@ -114,14 +121,18 @@ export abstract class StoreHistory extends StoreSlots {
         /** Give it its settings back: the engine loads a chat with its own. */
         restore = false
     ): Promise<void> {
+        const { sessionId, cwd } = view
+        const kept = this.snapshot.sessions[sessionId]
+        // Loading from here on: a message sent while it is closed would reach no chat.
+        this.dispatch(sessionId, { type: 'replay_started' }, cwd)
         try {
-            await this.client.closeSession(view.sessionId)
+            await this.client.closeSession(sessionId)
         } catch (error) {
+            this.keep(sessionId, kept)
             return this.fail(error)
         }
-        if (restore) this.slots.evict(view.sessionId)
-        if (await this.replay(view.sessionId, view.cwd, false))
-            void this.refreshDetails(view.sessionId)
+        if (restore) this.slots.evict(sessionId)
+        if (await this.replay(sessionId, cwd, false, kept)) void this.refreshDetails(sessionId)
         void this.refreshList()
     }
 

@@ -130,4 +130,20 @@ describe('signing in to an MCP server', () => {
         expect(servers[3]).toMatchObject({ usualSettings: ['PATH'] })
         expect(servers[4]).not.toHaveProperty('usualSettings')
     })
+
+    it('reads what a failed test or sign-in needs, and nothing it does not know', async () => {
+        const { client, agent, signIn } = await ready()
+        const needs = async (value: unknown, ok = false) => {
+            agent.on('_saya/mcp/test', () => ({ ok, error: 'x', needs: value }))
+            return (await client.saya.mcp.test({ name: 'a', digest: 'd' })).needs
+        }
+        expect(await needs('sign-in')).toBe('sign-in')
+        expect(await needs('key')).toBe('key')
+        for (const odd of ['browser', 7, null, { a: 1 }]) expect(await needs(odd)).toBeUndefined()
+        expect(await needs('sign-in', true)).toBeUndefined()
+        agent.on('_saya/mcp/signIn', () => ({ ok: false, error: 'x', needs: 'client-id' }))
+        expect(await signIn.start(SERVER)).toMatchObject({ needs: 'client-id' })
+        agent.on('_saya/mcp/signIn', () => ({ ok: false, error: 'x', needs: 'other' }))
+        expect(await signIn.start(SERVER)).not.toHaveProperty('needs')
+    })
 })

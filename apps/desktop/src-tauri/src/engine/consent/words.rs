@@ -111,6 +111,9 @@ fn one(out: &mut String, server: &Value) {
     if server["kind"] == "web" {
         address_of(out, server);
         keys(out, server, "headers", "Header");
+        if server["signIn"] == true {
+            out.push_str("You sign in to it with your browser. SAYA asks again before that.\n");
+        }
         out.push_str("Your questions and data can go to this address.\n");
         return;
     }

@@ -112,6 +112,9 @@ export function StatementView({ statement: s }: { statement: McpStatement }) {
                             {reachText(s.reach)}
                             {s.encrypted ? '' : ', not encrypted'}
                         </Fact>
+                        {s.signIn && (
+                            <Fact label="Sign-in">With your browser, after it is saved</Fact>
+                        )}
                         <Fact label="Headers">
                             <Lines lines={keys} />
                         </Fact>

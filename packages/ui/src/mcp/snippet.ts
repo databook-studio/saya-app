@@ -8,6 +8,10 @@ const isMap = (v: unknown): v is Record<string, unknown> =>
 const isServer = (v: unknown): v is Record<string, unknown> =>
     isMap(v) && (typeof v.command === 'string' || typeof v.url === 'string')
 
+/** The ways a description says that people sign in to the server. */
+const signsIn = ({ auth, oauth }: Record<string, unknown>) =>
+    auth === 'oauth' || (isMap(auth) && auth.type === 'oauth') || oauth === true || isMap(oauth)
+
 const UNREADABLE = 'This is not a server description SAYA can read. It needs a command or a url.'
 
 /**
@@ -50,6 +54,7 @@ export function parseSnippet(text: string): Snippet {
             command: web ? '' : String(server.command),
             args: !web && Array.isArray(server.args) ? server.args.map(String) : [],
             url: web ? String(server.url) : '',
+            access: signsIn(server) ? 'signIn' : keys.length > 0 ? 'key' : 'open',
             keys,
         },
         values,

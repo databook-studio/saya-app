@@ -128,6 +128,30 @@ fn stopping_and_signing_out_are_not_asked_about() {
 }
 
 #[test]
+fn saving_a_server_says_whether_it_signs_in_and_that_needs_its_own_yes() {
+    let gate = Gate::default();
+    let mut server = team();
+    server["signIn"] = json!(false);
+    let plan = |id: &str, server: &Value| {
+        let line = json!({"jsonrpc": "2.0", "id": 1, "result": {"planId": id, "mcp": [server]}});
+        gate.observe(1, &line.to_string());
+        call("_saya/setup/apply", json!({"planId": id}))
+    };
+    let question = asked(&gate, &plan("plan-1", &server));
+    assert!(!question.text.contains("sign in"), "{}", question.text);
+    gate.answer(question, true).expect("forwarded");
+    server["signIn"] = json!(true);
+    let question = asked(&gate, &plan("plan-2", &server));
+    assert!(
+        question
+            .text
+            .contains("You sign in to it with your browser"),
+        "{}",
+        question.text
+    );
+}
+
+#[test]
 fn having_signed_in_does_not_undo_a_yes_for_the_server() {
     let gate = Gate::default();
     listed(&gate, &team());

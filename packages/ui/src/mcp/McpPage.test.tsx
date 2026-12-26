@@ -80,7 +80,10 @@ function fake(servers: McpServerRow[] = []) {
                         : [],
             }
         }),
-        apply: vi.fn(async (planId: string) => void calls.push(['apply', planId])),
+        apply: vi.fn(async (planId: string) => {
+            calls.push(['apply', planId])
+            return {}
+        }),
         pickProgram: vi.fn(async () => '/opt/tools/npx'),
     } satisfies McpConfig
     return { api, calls }

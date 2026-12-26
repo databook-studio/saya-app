@@ -41,12 +41,20 @@ export class ToolsScript {
     private search: Params | undefined
     private ends: ((ok: boolean) => void) | undefined
 
+    /** A planned web server that is not set to sign in wants one here. */
+    private signs(planId: unknown): boolean {
+        const entry = ((this.pending.get(planId as string)?.mcp ?? []) as Params[])[0]
+        return !entry?.url || entry.signIn === true
+    }
+
     private stands(name: unknown, signInState: string): void {
         this.servers = this.servers.map(s => (s.name === name ? { ...s, signInState } : s))
     }
 
     handle(method: string, params: Params): unknown {
         if (method === '_saya/mcp/list') return { servers: this.servers, truncated: false }
+        if (method === '_saya/mcp/test' && params.planId && !this.signs(params.planId))
+            return { ok: false, error: 'the server wants you to sign in', needs: 'sign-in' }
         if (method === '_saya/mcp/test')
             return {
                 ok: true,
@@ -96,6 +104,7 @@ export class ToolsScript {
                 if (!entry.remove)
                     this.servers.push({
                         ...statement(entry),
+                        signInState: entry.signIn === true ? 'needed' : 'not-used',
                         layer: 'user',
                         editable: true,
                         used: true,
@@ -169,7 +178,7 @@ function statement(entry: Params): Record<string, unknown> {
             url: entry.url,
             reach: 'internet',
             encrypted: true,
-            signIn: false,
+            signIn: entry.signIn === true,
             headers: keys,
         }
     const command = String(entry.command)

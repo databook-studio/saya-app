@@ -2,10 +2,10 @@ import { Server } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { McpList, McpServerRow, McpTestResult, SetupPlan } from '@saya/acp-client'
 import { describe } from '../panel/useLoad'
-import { ConfirmDialog } from '../primitives'
 import { keyStoreName } from '../providers/key-store'
 import { EmptyState, Group, SettingsPage } from '../settings/kit'
-import { draftOf, emptyDraft, entryOf, named, notItsOwn, type Draft } from './model'
+import { draftOf, emptyDraft, entryOf, named, notItsOwn, signingIn, type Draft } from './model'
+import { LendDialog, ServerDialogs, type Asking } from './ServerDialogs'
 import { ServerForm } from './ServerForm'
 import { ServerReview } from './ServerReview'
 import { ServerRow } from './ServerRow'
@@ -16,7 +16,6 @@ import type { McpConfig } from './types'
 const tested = new WeakMap<object, Map<string, McpTestResult>>()
 
 type View = { at: 'list' } | { at: 'form' } | { at: 'review'; plan: SetupPlan }
-type Asking = { remove: McpServerRow } | { keys: string[] } | { lend: string[] }
 
 type Props = {
     api: McpConfig
@@ -29,7 +28,7 @@ type Props = {
 export function McpPage({ api, cwd, children }: Props) {
     const [list, setList] = useState<McpList>()
     const [view, setView] = useState<View>({ at: 'list' })
-    const [draft, setDraft] = useState<Draft>(emptyDraft)
+    const [form, setDraft] = useState<Draft>(emptyDraft)
     const [busy, setBusy] = useState<string>()
     const [failure, setFailure] = useState<string>()
     const [note, setNote] = useState<string>()
@@ -41,8 +40,17 @@ export function McpPage({ api, cwd, children }: Props) {
     const results = tested.get(api.key) ?? new Map<string, McpTestResult>()
     tested.set(api.key, results)
 
+    /** Just saved, and waiting for a sign-in. */
+    const [lead, setLead] = useState<string>()
     const load = useCallback(
-        () => api.list(cwd).then(setList, (e: unknown) => setFailure(describe(e))),
+        () =>
+            api.list(cwd).then(
+                read => {
+                    setList(read)
+                    return read
+                },
+                (e: unknown) => void setFailure(describe(e))
+            ),
         [api, cwd]
     )
     useEffect(() => {
@@ -59,6 +67,7 @@ export function McpPage({ api, cwd, children }: Props) {
     const open = (next: Draft) => {
         setFailure(undefined)
         setNote(undefined)
+        setLead(undefined)
         setDraft(next)
         setView({ at: 'form' })
     }
@@ -72,14 +81,14 @@ export function McpPage({ api, cwd, children }: Props) {
      * The engine judges the entry first, with keys by name only. A key that is not the server's
      * own gets its own question; only then are typed values stored, and the plan made again.
      */
-    const review = async (lent = false) => {
+    const review = async (lent = false, draft: Draft = form) => {
         setAsking(undefined)
         setBusy('plan')
         setFailure(undefined)
         try {
             const saved = list?.servers.find(s => s.name === draft.name && s.layer !== 'project')
             const { next, store } = named(draft, saved ? draftOf(saved).keys.map(k => k.ref) : [])
-            const plan = () => api.plan([entryOf(next)])
+            const plan = () => api.plan([entryOf(next, api.signIn !== undefined)])
             let planned = await plan()
             const others = notItsOwn(planned.mcp?.[0])
             if (others.length > 0 && !lent) return setAsking({ lend: others })
@@ -98,6 +107,27 @@ export function McpPage({ api, cwd, children }: Props) {
         } finally {
             setBusy(undefined)
         }
+    }
+
+    const setSignIn = (draft: Draft) => {
+        const next = signingIn(draft)
+        setDraft(next)
+        void review(false, next)
+    }
+    const saved = async (name: string, unused: string[] | undefined) => {
+        fresh.current.clear()
+        if (unused?.length) setAsking({ keys: unused })
+        const now = await load()
+        const waits = now?.servers.some(
+            s => s.name === name && s.used && s.signInState === 'needed'
+        )
+        setLead(waits ? name : undefined)
+        setNote(
+            waits
+                ? `${name} is saved. Sign in to use it.`
+                : `${name} is saved. It starts in new chats; open chats keep theirs.`
+        )
+        setView({ at: 'list' })
     }
 
     const test = async (server: McpServerRow) => {
@@ -120,8 +150,12 @@ export function McpPage({ api, cwd, children }: Props) {
         setFailure(undefined)
         try {
             const plan = await api.plan([{ name: server.name, remove: true }])
-            await api.apply(plan.planId)
-            setNote(`${server.name} is removed. Chats that are open keep it until they are closed.`)
+            const { signInsForgotten: gone, signInsLeft: left } = await api.apply(plan.planId)
+            setNote(
+                `${server.name} is removed${gone ? ', and its sign-in is forgotten' : ''}. Chats that are open keep it until they are closed.${
+                    left ? ` Its sign-in could not be deleted from ${keyStoreName()}.` : ''
+                }`
+            )
             if (plan.keysNoLongerUsed?.length) setAsking({ keys: plan.keysNoLongerUsed })
             await load()
         } catch (e) {
@@ -145,7 +179,7 @@ export function McpPage({ api, cwd, children }: Props) {
             <>
                 <ServerForm
                     api={api}
-                    draft={draft}
+                    draft={form}
                     onDraft={setDraft}
                     valuesRef={values}
                     busy={busy === 'plan'}
@@ -153,41 +187,30 @@ export function McpPage({ api, cwd, children }: Props) {
                     onCancel={close}
                     onContinue={() => void review()}
                 />
-                {asking && 'lend' in asking && (
-                    <ConfirmDialog
-                        title="Give this server a key that is not its own?"
-                        description={`${draft.name} will be able to read it. The same key may be used for other things.`}
-                        detail={asking.lend.join('\n')}
-                        confirmLabel="Let it use the key"
-                        onConfirm={() => void review(true)}
-                        onCancel={() => setAsking(undefined)}
-                    />
-                )}
+                <LendDialog
+                    asking={asking}
+                    name={form.name}
+                    onLend={() => void review(true)}
+                    onCancel={() => setAsking(undefined)}
+                />
             </>
         )
     if (view.at === 'review')
         return (
             <ServerReview
+                key={view.plan.planId + view.plan.mcp?.[0]?.digest}
                 api={api}
-                name={draft.name}
+                name={form.name}
                 plan={view.plan}
                 replaces={
-                    !draft.original &&
+                    !form.original &&
                     view.plan.changes.some(
-                        c => c.path === `mcp_servers.${draft.name}` && c.before !== undefined
+                        c => c.path === `mcp_servers.${form.name}` && c.before !== undefined
                     )
                 }
                 onBack={() => setView({ at: 'form' })}
-                onSaved={() => {
-                    fresh.current.clear()
-                    const unused = view.plan.keysNoLongerUsed
-                    if (unused?.length) setAsking({ keys: unused })
-                    setNote(
-                        `${draft.name} is saved. It starts in new chats; open chats keep theirs.`
-                    )
-                    setView({ at: 'list' })
-                    void load()
-                }}
+                onSaved={() => void saved(form.name, view.plan.keysNoLongerUsed)}
+                onSetSignIn={api.signIn && (() => setSignIn(form))}
                 onTested={(digest, found) => {
                     results.set(digest, found)
                     setTicks(n => n + 1)
@@ -232,8 +255,18 @@ export function McpPage({ api, cwd, children }: Props) {
                                 onTest={() => void test(server)}
                                 onEdit={() => open(draftOf(server))}
                                 onRemove={() => setAsking({ remove: server })}
+                                onSetSignIn={api.signIn && (() => setSignIn(draftOf(server)))}
                             >
-                                <SignIn api={api} server={server} onChanged={load} />
+                                <SignIn
+                                    api={api}
+                                    server={server}
+                                    lead={lead === server.name}
+                                    onChanged={() => {
+                                        // Tested before the sign-in changed: no longer true.
+                                        results.delete(server.digest)
+                                        return load()
+                                    }}
+                                />
                             </ServerRow>
                         ))}
                     </ul>
@@ -252,27 +285,12 @@ export function McpPage({ api, cwd, children }: Props) {
                 </div>
             )}
             {children}
-            {asking && 'remove' in asking && (
-                <ConfirmDialog
-                    title={`Remove ${asking.remove.name}?`}
-                    description="New chats will not have it. Chats that are open keep it until they are closed."
-                    confirmLabel="Remove"
-                    danger
-                    onConfirm={() => void remove(asking.remove)}
-                    onCancel={() => setAsking(undefined)}
-                />
-            )}
-            {asking && 'keys' in asking && (
-                <ConfirmDialog
-                    title="Delete its stored keys too?"
-                    description={`Nothing else uses them. They are in ${keyStoreName()}.`}
-                    detail={asking.keys.join('\n')}
-                    confirmLabel="Delete"
-                    danger
-                    onConfirm={() => void forget(asking.keys)}
-                    onCancel={() => setAsking(undefined)}
-                />
-            )}
+            <ServerDialogs
+                asking={asking}
+                onRemove={server => void remove(server)}
+                onForget={keys => void forget(keys)}
+                onCancel={() => setAsking(undefined)}
+            />
         </SettingsPage>
     )
 }
