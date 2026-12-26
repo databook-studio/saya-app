@@ -11,7 +11,7 @@ export interface ModelRequest {
 export type Step =
     /** `cost`: what the reply says it cost in US dollars; `null` for its usage without one. */
     | { text: string; cost?: number | null }
-    | { tool: string; args: unknown }
+    | { tool: string; args: unknown; cost?: number }
     | { status: number }
     | { hang: true }
 
@@ -45,7 +45,7 @@ const stream = (step: Exclude<Step, { status: number } | { hang: true }>) => {
                   ],
               }
     const finish = 'text' in step ? 'stop' : 'tool_calls'
-    const { cost } = 'text' in step ? step : {}
+    const { cost } = step
     const used = {
         prompt_tokens: 1000,
         completion_tokens: 100,

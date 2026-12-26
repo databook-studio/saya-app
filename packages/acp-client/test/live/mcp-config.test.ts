@@ -53,6 +53,20 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
         expect((await mcp.list()).servers).toEqual([])
     })
 
+    it('cancels a running test, so that the next one starts at once', async ({ skip }) => {
+        const { mcp, setup } = engine.client.saya
+        if (!engine.client.capabilities?.saya.mcp?.config?.cancelTest) skip()
+        const slow = { name: 'slow', command: process.execPath, args: [server, '600000'] }
+        const quick = { name: 'quick', command: process.execPath, args: [server] }
+        const first = await setup.plan({ mcp: [slow] })
+        const waiting = mcp.test({ planId: first.planId, name: 'slow' })
+        expect(await mcp.cancelTest('slow')).toBe(true)
+        expect(await mcp.cancelTest('slow')).toBe(false)
+        const second = await setup.plan({ mcp: [quick] })
+        expect(await mcp.test({ planId: second.planId, name: 'quick' })).toMatchObject({ ok: true })
+        expect(await waiting).toMatchObject({ ok: false, cancelled: true })
+    })
+
     it('starts a server through npx, from a folder and with nothing fetched', async ({ skip }) => {
         // Not every Node comes with an npx.
         const beside = (name: string) => join(dirname(process.execPath), name)
