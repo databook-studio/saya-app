@@ -22,7 +22,7 @@ type Props = {
 
 /** The sidebar's foot: an optional banner, then the engine row with its menu. */
 export function ProfileFooter({ engine, about, banner, onAbout, onSettings }: Props) {
-    const name = engine.state === 'ready' ? engine.name : 'Saya'
+    const name = engine.state === 'ready' ? engine.name : 'SAYA'
     const [version, setVersion] = useState<string>()
     useEffect(() => {
         let live = true
@@ -71,7 +71,7 @@ export function ProfileFooter({ engine, about, banner, onAbout, onSettings }: Pr
                         onSelect: onSettings ?? (() => undefined),
                     },
                     { label: 'Engine diagnostics', onSelect: () => onAbout('diagnostics') },
-                    { label: 'About Saya', onSelect: () => onAbout('about') },
+                    { label: 'About SAYA', onSelect: () => onAbout('about') },
                 ]}
             />
         </div>

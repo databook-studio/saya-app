@@ -13,7 +13,7 @@ export function plainError(error: unknown): string | undefined {
             : error instanceof RequestTimeoutError
               ? 'The engine did not answer in time.'
               : error instanceof ProtocolError
-                ? 'The engine sent something Saya could not read.'
+                ? 'The engine sent something SAYA could not read.'
                 : error.message
     if (plain !== error.message) console.warn('saya ui:', error.message)
     return inAppWords(plain) || 'Something went wrong.'

@@ -78,7 +78,7 @@ export function ProviderStatus({ candidate: c, active, host, engineHasKey, onTes
             </div>
             {host && <p className="saya-help">{`Answers come from ${host}.`}</p>}
             {probe === 'running' && <p role="status">Testing the connection…</p>}
-            {probe && probe !== 'running' && <CheckResult result={probe} name={c.provider.name} />}
+            {probe && probe !== 'running' && <CheckResult result={probe} name={c.name} />}
         </Group>
     )
 }

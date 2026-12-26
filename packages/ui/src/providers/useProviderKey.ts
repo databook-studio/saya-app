@@ -43,8 +43,12 @@ export function useProviderKey({
             ? engine.source
             : undefined
 
+    /** The field is shown: replacing, or no key yet and one is wanted. */
+    const showField = replacing || (!stored && !env && !elsewhere && (!optional || wantsKey))
+
     /** Stores a typed key. The name the request carries is the one the key now lives under. */
     const settle = async (): Promise<string | undefined | 'failed'> => {
+        if (optional && wantsKey && showField && !input.require()) return 'failed'
         const done = await input.flush()
         if (done === 'failed') return 'failed'
         if (done === 'stored') {
@@ -89,7 +93,10 @@ export function useProviderKey({
         replacing,
         setReplacing,
         wantsKey,
-        setWantsKey,
+        setWantsKey: (wants: boolean) => {
+            input.forgive()
+            setWantsKey(wants)
+        },
         asking,
         setAsking,
         failure,
@@ -98,8 +105,7 @@ export function useProviderKey({
         settle,
         remove,
         openPage,
-        /** The field is shown: replacing, or no key yet and one is wanted. */
-        showField: replacing || (!stored && !env && !elsewhere && (!optional || wantsKey)),
+        showField,
         /** A key is in place, or none is needed. */
         ready: optional || stored || env || input.hasKey,
         /** The key store entry requests name, when a key is stored. */

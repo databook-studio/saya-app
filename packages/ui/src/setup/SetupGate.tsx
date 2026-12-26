@@ -11,6 +11,9 @@ type Props = {
     /** Held by the app, because the engine restarts between saving and testing. */
     phase: GatePhase
     onPhase(phase: GatePhase): void
+    /** What the service just set up is called. Held by the app for the same reason. */
+    service?: string | undefined
+    onService?(name: string): void
     /** Starts the engine again so it reads the new settings. */
     onRestart(): void
     children: ReactNode
@@ -20,7 +23,8 @@ type Props = {
  * Shows the setup flow instead of the chat when the engine says it is not configured (or has
  * problems). Anything it cannot find out, or the user skipping, lets the chat through.
  */
-export function SetupGate({ client, keys, phase, onPhase, onRestart, children }: Props) {
+export function SetupGate(props: Props) {
+    const { client, keys, phase, onPhase, service, onService, onRestart, children } = props
     const [failed, setFailed] = useState<SetupCheck>()
     const offered = keys !== undefined && client.capabilities?.saya.setup !== undefined
     const api = client.saya.setup
@@ -31,7 +35,8 @@ export function SetupGate({ client, keys, phase, onPhase, onRestart, children }:
     )
     if (!offered || phase === 'dismissed') return children
     const screen = (body: ReactNode) => <div className="saya-root saya-setup-screen">{body}</div>
-    const saved = () => {
+    const saved = (name: string) => {
+        onService?.(name)
         onPhase('testing')
         onRestart()
     }
@@ -41,6 +46,7 @@ export function SetupGate({ client, keys, phase, onPhase, onRestart, children }:
                 api={api}
                 keys={keys}
                 startAt="test"
+                name={service}
                 onSaved={saved}
                 onDone={() => onPhase('dismissed')}
                 onChange={said => {

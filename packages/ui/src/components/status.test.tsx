@@ -12,7 +12,7 @@ describe('EngineStatus', () => {
 
     it('shows nothing when ready', () => {
         const { container } = render(
-            <EngineStatus status={{ state: 'ready', name: 'Saya', version: '1' }} />
+            <EngineStatus status={{ state: 'ready', name: 'SAYA', version: '1' }} />
         )
         expect(container).toBeEmptyDOMElement()
     })

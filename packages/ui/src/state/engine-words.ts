@@ -69,3 +69,9 @@ export const STOP_NOTICES: Partial<Record<StopReason, string>> = {
     refusal: 'The model declined to continue.',
     cancelled: 'Stopped.',
 }
+
+/** What the engine calls itself, with the product spelled as everywhere else in the app. */
+export function productName(info: { title?: string; name?: string } | undefined): string {
+    const said = info?.title ?? info?.name ?? 'SAYA'
+    return /^saya$/i.test(said) ? 'SAYA' : said
+}

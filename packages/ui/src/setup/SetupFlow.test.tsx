@@ -173,7 +173,7 @@ describe('SetupFlow: key and review', () => {
 describe('SetupFlow: test connection', () => {
     it('probes and offers to finish when it works', async () => {
         const { props } = mount({ startAt: 'test' })
-        expect(await screen.findByText('Reached the provider.')).toBeInTheDocument()
+        expect(await screen.findByText('The provider answered.')).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'SAYA is ready' })).toBeInTheDocument()
         await userEvent.click(screen.getByRole('button', { name: 'Start a chat' }))
         expect(props.onDone).toHaveBeenCalled()
@@ -187,7 +187,7 @@ describe('SetupFlow: test connection', () => {
         const { props } = mount({ startAt: 'test' }, api({ probe }))
         expect(await screen.findByText('The provider refused the key.')).toBeInTheDocument()
         await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-        expect(await screen.findByText('ok now')).toBeInTheDocument()
+        expect(await screen.findByText('The provider answered.')).toBeInTheDocument()
         expect(probe).toHaveBeenCalledTimes(2)
         expect(props.onChange).not.toHaveBeenCalled()
     })

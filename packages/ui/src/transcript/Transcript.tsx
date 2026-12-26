@@ -162,10 +162,10 @@ function Hero({ folder, children }: { folder: string | undefined; children?: Rea
             <p>SAYA helps with code and with everyday work.</p>
             <p>
                 {folder && isChatFolder(folder)
-                    ? 'Ask a question or give Saya a task. Files stay in this chat until you save them to a folder.'
+                    ? 'Ask a question or give SAYA a task. Files stay in this chat until you save them to a folder.'
                     : folder
-                      ? `Ask a question or give Saya a task in ${baseName(folder)}.`
-                      : 'Ask a question or give Saya a task to begin.'}
+                      ? `Ask a question or give SAYA a task in ${baseName(folder)}.`
+                      : 'Ask a question or give SAYA a task to begin.'}
             </p>
             {children}
         </div>

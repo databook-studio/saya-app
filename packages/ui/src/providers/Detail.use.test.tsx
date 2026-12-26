@@ -11,7 +11,7 @@ describe('Detail: check before saving', () => {
     it('checks the candidate with its key name and shows the result', async () => {
         const { api } = mountDetail({ id: 'groq' })
         await userEvent.click(check())
-        expect(await screen.findByText('It works.')).toBeInTheDocument()
+        expect(await screen.findByText('Groq answered.')).toBeInTheDocument()
         expect(api.check).toHaveBeenCalledWith({ provider: 'groq', model: 'g-1', keyName: 'groq' })
         expect(api.plan).not.toHaveBeenCalled()
         expect(api.apply).not.toHaveBeenCalled()
@@ -39,7 +39,7 @@ describe('Detail: check before saving', () => {
         const { api, keys } = mountDetail({ id: 'mistral' })
         await userEvent.type(screen.getByLabelText('API key'), FAKE_KEY)
         await userEvent.click(check())
-        await screen.findByText('It works.')
+        await screen.findByText('Mistral answered.')
         expect(keys.store).toHaveBeenCalledWith('mistral', FAKE_KEY)
         expect(api.check).toHaveBeenCalledWith(expect.objectContaining({ keyName: 'mistral' }))
         expect(keys.store.mock.invocationCallOrder[0]!).toBeLessThan(

@@ -13,6 +13,8 @@ export function useKeyInput(keys: ProviderKeys, keyName: string | undefined) {
     const [hasKey, setHasKey] = useState(false)
     const [note, setNote] = useState<string>()
     const [failure, setFailure] = useState<string>()
+    /** How often a key was asked for and the field was empty: each time is said again. */
+    const [missing, setMissing] = useState(0)
 
     const paste = async () => {
         setNote(undefined)
@@ -20,6 +22,7 @@ export function useKeyInput(keys: ProviderKeys, keyName: string | undefined) {
             const text = (await navigator.clipboard.readText()).trim()
             if (ref.current) ref.current.value = text
             setHasKey(text !== '')
+            if (text !== '') setMissing(0)
         } catch {
             setNote('Pasting is not available here. Type the key into the field instead.')
         }
@@ -48,9 +51,20 @@ export function useKeyInput(keys: ProviderKeys, keyName: string | undefined) {
             hasKey,
             note,
             failure,
+            missing,
+            /** The field must hold a key: says so when it does not. */
+            require: () => {
+                if (ref.current?.value) return true
+                setMissing(n => n + 1)
+                return false
+            },
+            forgive: () => setMissing(0),
             paste,
             flush,
-            onInput: (event: ChangeEvent<HTMLInputElement>) => setHasKey(event.target.value !== ''),
+            onInput: (event: ChangeEvent<HTMLInputElement>) => {
+                setHasKey(event.target.value !== '')
+                setMissing(0)
+            },
         },
     ] as const
 }

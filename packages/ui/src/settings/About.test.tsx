@@ -12,7 +12,7 @@ function open(about: AboutHost | undefined, canTray = false, onChange = vi.fn())
             onChange={onChange}
             choices={{ modes: [], model: undefined }}
             shortcuts={[]}
-            engine={{ state: 'ready', name: 'Saya', version: '0.5.8' }}
+            engine={{ state: 'ready', name: 'SAYA', version: '0.5.8' }}
             engineHost={undefined}
             aboutHost={about}
             canNotify={false}

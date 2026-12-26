@@ -17,13 +17,13 @@ const tool = (id: string, title: string, status: string) =>
     update({ sessionUpdate: 'tool_call', toolCallId: id, title, kind: 'read', status })
 
 describe('chatMarkdown', () => {
-    it('writes the title, then your messages and Saya’s replies in order', () => {
+    it('writes the title, then your messages and SAYA’s replies in order', () => {
         const md = chatMarkdown(
             'Launch plan',
             build({ type: 'prompt_sent', text: 'Plan it' }, say('Here is the plan.') as never)
         )
         expect(md.startsWith('# Launch plan\n')).toBe(true)
-        expect(md).toMatch(/## You\n\nPlan it\n\n## Saya\n\nHere is the plan\.\n$/)
+        expect(md).toMatch(/## You\n\nPlan it\n\n## SAYA\n\nHere is the plan\.\n$/)
     })
 
     it('summarises each tool call on one line and leaves out thoughts and the folder path', () => {
@@ -39,7 +39,7 @@ describe('chatMarkdown', () => {
         )
         expect(md).toContain('- Tool: Read notes.md second line (completed)\n')
         expect(md).toContain('- Tool: Run tests (failed)\n')
-        expect(md.match(/## Saya/g)).toHaveLength(1)
+        expect(md.match(/## SAYA/g)).toHaveLength(1)
         expect(md).not.toContain('private musing')
         expect(md).not.toContain('/work/private-folder')
     })

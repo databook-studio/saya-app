@@ -25,10 +25,10 @@ export interface Scene {
     turn?(turn: Turn): void
     /** Sent after the open chat has loaded: notices about its workers. */
     notices?: { method: string; params: Frame }[]
-    /** Answers to the Saya requests this scene needs. */
+    /** Answers to the SAYA requests this scene needs. */
     answers?: Record<string, unknown>
     host?: Partial<NonNullable<ComponentProps<typeof ChatShell>['host']>>
     pane?: 'changes'
-    /** Saya requests that need their parameters; undefined falls back to `answers`. */
+    /** SAYA requests that need their parameters; undefined falls back to `answers`. */
     handle?(method: string, params: Record<string, unknown>): unknown
 }

@@ -17,6 +17,20 @@ function declarations(css: string, selector: string): string {
         .join(' ')
 }
 
+describe('a tick box or a choice and its words', () => {
+    it.each([
+        ['settings-controls.css', '.saya-setup-check'],
+        ['overlays.css', '.saya-dialog-choice'],
+        ['overlays.css', '.saya-rewind-scope'],
+        ['mcp.css', '.saya-mcp-kind label'],
+        ['reminders.css', '.saya-reminder-kinds label'],
+    ])('in %s, %s keeps them side by side', (file, selector) => {
+        const rule = declarations(read(`../src/theme/${file}`), selector)
+        expect(rule).toMatch(/display: (inline-)?flex;/)
+        expect(rule).not.toContain('space-between')
+    })
+})
+
 /**
  * A screen or dialog that fills the window must stay reachable when it is taller than the
  * window. jsdom does no layout, so these hold the rules the browser check relies on.

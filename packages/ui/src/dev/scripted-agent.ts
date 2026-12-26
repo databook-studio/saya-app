@@ -173,7 +173,7 @@ export class ScriptedAgent {
         }
     }
 
-    /** The Saya extension requests: fork, rewind and jobs. */
+    /** The SAYA extension requests: fork, rewind and jobs. */
     private extension(method: string, params: Params): unknown {
         const sessionId = params.sessionId as string
         switch (method) {

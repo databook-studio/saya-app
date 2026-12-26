@@ -53,7 +53,7 @@ describe('Settings: opening', () => {
         await userEvent.click(await screen.findByRole('menuitem', { name: /^Settings/ }))
         expect(await settings()).toBeInTheDocument()
         await userEvent.keyboard('{Escape}')
-        await userEvent.click(screen.getByRole('button', { name: 'Saya menu' }))
+        await userEvent.click(screen.getByRole('button', { name: 'SAYA menu' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: /^Settings/ }))
         expect(await settings()).toBeInTheDocument()
     })

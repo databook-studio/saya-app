@@ -195,7 +195,7 @@ describe.skipIf(!bin)('live engine: first run in the app (needs SAYA_BIN)', () =
         const { user } = open()
         await user.click(await screen.findByRole('button', { name: 'Skip for now' }, WAIT))
         await screen.findByRole('heading', { name: 'What should we work on?' }, WAIT)
-        await user.click(screen.getByRole('button', { name: 'Saya menu' }))
+        await user.click(screen.getByRole('button', { name: 'SAYA menu' }))
         await user.click(await screen.findByRole('menuitem', { name: /Settings/ }))
         const dialog = within(await screen.findByRole('dialog', { name: 'Settings' }, WAIT))
         await user.click(dialog.getByRole('tab', { name: 'Providers' }))

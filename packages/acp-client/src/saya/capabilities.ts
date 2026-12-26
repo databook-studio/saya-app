@@ -68,7 +68,7 @@ export interface SayaClientCapabilities {
 }
 
 /**
- * Reads the Saya block of the agent capabilities. Extensions this package does not know
+ * Reads the SAYA block of the agent capabilities. Extensions this package does not know
  * (the engine's database ones among them) are ignored, never surfaced.
  */
 export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {

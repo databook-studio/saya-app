@@ -152,7 +152,7 @@ describe('ApprovalCard', () => {
 
     it('copes with a request that has no title or arguments', () => {
         open({ toolCall: { toolCallId: 't' } })
-        expect(screen.getByText('Saya did not say what this will do.')).toBeInTheDocument()
+        expect(screen.getByText('SAYA did not say what this will do.')).toBeInTheDocument()
     })
 
     it('says which worker is asking, in words a screen reader reads', () => {

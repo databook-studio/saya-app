@@ -1,5 +1,6 @@
 import type { WorktreeMap } from './worktrees'
 import { isChatFolder } from '../utils/format'
+import { productName } from './engine-words'
 import { classifyEngineError } from './engine-status'
 import { StoreSessions } from './store-sessions'
 import type { AcpClient } from '@saya/acp-client'
@@ -200,7 +201,7 @@ export class SayaStore extends StoreSessions {
             this.patch({
                 engine: {
                     state: 'ready',
-                    name: init.agentInfo?.title ?? init.agentInfo?.name ?? 'Saya',
+                    name: productName(init.agentInfo),
                     version: init.agentInfo?.version,
                     protocol: init.protocolVersion,
                 },

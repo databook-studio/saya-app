@@ -50,6 +50,8 @@ export function useCandidate(props: CandidateProps) {
     const [suggested, setSuggested] = useState(theirs === undefined)
     const [address, setAddress] = useState(prefill?.baseUrl ?? '')
     const [label, setLabel] = useState('')
+    /** What the person called it, else what it is called. */
+    const name = (kind === 'compatible' && label.trim()) || provider.name
     const [typing, setTyping] = useState(false)
     const [busy, setBusy] = useState(false)
     const [result, setResult] = useState<Checked | undefined>(props.failed)
@@ -86,14 +88,14 @@ export function useCandidate(props: CandidateProps) {
         setResult(undefined)
         let answered: Checked
         try {
-            const name = await key.settle()
-            if (name === 'failed') return
+            const keyed = await key.settle()
+            if (keyed === 'failed') return
             const request: Parameters<typeof v2.check>[0] = {
                 provider: provider.id,
                 model: model.trim() || typed.trim(),
             }
             if (baseUrl) request.baseUrl = baseUrl
-            if (name) request.keyName = name
+            if (keyed) request.keyName = keyed
             if (answer) request.cloud = answer
             answered = await v2.check(request)
         } catch (e) {
@@ -104,11 +106,7 @@ export function useCandidate(props: CandidateProps) {
         if (mine !== round.current) return
         setResult(answered)
         // A refused key is asked for again, beside what was said about it.
-        if (
-            !('error' in answered) &&
-            !answered.ok &&
-            explain(answered, provider.name).kind === 'key'
-        )
+        if (!('error' in answered) && !answered.ok && explain(answered, name).kind === 'key')
             key.setReplacing(true)
         return answered
     }
@@ -123,11 +121,11 @@ export function useCandidate(props: CandidateProps) {
     const choose = async (): Promise<Choice | undefined> => {
         setBusy(true)
         try {
-            const name = await key.settle()
-            if (name === 'failed') return
+            const keyed = await key.settle()
+            if (keyed === 'failed') return
             const choice: Choice = { provider, model: model.trim() }
             if (baseUrl) choice.baseUrl = baseUrl
-            if (name) choice.keyName = name
+            if (keyed) choice.keyName = keyed
             if (answer) choice.cloud = answer
             if (kind === 'compatible' && label.trim() !== '') choice.label = label.trim()
             return choice
@@ -173,6 +171,7 @@ export function useCandidate(props: CandidateProps) {
         setAddress,
         setTyping,
         urlRequired,
+        name,
         label,
         setLabel,
         busy,

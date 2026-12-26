@@ -14,7 +14,7 @@ type Props = {
 export function AgentMessage({ text, onOpenLink, onRetry, onFork }: Props) {
     return (
         <div className="saya-row saya-row-agent">
-            <span className="saya-sr-only">Saya: </span>
+            <span className="saya-sr-only">SAYA: </span>
             <Markdown text={text} onOpenLink={onOpenLink} />
             <MessageActions text={text} onRetry={onRetry} onFork={onFork} />
         </div>

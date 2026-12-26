@@ -17,6 +17,7 @@ export function App({ engine, host }: AppProps) {
     const { state, restart } = useEngine(engine)
     // Kept here: the engine restarts between saving the settings and testing them.
     const [phase, setPhase] = useState<GatePhase>('auto')
+    const [service, setService] = useState<string>()
     const chatHost = useMemo<ChatHost>(() => host ?? createAppHost(restart), [host, restart])
 
     switch (state.status) {
@@ -31,6 +32,8 @@ export function App({ engine, host }: AppProps) {
                     keys={chatHost.providerKeys}
                     phase={phase}
                     onPhase={setPhase}
+                    service={service}
+                    onService={setService}
                     onRestart={restart}
                 >
                     <ChatShell client={state.client} host={chatHost} />

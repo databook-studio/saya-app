@@ -9,7 +9,7 @@ type Props = {
     text: string
     /** Your message: put the text back in the composer. It sends as a new message. */
     onEdit?: (text: string) => void
-    /** Saya's last reply: resend the prompt before it. */
+    /** SAYA's last reply: resend the prompt before it. */
     onRetry?: () => void
     /** Your message: go back to before it (opens the rewind dialog). */
     onRewind?: () => void

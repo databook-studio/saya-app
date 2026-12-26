@@ -10,11 +10,13 @@ export type SetupFlowProps = {
     keys: ProviderKeys
     /** `test`: the settings are saved and the engine has restarted; only the check remains. */
     startAt?: 'provider' | 'test'
+    /** For the test: what the service was called when it was set up. */
+    name?: string | undefined
     /** What the engine found wrong, shown on the first step. */
     problems?: string[]
     hosts?: LocalHosts
     /** The key is stored and the settings are written; the owner restarts the engine. */
-    onSaved(): void
+    onSaved(name: string): void
     onDone(): void
     onSkip?(): void
     /** From a failed test: go back to the settings. */
@@ -36,12 +38,12 @@ const welcome = (
 
 /** The same three steps as Settings, then a test of what was saved. */
 export function SetupFlow(props: SetupFlowProps) {
-    const { api, keys, startAt = 'provider', problems, hosts } = props
+    const { api, keys, startAt = 'provider', problems, hosts, name } = props
     const { onSaved, onDone, onSkip, onChange, failed } = props
     return (
         <section className="saya-setup" aria-label="Set up SAYA">
             {startAt === 'test' ? (
-                <TestStep api={api} onDone={onDone} onChange={onChange} />
+                <TestStep api={api} name={name} onDone={onDone} onChange={onChange} />
             ) : (
                 <ProvidersFlow
                     api={api}
@@ -49,7 +51,7 @@ export function SetupFlow(props: SetupFlowProps) {
                     hosts={hosts}
                     problems={problems}
                     welcome={welcome}
-                    onSaved={onSaved}
+                    onSaved={choice => onSaved(choice.label ?? choice.provider.name)}
                     onSkip={onSkip}
                     failed={failed}
                 />

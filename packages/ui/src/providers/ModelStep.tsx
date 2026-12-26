@@ -23,7 +23,7 @@ export function ModelStep({ candidate: c, header, onBack, firstRun, onFinish }: 
         <SettingsPage
             {...header}
             title="Pick a model"
-            description={`The models ${c.provider.name} offers.`}
+            description={`The models ${c.name} offers.`}
             takesFocus
             footer={
                 <StepFooter onBack={onBack}>

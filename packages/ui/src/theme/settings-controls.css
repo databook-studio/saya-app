@@ -197,8 +197,7 @@
 .saya-setup-check {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--saya-space-md);
+    gap: var(--saya-space-sm);
     font: var(--saya-type-label);
 }
 

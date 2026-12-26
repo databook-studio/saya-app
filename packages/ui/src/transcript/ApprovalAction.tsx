@@ -4,7 +4,7 @@ import { visible } from '../utils/visible'
 import { DiffView } from './DiffView'
 import { InView } from './InView'
 
-const UNSAID = 'Saya did not say what this will do.'
+const UNSAID = 'SAYA did not say what this will do.'
 
 /** An older engine's shell title is only the folder (`in: .`): it names no action. */
 const saysNothing = (title: string | undefined) => !title || /^in: /.test(title)
@@ -88,7 +88,7 @@ export function actionOf(toolCall: ToolCallFields) {
     const title = toolCall.title
     const summary =
         command !== undefined && title !== undefined && repeats(title, command)
-            ? 'Saya wants to run a command.'
+            ? 'SAYA wants to run a command.'
             : saysNothing(title)
               ? said
                   ? 'The agent wants to run a tool.'
