@@ -68,10 +68,21 @@
             </p>
             <p>
                 <strong>What:</strong> your messages and the chat so far; images you attach; the
-                contents of files SAYA reads; the output of commands it runs; web pages it fetches;
-                instruction files in the folder, such as <code>AGENTS.md</code>; your skills, when
-                used; what SAYA remembers for you; the folder's path; and the list of tools it can
-                use. Treat anything in a folder you open as something that may be sent.
+                text of documents you attach; the contents of files SAYA reads; the output of
+                commands it runs; web pages it fetches; instruction files in the folder, such as
+                <code>AGENTS.md</code>; your skills, when used; what SAYA remembers for you; the
+                folder's path; and the list of tools it can use. Treat anything in a folder you open
+                as something that may be sent.
+            </p>
+            <p>
+                A picture you attach is made smaller first if it is too large to send. Location data
+                and notes are taken off the JPEG, PNG and WebP pictures you attach. This does not
+                apply to GIF pictures, or to pictures SAYA opens itself from a folder.
+            </p>
+            <p>
+                A PDF, Word, Excel or PowerPoint file you attach is read on your computer, and its
+                text is sent, not the file: the first pages with your message, more when the model
+                asks for them.
             </p>
             <p>SAYA also makes extra requests to your provider for jobs such as:</p>
             <ul>
@@ -112,7 +123,8 @@
                 </li>
                 <li>
                     <strong>Web search</strong> works only if you set up a search service (SearXNG
-                    or Brave) in your settings. Your search words go to that service.
+                    or Brave) under Settings, Web search, or in your settings file. Your search
+                    words go to that service. <strong>Test</strong> sends it one fixed search.
                 </li>
             </ul>
 
@@ -125,7 +137,8 @@
                 <li>
                     <strong>MCP servers</strong> you add receive what the model passes to their
                     tools. One that is a program on your computer can contact others itself. Remove
-                    or switch off a server to stop this.
+                    or switch off a server to stop this. Testing a server starts the program or
+                    contacts the address, with the keys you named for it.
                 </li>
                 <li>
                     <strong>Hooks and plugins</strong> you have set up are programs too, and can do
@@ -181,10 +194,37 @@
 
             <h2 id="local">What stays on your computer</h2>
             <p>
-                Your settings, chats, drafts, remembered notes and project copies are files on your
-                computer: <a href="help.html#files">where they are</a>. Keys you type into SAYA are
-                kept in Keychain (Mac) or Credential Manager (Windows). SAYA itself sends a provider
-                key only to that provider, or to the address you gave for it.
+                Your settings, chats, drafts, saved prompts, timers and reminders, remembered notes,
+                project copies and the files of chats without a folder are files on your computer:
+                <a href="help.html#files">where they are</a>. Keys you type into SAYA are kept in
+                Keychain (Mac) or Credential Manager (Windows). SAYA itself sends a provider key
+                only to that provider, or to the address you gave for it, and it asks you before a
+                saved key goes to a new address.
+            </p>
+
+            <p>
+                Of a document you attach, SAYA keeps its name, how many pages it has, which of them
+                went with your message, and notes such as "page 7: this page is a picture". Neither
+                the file nor its text is saved, but what an answer quotes from it is saved with the
+                chat.
+            </p>
+
+            <p>
+                On a Mac, SAYA runs your login shell once when it starts, only to read the PATH it
+                sets, so that the programs you have installed can be found. Your shell's start files
+                run, as they do when you open a terminal.
+            </p>
+
+            <p>
+                Saving a chat as PDF or a table as CSV writes a file where you choose; nothing is
+                sent. The shortcut, "Open at login" and keeping SAYA running when its window is
+                closed, if you turn them on, are settings of your own computer.
+            </p>
+            <p>
+                Timers and reminders are kept and fired on your computer. If you let the model set
+                them and ask it in a chat, what you ask for goes to your model provider with the
+                chat, as does the text of the reminders set in that chat when the model lists them.
+                It cannot see any others.
             </p>
 
             <h2 id="site">This website</h2>

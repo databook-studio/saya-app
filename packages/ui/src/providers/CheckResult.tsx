@@ -1,38 +1,48 @@
 import type { CheckCode, SetupCheck } from '@saya/acp-client'
+import type { ReactNode } from 'react'
+import { useReveal } from '../primitives/FormError'
+import { explain } from './explain'
 
-/** What to do next, per class of failure. The engine's own line follows it. */
-export const NEXT_STEP: Record<Exclude<CheckCode, 'ok' | 'other'>, string> = {
-    auth: 'The key was rejected — replace it.',
-    model: 'That model was not found — pick another model.',
-    network: 'Could not reach the provider — check the address and your connection.',
-    rate_limit: 'The provider is limiting requests — wait a moment, then check again.',
-    endpoint: 'The address did not answer like this provider — check the address.',
-}
-
-/** The classified answer of a check. A failure carries a next step; nothing here is a key. */
-export function CheckResult({
-    result,
-    onRemoveKey,
-}: {
-    result: SetupCheck
+type Props = {
+    /** A v1 engine gives no code. */
+    result: { ok: boolean; message: string; code?: CheckCode | undefined } | SetupCheck
+    /** How the provider is named. */
+    name: string
     /** A key saved a moment ago was rejected: offer to take it back. */
     onRemoveKey?: (() => void) | undefined
-}) {
-    const next =
-        result.code === 'ok' || result.code === 'other' ? undefined : NEXT_STEP[result.code]
+}
+
+/** A failed check: brought into view, at the address field when that is what failed. */
+function Problem({ code, children }: { code: CheckCode | undefined; children: ReactNode }) {
+    const address = code === 'endpoint' || code === 'network'
+    const { ref, id } = useReveal<HTMLDivElement>(address ? 'saya-setup-url' : undefined)
     return (
-        <div
-            className={result.ok ? 'saya-field-hint' : 'saya-banner'}
-            role={result.ok ? 'status' : 'alert'}
-            data-level={result.ok ? undefined : 'error'}
-        >
-            {next && <p>{next}</p>}
-            {result.message && <p>{result.message}</p>}
+        <div ref={ref} id={id} className="saya-banner saya-problem" role="alert" data-level="error">
+            {children}
+        </div>
+    )
+}
+
+/** The answer of a check: what a failure means and what to do. Nothing here is a key. */
+export function CheckResult({ result, name, onRemoveKey }: Props) {
+    if (result.ok)
+        return (
+            <p className="saya-help" role="status">
+                {result.message}
+            </p>
+        )
+    const said = explain(result, name)
+    return (
+        <Problem code={result.code} key={result.message}>
+            <p className="saya-problem-title">{said.title}</p>
+            <p>{said.advice}</p>
+            {said.detail && <p>{said.detail}</p>}
+            {said.status && <p className="saya-problem-code">{`Error ${said.status}`}</p>}
             {onRemoveKey && (
                 <button type="button" className="saya-btn" onClick={onRemoveKey}>
                     Remove the key you just saved
                 </button>
             )}
-        </div>
+        </Problem>
     )
 }

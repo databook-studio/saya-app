@@ -1,7 +1,7 @@
 {
     "name": "@saya/desktop",
     "private": true,
-    "version": "0.1.0",
+    "version": "0.2.0",
     "license": "Apache-2.0",
     "type": "module",
     "description": "The SAYA desktop app: a Tauri shell and React frontend over the bundled saya engine.",

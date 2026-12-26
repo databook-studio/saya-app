@@ -40,7 +40,7 @@ async function mount(tray: TrayHost, settings?: unknown) {
 }
 
 const say = (text: string) =>
-    userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 
 describe('ChatShell: menu-bar icon', () => {
     it('shows idle, then running while a chat runs, then idle again', async () => {

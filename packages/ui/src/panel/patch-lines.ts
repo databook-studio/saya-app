@@ -7,6 +7,12 @@ export interface PatchLine {
 
 const HUNK = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/
 const QUOTE_MAX = 160
+/** What git writes before the first hunk that names the file again. */
+const HEADER = /^(diff --git |index |--- |\+\+\+ |new file mode |deleted file mode )/
+
+/** Whether git says only that a file that is not text differs. */
+export const isBinaryPatch = (text: string): boolean =>
+    /^(Binary files .* differ|GIT binary patch)$/m.test(text) && !/^@@ /m.test(text)
 
 /**
  * A unified diff as lines with their numbers: context and added lines by the new file,
@@ -15,7 +21,7 @@ const QUOTE_MAX = 160
 export function numberPatch(text: string): PatchLine[] {
     let oldNo: number | undefined
     let newNo: number | undefined
-    return text
+    const lines = text
         .replace(/\r?\n$/, '')
         .split(/\r?\n/)
         .map((line): PatchLine => {
@@ -35,6 +41,12 @@ export function numberPatch(text: string): PatchLine[] {
                 return { kind: 'del', text: line, oldNo: oldNo++, newNo: undefined }
             return { kind: 'ctx', text: line, oldNo: oldNo++, newNo: newNo++ }
         })
+    // Inside a hunk every line is part of the change, so it has a number and stays.
+    const shown = lines.filter(
+        line => line.oldNo !== undefined || line.newNo !== undefined || !HEADER.test(line.text)
+    )
+    if (shown.length > 0) return shown
+    return [{ kind: 'ctx', text: 'No lines changed.', oldNo: undefined, newNo: undefined }]
 }
 
 /** A comment on a diff line as composer text: a quoted `path:line` and the line, then the comment. */

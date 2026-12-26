@@ -30,7 +30,9 @@ fn no_other_place_builds_a_git_command() {
         assert!(!text.contains("arg(\"-C\")"), "{name}");
         assert!(!text.contains("command(crate::os::git"), "{name}");
         // Besides git_command, only these start a program at all, and none of them is git.
-        if !["os.rs", "gh.rs", "mod.rs", "awake.rs", "pr_target.rs"].contains(&name.as_str()) {
+        let others = ["os.rs", "gh.rs", "mod.rs", "awake.rs", "pr_target.rs"];
+        // login_shell.rs asks the account's shell for its PATH.
+        if !others.contains(&name.as_str()) && name != "login_shell.rs" {
             assert!(!text.contains("os::command("), "{name}");
         }
     }

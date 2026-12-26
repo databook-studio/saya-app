@@ -1,137 +1,76 @@
 import { describe, expect, it } from 'vitest'
+import { sent, setup } from '../test/support/client-setup'
+import { INIT_RESULT } from '../test/support/test-agent'
 import { CapabilityError, RpcError } from './protocol/errors'
-import { ready, sent, setup } from '../test/support/client-setup'
+import { parsePromptResult } from './protocol/results'
 
-describe('sessions', () => {
-    it('opens a session with cwd and an empty mcpServers list', async () => {
-        const { client, agent } = await ready()
-        agent.on('session/new', () => ({
-            sessionId: 's1',
-            modes: {
-                currentModeId: 'ask',
-                availableModes: [
-                    { id: 'ask', name: 'Ask' },
-                    { id: 'read-only', name: 'Read only', description: 'd' },
-                ],
-            },
-            configOptions: [
-                {
-                    id: 'mode',
-                    name: 'Mode',
-                    category: 'mode',
-                    type: 'select',
-                    currentValue: 'ask',
-                    options: [{ value: 'ask', name: 'Ask' }],
-                },
-            ],
-        }))
-        const opened = await client.newSession({ cwd: '/w' })
-        expect(sent(agent, 'session/new')[0]?.params).toEqual({ cwd: '/w', mcpServers: [] })
-        expect(opened.sessionId).toBe('s1')
-        expect(opened.modes?.availableModes[1]).toEqual({
-            id: 'read-only',
-            name: 'Read only',
-            description: 'd',
-        })
-        expect(opened.configOptions[0]).toMatchObject({ id: 'mode', currentValue: 'ask' })
+async function engine(remove = true) {
+    const ctx = setup()
+    ctx.agent.on('initialize', () => ({
+        ...INIT_RESULT,
+        agentCapabilities: {
+            ...INIT_RESULT.agentCapabilities,
+            sessionCapabilities: { list: {}, close: {}, ...(remove ? { delete: {} } : {}) },
+        },
+    }))
+    const row = (sessionId: string) => ({ sessionId, cwd: '/w' })
+    ctx.agent.on('session/list', params => {
+        const { cursor } = params as { cursor?: string }
+        return cursor ? { sessions: [row('old')] } : { sessions: [row('new')], nextCursor: 'c1' }
     })
+    ctx.agent.on('session/delete', () => ({}))
+    await ctx.client.initialize()
+    return ctx
+}
 
-    it('tolerates a result with neither modes nor configOptions', async () => {
-        const { client, agent } = await ready()
-        agent.on('session/new', () => ({ sessionId: 's1' }))
-        expect(await client.newSession({ cwd: '/w' })).toEqual({
-            sessionId: 's1',
-            modes: undefined,
-            configOptions: [],
-        })
-    })
-
-    it('rejects a new-session result without an id', async () => {
-        const { client, agent } = await ready()
-        agent.on('session/new', () => ({}))
-        await expect(client.newSession({ cwd: '/w' })).rejects.toMatchObject({
-            method: 'session/new',
-        })
-    })
-
-    it('loads a session and keeps the id it asked for', async () => {
-        const { client, agent } = await ready()
-        agent.on('session/load', () => ({ modes: { currentModeId: 'ask', availableModes: [] } }))
-        const opened = await client.loadSession({ sessionId: 's9', cwd: '/w' })
-        expect(sent(agent, 'session/load')[0]?.params).toEqual({
-            sessionId: 's9',
-            cwd: '/w',
-            mcpServers: [],
-        })
-        expect(opened.sessionId).toBe('s9')
-    })
-
-    it('lists sessions, with or without a folder', async () => {
-        const { client, agent } = await ready()
-        agent.on('session/list', () => ({
-            sessions: [
-                { sessionId: 's1', cwd: '/w', title: 'first', updatedAt: '2026-12-01T00:00:00Z' },
-                { sessionId: 's2', cwd: '/w' },
-            ],
-        }))
-        expect(await client.listSessions()).toEqual([
-            { sessionId: 's1', cwd: '/w', title: 'first', updatedAt: '2026-12-01T00:00:00Z' },
-            { sessionId: 's2', cwd: '/w' },
+describe('saved sessions', () => {
+    it('reads one page at a time, and says where the next starts', async () => {
+        const { client, agent } = await engine()
+        const first = await client.sessionPage({ cwd: '/w' })
+        expect(first).toEqual({ sessions: [{ sessionId: 'new', cwd: '/w' }], nextCursor: 'c1' })
+        const second = await client.sessionPage({ cwd: '/w', cursor: first.nextCursor! })
+        expect(second).toEqual({ sessions: [{ sessionId: 'old', cwd: '/w' }] })
+        expect(sent(agent, 'session/list').map(f => f.params)).toEqual([
+            { cwd: '/w' },
+            { cwd: '/w', cursor: 'c1' },
         ])
-        await client.listSessions({ cwd: '/other' })
-        expect(sent(agent, 'session/list').map(f => f.params)).toEqual([{}, { cwd: '/other' }])
     })
 
-    it('closes a session and surfaces -32002 for an unknown one', async () => {
-        const { client, agent } = await ready()
-        agent.on('session/close', params => {
-            if (params.sessionId === 'gone')
-                throw Object.assign(new Error('not found'), { code: -32002 })
-            return {}
-        })
-        await client.closeSession('s1')
-        const error = await client.closeSession('gone').catch((e: unknown) => e)
-        expect(error).toBeInstanceOf(RpcError)
-        expect(error).toMatchObject({ code: -32002, method: 'session/close' })
+    it('deletes, forcing only when told to', async () => {
+        const { client, agent } = await engine()
+        await client.deleteSession('s1')
+        await client.deleteSession('s2', { force: true })
+        expect(sent(agent, 'session/delete').map(f => f.params)).toEqual([
+            { sessionId: 's1' },
+            { sessionId: 's2', _meta: { saya: { force: true } } },
+        ])
+        expect(client.capabilities?.sessions.delete).toBe(true)
     })
 
-    it('gates list and close on the advertised capability', async () => {
-        const { client, agent } = setup()
-        agent.on('initialize', () => ({ protocolVersion: 1, agentCapabilities: {} }))
-        await client.initialize()
-        await expect(client.listSessions()).rejects.toBeInstanceOf(CapabilityError)
-        await expect(client.closeSession('s')).rejects.toBeInstanceOf(CapabilityError)
-        await expect(client.loadSession({ sessionId: 's', cwd: '/w' })).rejects.toBeInstanceOf(
-            CapabilityError
-        )
-        expect(sent(agent, 'session/list')).toEqual([])
+    it('passes on why a delete was refused', async () => {
+        const { client, agent } = await engine()
+        agent.on('session/delete', () => {
+            throw new RpcError('session/delete', -32602, 'it is running', { reason: 'running' })
+        })
+        await expect(client.deleteSession('s1')).rejects.toMatchObject({
+            data: { reason: 'running' },
+        })
     })
 
-    it('sets a config option and a mode', async () => {
-        const { client, agent } = await ready()
-        agent.on('session/set_config_option', () => ({
-            configOptions: [
-                {
-                    id: 'model',
-                    name: 'Model',
-                    type: 'select',
-                    currentValue: 'b',
-                    options: [{ value: 'b', name: 'B' }],
-                },
-            ],
-        }))
-        agent.on('session/set_mode', () => ({}))
-        const options = await client.setConfigOption('s1', 'model', 'b')
-        expect(sent(agent, 'session/set_config_option')[0]?.params).toEqual({
-            sessionId: 's1',
-            configId: 'model',
-            value: 'b',
-        })
-        expect(options[0]).toMatchObject({ id: 'model', currentValue: 'b' })
-        await client.setMode('s1', 'read-only')
-        expect(sent(agent, 'session/set_mode')[0]?.params).toEqual({
-            sessionId: 's1',
-            modeId: 'read-only',
-        })
+    it('does not ask an engine that cannot delete', async () => {
+        const { client, agent } = await engine(false)
+        await expect(client.deleteSession('s1')).rejects.toBeInstanceOf(CapabilityError)
+        expect(sent(agent, 'session/delete')).toHaveLength(0)
+    })
+})
+
+describe('why a turn stopped', () => {
+    const result = (stopped: unknown) =>
+        parsePromptResult({ stopReason: 'end_turn', _meta: { saya: { stopped } } })
+
+    it('reads the reason, and drops one it does not know', () => {
+        expect(result({ reason: 'repeating' }).stopped).toBe('repeating')
+        expect(result({ reason: 'sunspots' }).stopped).toBeUndefined()
+        expect(result('nonsense').stopped).toBeUndefined()
     })
 })

@@ -104,7 +104,7 @@ describe('ModelControl: the popover', () => {
         const row = await screen.findByRole('option', { name: /gpt-4o-mini/ })
         expect(row).toHaveTextContent('128k context')
         expect(row).toHaveTextContent('Reasoning')
-        expect(row).toHaveTextContent('$0.15 in · $0.6 out per Mtok')
+        expect(row).toHaveTextContent('$0.15 in / $0.6 out per million tokens')
     })
 
     it('can be reached and used from the keyboard', async () => {

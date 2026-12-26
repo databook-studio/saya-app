@@ -1,3 +1,7 @@
+import { stopGuardOf, type StopGuard } from './stop-guard'
+import { parseDocumentsRead, type DocumentRead } from '../saya/documents'
+import { spendingStopOf } from '../saya/spending'
+import type { SpendingStop } from '../saya/spending-types'
 import { plainPath } from './paths'
 import { parseSayaCapabilities, type SayaAgentCapabilities } from '../saya/capabilities'
 import { parseWorkspaceAccess, type WorkspaceAccess } from '../saya/workspace'
@@ -13,7 +17,7 @@ export interface AgentInfo {
 export interface AgentCapabilities {
     loadSession: boolean
     prompt: { image: boolean; audio: boolean; embeddedContext: boolean }
-    sessions: { list: boolean; close: boolean }
+    sessions: { list: boolean; close: boolean; delete?: true }
     saya: SayaAgentCapabilities
 }
 
@@ -91,7 +95,11 @@ export function parseInitializeResult(value: unknown): InitializeResult {
                 audio: prompt.audio === true,
                 embeddedContext: prompt.embeddedContext === true,
             },
-            sessions: { list: isObj(sessions.list), close: isObj(sessions.close) },
+            sessions: {
+                list: isObj(sessions.list),
+                close: isObj(sessions.close),
+                ...(isObj(sessions.delete) ? { delete: true as const } : {}),
+            },
             saya: parseSayaCapabilities(caps._meta),
         },
     }
@@ -141,6 +149,19 @@ export function parseSessionOpened(method: string, value: unknown, known?: strin
 const sayaMeta = (o: Record<string, unknown>): Record<string, unknown> | undefined =>
     isObj(o._meta) && isObj(o._meta.saya) ? o._meta.saya : undefined
 
+/** One page of saved sessions, newest first, and where the next one starts. */
+export interface SessionPage {
+    sessions: SessionSummary[]
+    nextCursor?: string
+}
+
+export function parseSessionPage(value: unknown): SessionPage {
+    const r = new Reader('session/list')
+    const next = r.optStr(r.obj(value, 'result'), 'nextCursor', 'result')
+    const sessions = parseSessionList(value)
+    return next ? { sessions, nextCursor: next } : { sessions }
+}
+
 export function parseSessionList(value: unknown): SessionSummary[] {
     const r = new Reader('session/list')
     const o = r.obj(value, 'result')
@@ -169,10 +190,16 @@ export interface TurnUsage {
 }
 
 export interface PromptResult {
+    /** Why the turn paused, when a guard paused it. */
+    stopped?: StopGuard
+    /** The spending limit it paused at, when that was the reason. */
+    spending?: SpendingStop
     stopReason: StopReason
     usage?: TurnUsage
     /** The turn this prompt recorded (`_meta.saya.messageId`), when the engine names it. */
     messageId?: string
+    /** What the engine read of the documents sent with it. */
+    documents?: DocumentRead[]
 }
 
 export function parsePromptResult(value: unknown): PromptResult {
@@ -183,6 +210,12 @@ export function parsePromptResult(value: unknown): PromptResult {
     if (usage) result.usage = usage
     const messageId = messageIdOf(o._meta)
     if (messageId) result.messageId = messageId
+    const stopped = stopGuardOf(o._meta)
+    if (stopped) result.stopped = stopped
+    const spending = stopped === 'cost' ? spendingStopOf(o._meta) : undefined
+    if (spending) result.spending = spending
+    const documents = parseDocumentsRead(o._meta)
+    if (documents) result.documents = documents
     return result
 }
 
@@ -211,3 +244,5 @@ export function parseConfigOptionsResult(value: unknown): ConfigOption[] {
     const r = new Reader('session/set_config_option')
     return parseConfigOptions(r, r.obj(value, 'result').configOptions, 'result.configOptions')
 }
+
+export type { StopGuard }

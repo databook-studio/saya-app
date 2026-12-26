@@ -1,20 +1,35 @@
-import type { RefObject } from 'react'
+import { FormError } from '../primitives/FormError'
+import { ExternalLink } from 'lucide-react'
+import type { ReactNode, RefObject } from 'react'
+import { keyStoreName } from './key-store'
 import type { KeyInput } from './useKeyInput'
 
 type Props = {
     inputRef: RefObject<HTMLInputElement | null>
     input: KeyInput
     keyName: string
-    /** "Save key" stores it now; otherwise the key is stored with Check or Use. */
-    onSave(): void
+    /** "Save key" stores it now; otherwise the key is stored when the page's action runs. */
+    onSave?: (() => void) | undefined
     busy: boolean
+    /** Where a key is got, named; absent: the app cannot open the page. */
+    getKey?: { name: string; open(): void } | undefined
+    /** What a check said about the key, shown under the field. */
+    problem?: ReactNode
 }
 
 /** The field a key is typed or pasted into. It is a password field and is emptied after storing. */
-export function KeyField({ inputRef, input, keyName, onSave, busy }: Props) {
+export function KeyField({ inputRef, input, keyName, onSave, busy, getKey, problem }: Props) {
     return (
         <div className="saya-setup-field">
-            <label htmlFor="saya-setup-key">API key</label>
+            <div className="saya-label-row">
+                <label htmlFor="saya-setup-key">API key</label>
+                {getKey && (
+                    <button type="button" role="link" className="saya-link" onClick={getKey.open}>
+                        {`Get a key from ${getKey.name}`}
+                        <ExternalLink size={14} aria-hidden="true" />
+                    </button>
+                )}
+            </div>
             <div className="saya-setup-key">
                 <input
                     id="saya-setup-key"
@@ -23,29 +38,30 @@ export function KeyField({ inputRef, input, keyName, onSave, busy }: Props) {
                     type="password"
                     autoComplete="off"
                     spellCheck={false}
+                    aria-invalid={problem ? true : undefined}
+                    aria-describedby={problem ? 'saya-key-problem' : undefined}
                     onChange={input.onInput}
                 />
                 <button type="button" className="saya-btn" onClick={() => void input.paste()}>
                     Paste from clipboard
                 </button>
-                <button
-                    type="button"
-                    className="saya-btn"
-                    disabled={!input.hasKey || busy}
-                    onClick={onSave}
-                >
-                    Save key
-                </button>
+                {onSave && (
+                    <button
+                        type="button"
+                        className="saya-btn"
+                        disabled={!input.hasKey || busy}
+                        onClick={onSave}
+                    >
+                        Save key
+                    </button>
+                )}
             </div>
-            <p className="saya-field-hint">
+            {problem && <div id="saya-key-problem">{problem}</div>}
+            <p className="saya-help">
                 {input.note ??
-                    `Stored in your system key store as "${keyName}". SAYA never shows it again.`}
+                    `Kept in your ${keyStoreName()} as “${keyName}”. SAYA never shows it again.`}
             </p>
-            {input.failure && (
-                <p className="saya-banner" role="alert" data-level="error">
-                    {input.failure}
-                </p>
-            )}
+            {input.failure && <FormError>{input.failure}</FormError>}
         </div>
     )
 }

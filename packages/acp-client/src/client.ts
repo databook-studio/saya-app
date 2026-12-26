@@ -5,6 +5,7 @@ import {
     type PromptOptions,
 } from './client-options'
 import { notificationEvent } from './client-events'
+import { MAX_LINE_BYTES, MAX_REQUEST_BYTES } from './protocol/framing'
 import { assertSupportedEngine, initializeParams, promptParams } from './client-params'
 import { JsonRpcConnection, type RequestOptions } from './connection'
 import { EventHub } from './event-hub'
@@ -20,6 +21,8 @@ import {
     parseInitializeResult,
     parsePromptResult,
     parseSessionList,
+    parseSessionPage,
+    type SessionPage,
     parseSessionOpened,
     type AgentCapabilities,
     type InitializeResult,
@@ -74,14 +77,28 @@ export class AcpClient {
             this.hub.endAll()
         })
         this.permissions = new PermissionSlot(options.handlers?.requestPermission)
-        registerInbound(this.conn, this.permissions, options.handlers?.insertText, this.scopes, {
-            handler: options.handlers?.askUser,
-            limits: () => this.initialized?.capabilities.saya.askUser,
-        })
+        registerInbound(
+            this.conn,
+            this.permissions,
+            options.handlers?.insertText,
+            this.scopes,
+            {
+                handler: options.handlers?.askUser,
+                limits: () => this.initialized?.capabilities.saya.askUser,
+            },
+            options.handlers?.reminder
+        )
     }
 
     get capabilities(): AgentCapabilities | undefined {
         return this.initialized?.capabilities
+    }
+
+    /** The longest request this engine reads, in bytes. */
+    get requestLimit(): number {
+        const named = this.initialized?.capabilities.saya.maxRequestBytes
+        const fallback = this.options.maxLineBytes ?? MAX_LINE_BYTES
+        return Math.min(named ?? fallback, MAX_REQUEST_BYTES)
     }
 
     /** False means every approval request is denied. */
@@ -105,6 +122,7 @@ export class AcpClient {
         const result = parseInitializeResult(await this.call('initialize', params, { signal }))
         assertSupportedEngine(result)
         this.initialized = result
+        this.conn.limitRequests(this.requestLimit)
         return result
     }
 
@@ -138,6 +156,29 @@ export class AcpClient {
         this.requireCapability('sessionCapabilities.list', caps => caps.sessions.list)
         const params = args.cwd === undefined ? {} : { cwd: args.cwd }
         return parseSessionList(await this.call('session/list', params, { signal: args.signal }))
+    }
+
+    async sessionPage(args: { cwd?: string; cursor?: string } = {}): Promise<SessionPage> {
+        this.requireCapability('sessionCapabilities.list', caps => caps.sessions.list)
+        const params = {
+            ...(args.cwd === undefined ? {} : { cwd: args.cwd }),
+            ...(args.cursor === undefined ? {} : { cursor: args.cursor }),
+        }
+        return parseSessionPage(await this.call('session/list', params, {}))
+    }
+
+    /** Deletes a saved session for good. `force` stops what runs and drops unapplied changes. */
+    /** `unfinished`: the engine could not remove all of it; asking again goes on. */
+    async deleteSession(
+        sessionId: string,
+        options: { force?: boolean } = {}
+    ): Promise<{ unfinished?: true }> {
+        this.requireCapability('sessionCapabilities.delete', caps => caps.sessions.delete === true)
+        const force = options.force ? { _meta: { saya: { force: true } } } : {}
+        const answer = await this.call('session/delete', { sessionId, ...force }, {})
+        this.scopes.abort(sessionId)
+        const meta = (answer as { _meta?: { saya?: { pending?: unknown } } } | null)?._meta
+        return meta?.saya?.pending ? { unfinished: true } : {}
     }
 
     async closeSession(sessionId: string, signal?: AbortSignal): Promise<void> {

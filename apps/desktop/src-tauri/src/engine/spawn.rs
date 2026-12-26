@@ -6,7 +6,7 @@ use tokio::sync::mpsc::Receiver;
 
 use crate::error::AppError;
 
-mod child;
+pub(super) mod child;
 
 /// The `externalBin` entry in `tauri.conf.json` is `binaries/saya-engine`; Tauri resolves the
 /// per-target file next to the app executable. No `PATH` lookup, no user-supplied path.
@@ -49,15 +49,20 @@ pub enum RawEvent {
 }
 
 /// Starts `saya acp`. The environment is inherited so the engine reads the user's own
-/// config and keys; the app never reads or passes them.
+/// config and keys; the app never reads or passes them. `path`, when the login shell gave more
+/// folders (see `login_path`), is the engine's `PATH` instead of the app's.
 pub fn spawn_engine<R: Runtime>(
     app: &AppHandle<R>,
+    path: Option<std::ffi::OsString>,
 ) -> Result<(Receiver<RawEvent>, Box<dyn ChildHandle>), AppError> {
-    let command = app
+    let mut command = app
         .shell()
         .sidecar(SIDECAR_NAME)
         .map_err(|e| AppError::Spawn(e.to_string()))?
         .args(ENGINE_ARGS);
+    if let Some(path) = path {
+        command = command.env("PATH", path);
+    }
     // The plugin resolves the sidecar's path (and hides its console on Windows).
     let (rx, child) =
         child::spawn_child(command.into()).map_err(|e| AppError::Spawn(e.to_string()))?;

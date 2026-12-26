@@ -45,8 +45,8 @@ describe('screens taller than the window', () => {
     })
 
     it('scrolls the settings section list in a short window', () => {
-        const overlays = read('../src/theme/overlays.css')
-        expect(declarations(overlays, '.saya-settings-tabs')).toMatch(/overflow-y: auto;/)
+        const frame = read('../src/theme/settings-frame.css')
+        expect(declarations(frame, '.saya-settings-tabs')).toMatch(/overflow-y: auto;/)
     })
 
     it('never squashes the thing a confirm dialog asks about; the dialog scrolls instead', () => {
@@ -58,10 +58,17 @@ describe('screens taller than the window', () => {
 
     it('lines a ghost button up with the text above it in setup', () => {
         const setup = read('../src/theme/setup.css')
-        const ghost =
-            ".saya-setup .saya-field-actions > .saya-btn[data-variant='ghost']:first-child"
+        const ghost = ".saya-setup .saya-actions > .saya-btn[data-variant='ghost']:first-child"
         expect(declarations(setup, ghost)).toMatch(
             /margin-left: calc\(-1 \* var\(--saya-space-md\)\);/
         )
+    })
+})
+
+describe('a banner’s button', () => {
+    it('keeps its word on one line however long the message is', () => {
+        const rules = declarations(read('../src/theme/frame.css'), '.saya-banner .saya-btn')
+        expect(rules).toContain('flex-shrink: 0')
+        expect(rules).toContain('white-space: nowrap')
     })
 })

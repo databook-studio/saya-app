@@ -23,7 +23,7 @@ async function mount(workspace: unknown) {
     return setup
 }
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const send = () => userEvent.type(box(), 'hello{Enter}')
 const notice = () => screen.queryByText(/This chat (can read files|has no folder)/)
 const change = (engine: ReturnType<typeof fakeSetup>['engine'], workspace: unknown) =>

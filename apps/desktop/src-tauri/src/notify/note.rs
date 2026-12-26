@@ -12,6 +12,9 @@ pub struct Note {
     pub title: String,
     pub body: String,
     pub session_id: String,
+    /// A reminder's: it has the system's sound, a click opens the reminder, and `session_id`
+    /// is the reminder's id (empty when it stands for several).
+    pub reminder: bool,
 }
 
 fn bounded(text: &str, max: usize) -> String {
@@ -40,7 +43,17 @@ impl Note {
             },
             body: bounded(body, MAX_BODY),
             session_id: session_id.to_string(),
+            reminder: false,
         })
+    }
+
+    pub fn reminder(title: &str, body: &str, id: &str) -> Self {
+        Self {
+            title: bounded(title, MAX_TITLE),
+            body: bounded(body, MAX_BODY),
+            session_id: id.to_string(),
+            reminder: true,
+        }
     }
 }
 

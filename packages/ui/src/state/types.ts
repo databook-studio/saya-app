@@ -17,10 +17,14 @@ import type {
     WorkspaceAccess,
     ReplayedStep,
     SavedLine,
+    DocumentLimits,
+    SpendingStop,
 } from '@saya/acp-client'
+import type { MessageDocument } from './message-documents'
 import type { TurnLog } from './turn-log'
 import type { ChildMap } from './children'
 import type { TalkMap } from './team-talk'
+import type { SpendingNotes } from '../spending/notes'
 import type { UsageTotals } from './totals'
 
 export type TranscriptItem =
@@ -31,6 +35,10 @@ export type TranscriptItem =
           origin: 'local' | 'engine'
           /** Names of images sent with a local prompt (the data itself is not kept). */
           images?: string[]
+          /** Those images as data URLs, kept while the app runs so a saved copy can show them. */
+          pictures?: string[]
+          /** Documents sent with a local prompt; their bytes are not kept. */
+          documents?: MessageDocument[]
           /** The turn this message belongs to (`msg-<n>`), once the engine has named it. */
           messageId?: string
       }
@@ -38,12 +46,23 @@ export type TranscriptItem =
     | { kind: 'thought'; id: string; text: string }
     | { kind: 'tool'; id: string; toolCallId: string }
     | {
+          /** Something the person did by a button, not words they typed. */
+          kind: 'action'
+          id: string
+          text: string
+          messageId?: string
+      }
+    | {
           kind: 'notice'
           id: string
           level: 'info' | 'error'
           text: string
           /** Why the turn failed, when the engine said. */
           reason?: TurnReason
+          /** The turn paused and can be carried on. */
+          resume?: boolean
+          /** A spending limit paused it: which one, or `unknown` in a chat read back. */
+          limit?: SpendingStop | 'unknown'
       }
 
 /** One tool call as the engine reported it, merged across its updates. Keyed by id. */
@@ -81,6 +100,8 @@ export interface SessionView {
     items: TranscriptItem[]
     tools: Record<string, ToolCallView>
     plan: PlanEntry[]
+    /** The last piece of reply text, kept to lift out a pause the engine wrote into it. */
+    lastSaid?: string
     usage: UsageView | undefined
     /** The title the engine sent after the first answered prompt (a rename here wins over it). */
     title?: string
@@ -108,7 +129,7 @@ export interface SessionView {
     /** How the last turn ended while the user was in another chat. Cleared when they open it. */
     unread: UnreadKind | undefined
     /** Set when a prompt failed so the composer can give the draft back. */
-    failedPrompt: { text: string; seq: number } | undefined
+    failedPrompt: { text: string; seq: number; handBack?: boolean } | undefined
     /** Set when the engine refused a prompt because it runs a turn the app did not start. */
     busy?: { text: string; seq: number; active: boolean }
     seq: number
@@ -133,7 +154,14 @@ export type EngineState =
 export type SessionListState =
     | { status: 'idle' }
     | { status: 'loading' }
-    | { status: 'ready'; items: SessionSummary[] }
+    | {
+          status: 'ready'
+          items: SessionSummary[]
+          /** Where older chats start; absent: these are all of them. */
+          nextCursor?: string
+          /** Older pages were read, so a fresh first page is added to them. */
+          deeper?: boolean
+      }
     | { status: 'error'; message: string }
 
 /**
@@ -155,16 +183,26 @@ export interface StoreState {
     list: SessionListState
     /** The repository an empty chat will make its worktree from on the first send. */
     worktreeFor: string | undefined
+    /** Where chats without a folder are kept; empty where the shell has none, unset until known. */
+    chatsRoot?: string
+    /** Folders of chats without one whose files are gone: those chats can only be read. */
+    gone?: Readonly<Record<string, true>>
+    /** A word on something that was done, such as a copy of files. */
+    note?: string | undefined
     /** A session is being opened for the first send. */
     opening: boolean
     /** The last new chat could not be created: it can be tried again. */
     openFailed?: boolean
+    /** What the last failure was, in the app's words, for a problem report. */
+    lastError?: string
     /** What the engine advertised; a missing one hides the feature. */
     features: EngineFeatures
     /** The workers the model started, by chat id, as the engine announced them. */
     children: ChildMap
     /** What each chat's team said (engine version 2), by chat id. */
     talk: TalkMap
+    /** What the engine said about spending, by chat id. */
+    spending?: SpendingNotes
     /** A failure of an action that is not part of a transcript (open, load, close). */
     notice: string | undefined
     /** The settings chosen for the chat that has no session yet. */
@@ -177,10 +215,14 @@ export interface EngineFeatures {
     list: boolean
     load: boolean
     close: boolean
+    /** A saved chat can be deleted for good. */
+    delete?: true
     /** The model accepts image blocks in a prompt. */
     image: boolean
     /** Text files can ride a prompt as context, within these limits. */
     attach?: AttachLimits
+    /** Documents can ride a prompt; the engine reads their text. */
+    documents?: DocumentLimits
     /** `_saya/forkSession` is advertised (and a fork can be opened and read back). */
     fork?: true
     /** The scopes `_saya/rewind` is advertised for (and a rewound chat can be reloaded). */
@@ -207,6 +249,8 @@ export interface EngineFeatures {
     phaseModels?: true
     /** A review model, fallback models and escalation (`phaseModels` version 2). */
     reviewEscalate?: true
+    /** What was spent, limits and prices (`_saya/spending/get`). */
+    spending?: true
     /** Background workers (version 1: cards from announcements; 2: list, messages, controls). */
     team?: { version: number; maxMessageBytes: number }
 }

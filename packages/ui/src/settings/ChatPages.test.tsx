@@ -55,7 +55,7 @@ const confirm = async (title: string) => {
 }
 
 describe('Settings pages: which tabs exist', () => {
-    it('shows only the pages the engine offers, between Chats and Shortcuts', () => {
+    it('shows only the pages the engine offers', () => {
         open(base())
         expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
             'General',
@@ -77,10 +77,10 @@ describe('Settings pages: which tabs exist', () => {
         expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
             'General',
             'Chats',
-            'MCP servers',
-            'Permissions',
-            'Memory',
             'Shortcuts',
+            'Memory',
+            'Permissions',
+            'MCP servers',
             'Engine',
             'About',
         ])

@@ -1,4 +1,4 @@
-import type { ChatHost, EngineHost, Persistence } from '../src'
+import type { ChatHost, EngineHost, Persistence, ReachHost, ReachStatus } from '../src'
 
 /** A value kept in the browser's localStorage under one key: the playground's "app data". */
 export function localStore(key: string): Persistence<object> {
@@ -12,8 +12,8 @@ export function localStore(key: string): Persistence<object> {
 }
 
 /** An in-memory store, for the demos that must start from nothing. */
-export function memoryStore(): Persistence<object> {
-    let kept: object | undefined
+export function memoryStore(start?: object): Persistence<object> {
+    let kept = start
     return { load: async () => kept, save: async value => void (kept = value) }
 }
 
@@ -50,5 +50,22 @@ export function fakeEngineHost(): EngineHost {
             lastExit: null,
         }),
         restart: () => undefined,
+    }
+}
+
+/** The shortcut and login rows of General, kept in memory: nothing is registered anywhere. */
+export function fakeReachHost(state: string | null): ReachHost {
+    let now: ReachStatus = {
+        shortcutAvailable: state !== 'none',
+        shortcut: state === 'broken' ? 'Control+Alt+KeyK' : null,
+        shortcutWorking: false,
+        suggested: 'Control+Alt+Shift+Space',
+        login: state === 'blocked' ? 'blocked' : state === 'none' ? null : 'off',
+    }
+    return {
+        status: async () => now,
+        setShortcut: async shortcut =>
+            (now = { ...now, shortcut, shortcutWorking: shortcut !== null }),
+        setOpenAtLogin: async on => (now = { ...now, login: on ? 'on' : 'off' }),
     }
 }

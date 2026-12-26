@@ -15,6 +15,8 @@ pub(super) const MAX_ROOTS: usize = 64;
 #[derive(Default)]
 pub struct Roots {
     allowed: Mutex<Vec<PathBuf>>,
+    /// The app's own folder of chats without a folder: always open, never saved or dropped.
+    own: Mutex<Option<PathBuf>>,
     store: Mutex<Option<PathBuf>>,
     asking: AtomicBool,
 }
@@ -62,6 +64,19 @@ impl Roots {
         Ok(real)
     }
 
+    /// Opens the app's own folder, and what is below it, without a question.
+    pub fn keep(&self, folder: PathBuf) {
+        if let Ok(mut own) = self.own.lock() {
+            *own = Some(folder);
+        }
+    }
+
+    fn kept(&self, real: &Path) -> bool {
+        self.own
+            .lock()
+            .is_ok_and(|own| own.as_ref().is_some_and(|own| real.starts_with(own)))
+    }
+
     /// Whether the canonical folder is exactly a root.
     pub fn is_root(&self, folder: &Path) -> bool {
         crate::os::canonical(folder)
@@ -78,7 +93,7 @@ impl Roots {
     ) -> Result<bool, AppError> {
         let real = crate::os::canonical(folder)
             .map_err(|_| AppError::NotFound("the folder does not exist".into()))?;
-        if self.is_root(&real) {
+        if self.kept(&real) || self.is_root(&real) {
             return Ok(true);
         }
         if self.asking.swap(true, Ordering::SeqCst) {
@@ -93,9 +108,11 @@ impl Roots {
     }
 
     fn contains(&self, real: &Path) -> bool {
-        self.allowed
-            .lock()
-            .is_ok_and(|a| a.iter().any(|root| real.starts_with(root)))
+        self.kept(real)
+            || self
+                .allowed
+                .lock()
+                .is_ok_and(|a| a.iter().any(|root| real.starts_with(root)))
     }
 
     /// The canonical workspace folder for `cwd`; it must lie inside an allowed root.
@@ -214,6 +231,28 @@ mod tests {
         let sub = open.path().join("sub");
         std::fs::create_dir(&sub).unwrap();
         assert!(roots.workspace(sub.to_str().unwrap()).is_ok());
+    }
+
+    #[test]
+    fn the_apps_own_folder_is_open_without_a_question_and_stays_open() {
+        let own = tempfile::tempdir().unwrap();
+        let chat = own.path().join("chat");
+        std::fs::create_dir(&chat).unwrap();
+        let roots = Roots::default();
+        roots.keep(crate::os::canonical(own.path()).unwrap());
+        assert!(
+            roots
+                .request_with(&chat, |_| panic!("must not ask"))
+                .unwrap()
+        );
+        // More folders than the app remembers do not push it out.
+        let many: Vec<_> = (0..=MAX_ROOTS)
+            .map(|_| tempfile::tempdir().unwrap())
+            .collect();
+        for folder in &many {
+            roots.grant(folder.path()).unwrap();
+        }
+        assert!(roots.workspace(chat.to_str().unwrap()).is_ok());
     }
 
     #[test]

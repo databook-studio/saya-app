@@ -32,12 +32,12 @@ async function mount(h: Partial<ChatHost>, initialPane?: 'changes') {
             initialPane={initialPane}
         />
     )
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
     return host
 }
 
 const say = (text: string) =>
-    userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 
 beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn()
@@ -50,19 +50,19 @@ describe('ChatShell: review', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Comment on line 2' }))
         await userEvent.type(screen.getByRole('textbox', { name: 'Comment on line 2' }), 'Say why')
         await userEvent.click(screen.getByRole('button', { name: 'Add comment' }))
-        const composer = screen.getByRole('combobox', { name: 'Message' })
+        const composer = screen.getByRole('textbox', { name: 'Message' })
         expect(composer).toHaveValue('> `summary.md:2` +new\nSay why')
         expect(screen.queryByRole('textbox', { name: 'Comment on line 2' })).toBeNull()
     })
 
     it('keeps what was already typed and adds the comment after it', async () => {
         await mount({}, 'changes')
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'Please look')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Please look')
         await userEvent.click(await screen.findByRole('button', { name: /summary\.md/ }))
         await userEvent.click(await screen.findByRole('button', { name: 'Comment on line 1' }))
         await userEvent.type(screen.getByRole('textbox', { name: 'Comment on line 1' }), 'ok?')
         await userEvent.click(screen.getByRole('button', { name: 'Add comment' }))
-        expect(screen.getByRole('combobox', { name: 'Message' })).toHaveValue(
+        expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue(
             'Please look\n\n> `summary.md:1`  keep\nok?'
         )
     })
@@ -105,7 +105,7 @@ describe('ChatShell: publishing', () => {
     it('does not contact GitHub until the user turns the check on in Settings', async () => {
         const host = ship()
         await mount({ ship: host })
-        await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+        await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
         expect(host.prStatus).not.toHaveBeenCalled()
         await userEvent.click(screen.getByRole('button', { name: 'More' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: /Settings/ }))
@@ -131,7 +131,7 @@ describe('ChatShell: publishing', () => {
 
     it('has no chip without a host member for it or without a pull request', async () => {
         await mount({ ship: ship({ prStatus: vi.fn(async () => null) }), settings: asked })
-        await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+        await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
         expect(screen.queryByRole('button', { name: /Pull request/ })).toBeNull()
     })
 

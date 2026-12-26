@@ -160,7 +160,7 @@ describe('ChatShell: the composer bar before the first message', () => {
         )
         await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mode' }), 'read-only')
         expect(setup.engine.count('session/new')).toBe(0)
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'hello{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hello{Enter}')
         await waitFor(() => expect(setup.engine.count('session/prompt')).toBe(1))
         expect(sent(setup)).toEqual(['new', 'effort=high', 'set_mode', 'prompt'])
         expect(
@@ -184,7 +184,7 @@ describe('ChatShell: the composer bar before the first message', () => {
         await waitFor(() =>
             expect(screen.queryByRole('combobox', { name: 'Reasoning effort' })).toBeNull()
         )
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'hi{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hi{Enter}')
         await waitFor(() => expect(setup.engine.count('session/prompt')).toBe(1))
         expect(sent(setup)).toEqual(['new', 'model=v/fast-model', 'prompt'])
     })
@@ -196,7 +196,7 @@ describe('ChatShell: the composer bar before the first message', () => {
             await screen.findByRole('combobox', { name: 'Reasoning effort' }),
             'low'
         )
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'hello{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hello{Enter}')
         expect(await screen.findByText(/The engine refused effort\./)).toBeInTheDocument()
         expect(setup.engine.count('session/prompt')).toBe(0)
     })
@@ -208,7 +208,7 @@ describe('ChatShell: the composer bar before the first message', () => {
         await userEvent.click(await screen.findByRole('menuitem', { name: 'site' }))
         expect(await screen.findByRole('button', { name: 'Folder: site' })).toBeInTheDocument()
         expect(storeFor(setup.client).getSnapshot().workspace).toBe('/w/site')
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'hi{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hi{Enter}')
         await waitFor(() => expect(setup.engine.count('session/new')).toBe(1))
         expect(
             (setup.engine.received.find(f => f.method === 'session/new')?.params as { cwd: string })
@@ -228,7 +228,7 @@ describe('ChatShell: the composer bar before the first message', () => {
     it('a started chat names its folder without a menu and keeps the model and mode controls', async () => {
         const setup = engine()
         await mount(setup)
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'hello{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hello{Enter}')
         await waitFor(() => expect(setup.engine.count('session/prompt')).toBe(1))
         const bar = document.querySelector('.saya-footer') as HTMLElement
         expect(within(bar).queryByRole('button', { name: /Folder/ })).toBeNull()

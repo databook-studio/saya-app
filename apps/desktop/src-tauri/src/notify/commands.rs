@@ -11,11 +11,18 @@ use crate::error::AppError;
 #[cfg(target_os = "macos")]
 pub const EVENT_OPEN: &str = "notification://open";
 
+/// The same for a reminder; the payload is its id.
+#[cfg(target_os = "macos")]
+pub const EVENT_REMINDER: &str = "reminder://open";
+
 #[cfg(target_os = "macos")]
 static SLOTS: Slots = Slots::new(MAX_WAITING);
 
 /// Brings the main window forward after a click.
 pub(crate) fn show_window<R: Runtime>(app: &AppHandle<R>) {
+    // Hidden as a whole app (by the shortcut, or a start at login), macOS needs the app back.
+    #[cfg(target_os = "macos")]
+    let _ = app.show();
     if let Some(window) = crate::main_window::get(app) {
         let _ = window.show();
         let _ = window.unminimize();
@@ -26,7 +33,7 @@ pub(crate) fn show_window<R: Runtime>(app: &AppHandle<R>) {
 /// Shows a notification and, where the platform reports clicks, waits for one on a worker
 /// thread. A click brings the window forward and emits the chat id.
 #[cfg(target_os = "macos")]
-fn deliver<R: Runtime>(app: &AppHandle<R>, note: Note) {
+pub(crate) fn deliver<R: Runtime>(app: &AppHandle<R>, note: Note) {
     use mac_notification_sys::{Notification, NotificationResponse, set_application};
     use tauri::Emitter as _;
 
@@ -40,6 +47,9 @@ fn deliver<R: Runtime>(app: &AppHandle<R>, note: Note) {
     let slot = SLOTS.take();
     let mut shown = Notification::new();
     shown.title(&note.title).message(&note.body);
+    if note.reminder {
+        shown.default_sound();
+    }
     if slot.is_some() {
         shown.wait_for_click(true);
     }
@@ -47,21 +57,34 @@ fn deliver<R: Runtime>(app: &AppHandle<R>, note: Note) {
     drop(slot);
     if clicked {
         show_window(app);
-        let _ = app.emit(EVENT_OPEN, note.session_id);
+        let event = if note.reminder {
+            EVENT_REMINDER
+        } else {
+            EVENT_OPEN
+        };
+        let _ = app.emit(event, note.session_id);
     }
 }
 
 /// Other platforms: the notification plugin shows it; it reports no clicks.
 #[cfg(not(target_os = "macos"))]
-fn deliver<R: Runtime>(app: &AppHandle<R>, note: Note) {
+pub(crate) fn deliver<R: Runtime>(app: &AppHandle<R>, note: Note) {
     use tauri_plugin_notification::NotificationExt as _;
 
-    let _ = app
+    let mut shown = app
         .notification()
         .builder()
         .title(note.title)
-        .body(note.body)
-        .show();
+        .body(note.body);
+    if note.reminder {
+        // The system's own sound for a notification, by each system's name for it.
+        shown = shown.sound(if cfg!(windows) {
+            "Default"
+        } else {
+            "message-new-instant"
+        });
+    }
+    let _ = shown.show();
 }
 
 /// Shows a notification for a chat. The text is bounded and the chat id comes back with a click.

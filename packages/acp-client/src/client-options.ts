@@ -9,6 +9,8 @@ export interface AcpClientOptions {
     handlers?: ClientHandlers
     /** Asks the engine for a short written title per new chat (one small model request). */
     generateTitles?: boolean
+    /** The host shows what the engine says about spending (`_saya/spending/notice`). */
+    spendingNotices?: boolean
     /** Timeout for every call except prompt. Default 30 s; 0 disables. */
     requestTimeoutMs?: number
     /** Timeout for a prompt. Default none: a turn ends when the engine says so. */

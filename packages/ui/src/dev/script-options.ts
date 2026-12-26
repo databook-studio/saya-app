@@ -20,6 +20,8 @@ export interface ScriptOptions {
     newChat?: boolean
     /** The user's opt-in to a bypass mode is on, and can be changed in settings (`?demo=bypass`). */
     bypass?: boolean
+    /** MCP servers and web search can be set up. */
+    tools?: boolean
     /** A first launch: the setup status says nothing is configured until a change is applied. */
     unconfigured?: boolean
     /** The connection test after a save fails, so the error step can be seen. */

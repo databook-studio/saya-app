@@ -17,6 +17,10 @@ export interface TextAttachment {
     text: string
     /** True when the file is longer than what is sent. */
     cut: boolean
+    /** A document's bytes in base64, sent whole for the engine to read; `text` is then empty. */
+    data?: string
+    /** The type of that document. */
+    type?: string
 }
 
 export type TextResult = { ok: TextAttachment } | { error: string }
@@ -30,6 +34,7 @@ const ITEM_OVERHEAD = 512
 const LEAST_WORTH_SENDING = 1024
 
 let counter = 0
+export const nextFileId = () => `f${++counter}`
 
 export const byteLength = (text: string) => new TextEncoder().encode(text).length
 
@@ -59,15 +64,16 @@ export function textAttachment(
     name: string,
     size: number,
     head: Uint8Array,
-    kept: readonly TextAttachment[],
+    waiting: readonly TextAttachment[],
     limits: AttachLimits
 ): TextResult {
+    const kept = waiting.filter(f => f.data === undefined)
     if (kept.length >= limits.maxItems)
         return { error: `You can attach up to ${limits.maxItems} files.` }
     // Picked and pasted images take the image path; one dropped from the desktop ends up here.
     if (/\.(png|jpe?g|webp|gif)$/i.test(name))
         return { error: `${name} is an image: add it with "Attach files" or paste it.` }
-    if (isPdf(name, head)) return { error: 'PDF files cannot be attached yet.' }
+    if (isPdf(name, head)) return { error: 'This engine cannot read PDF files.' }
     if (size > MAX_FILE_BYTES)
         return {
             error: `${name} is too large to attach (over ${MAX_FILE_BYTES / 1024 / 1024} MB).`,
@@ -80,10 +86,10 @@ export function textAttachment(
         return { error: 'These files are too much text for one message.' }
     const text = decode(head.subarray(0, allowed))
     if (text === undefined) return { error: `${name} is not a text file.` }
-    return { ok: { id: `f${++counter}`, name, size, text, cut: size > allowed } }
+    return { ok: { id: nextFileId(), name, size, text, cut: size > allowed } }
 }
 
-const readHead = (file: File) =>
+export const readHead = (file: File) =>
     new Promise<Uint8Array>((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer))

@@ -119,7 +119,7 @@ describe('ModelPopover', () => {
             'Vision',
             'Tools',
             'Reasoning',
-            '$1.5 in · $6 out per Mtok',
+            '$1.5 in / $6 out per million tokens',
         ])
             expect(within(a).getByText(fact)).toBeInTheDocument()
         expect(await screen.findByText('200k context')).toBeInTheDocument()

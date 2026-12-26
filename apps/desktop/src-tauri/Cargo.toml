@@ -1,6 +1,6 @@
 [package]
 name = "saya-desktop"
-version = "0.1.0"
+version = "0.2.0"
 description = "SAYA desktop app shell"
 edition = "2024"
 rust-version = "1.89"
@@ -38,10 +38,23 @@ tokio = { version = "1", features = ["sync", "time", "rt"] }
 ignore = "0.4"
 # Real PTY tabs for the terminal pane (the user types; the engine never drives it).
 portable-pty = "0.9"
+tauri-plugin-global-shortcut = "2"
+dirs = "6"
+# Reminders: calendar and time-zone rules (Unlicense or MIT), and the computer's zone as it is
+# now, not as it was at start (MIT or Apache-2.0).
+jiff = "0.2"
+iana-time-zone = "0.1"
 
 # macOS only: a notification that reports its click, so the click opens the right chat.
+[target.'cfg(unix)'.dependencies]
+# The clock that counts time asleep.
+libc = "0.2"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 mac-notification-sys = "0.6"
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-service-management = "0.3.2"
 
 # One SAYA per user. macOS does this itself for an app bundle.
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
@@ -60,3 +73,7 @@ tempfile = "3"
 # does not load there (STATUS_ENTRYPOINT_NOT_FOUND).
 [target.'cfg(not(windows))'.dev-dependencies]
 tauri = { version = "2.10", features = ["test"] }
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_SystemInformation"] }
+winreg = "0.56"

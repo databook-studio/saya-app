@@ -3,39 +3,38 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SetupFlow } from '../setup/SetupFlow'
 import { ApprovalCard } from '../transcript/ApprovalCard'
-import { DEFAULT_SETTINGS } from './settings-store'
-import { GeneralSection } from './GeneralSection'
+import { PermissionsPage } from './PermissionsPage'
 
 const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
 
 afterEach(() => void vi.restoreAllMocks())
 const on = (agent: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent)
 
-const general = () =>
+const permissions = () =>
     render(
-        <GeneralSection
-            settings={DEFAULT_SETTINGS}
-            onChange={vi.fn()}
-            canNotify={false}
-            canKeepAwake={false}
-            canTray={false}
-            canCheckPrs={false}
+        <PermissionsPage
+            pages={{ sessionId: undefined, folder: '', details: {} as never }}
+            setup={undefined}
         />
     )
 
 const firstRun = () =>
     render(
         <SetupFlow
-            api={{ probe: () => new Promise(() => {}) } as never}
+            api={
+                {
+                    providers: () => new Promise(() => {}),
+                    status: () => new Promise(() => {}),
+                } as never
+            }
             keys={{} as never}
-            startAt="test"
             onSaved={vi.fn()}
             onDone={vi.fn()}
         />
     )
 
 describe.each([
-    ['Settings', general],
+    ['Settings', permissions],
     ['the first run', firstRun],
 ])('%s', (_name, show) => {
     it('says that approved commands run with your rights', () => {

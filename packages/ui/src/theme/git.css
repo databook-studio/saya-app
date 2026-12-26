@@ -113,3 +113,11 @@
 .saya-pr-chip[data-checks='failing'] .saya-pr-checks {
     color: var(--saya-error);
 }
+
+/* A file that is not text: what it is, and a way to open it. */
+.saya-unshown {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}

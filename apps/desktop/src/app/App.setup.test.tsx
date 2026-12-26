@@ -81,8 +81,10 @@ describe('App: first-run setup', () => {
         const { port, providerKeys } = setup(UNCONFIGURED)
         await userEvent.click(await screen.findByRole('button', { name: /Alpha AI/ }))
         await userEvent.type(await screen.findByLabelText('API key'), FAKE_KEY)
-        await userEvent.click(screen.getByRole('button', { name: 'Use this provider' }))
-        await screen.findByLabelText(/Changes to/)
+        await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+        await screen.findByRole('heading', { name: 'Pick a model' })
+        await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+        await screen.findByRole('button', { name: 'Show the exact change' })
         await userEvent.click(screen.getByRole('button', { name: 'Save' }))
         expect(await screen.findByText('Reached Alpha.')).toBeInTheDocument()
         expect(providerKeys.store).toHaveBeenCalledWith('alpha', FAKE_KEY)
@@ -93,7 +95,7 @@ describe('App: first-run setup', () => {
             methods.lastIndexOf('initialize')
         )
         expect(port.sent.join('\n')).not.toContain(FAKE_KEY)
-        await userEvent.click(screen.getByRole('button', { name: 'Start using SAYA' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Start a chat' }))
         await waitFor(() =>
             expect(
                 screen.getByRole('heading', { name: /choose a folder to start/i })

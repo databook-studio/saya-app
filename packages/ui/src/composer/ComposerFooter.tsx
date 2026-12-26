@@ -1,3 +1,4 @@
+import type { SpendingReport } from '@saya/acp-client'
 import { Coins } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { UsagePopover } from '../popover/UsagePopover'
@@ -22,6 +23,8 @@ type Props = {
     context?: ContextSlot
     /** Asks the engine to summarise older turns (sends `/compact`). */
     onCompact?: () => void
+    /** What the chat cost and its limit, where the engine counts it. */
+    onReadSpending?: (() => Promise<SpendingReport>) | undefined
 }
 
 /** From this share of the window the ring offers Compact. */
@@ -39,6 +42,7 @@ export function ComposerFooter({
     phaseChips,
     context,
     onCompact,
+    onReadSpending,
 }: Props) {
     const [usageOpen, setUsageOpen] = useState(false)
     const ring = <ContextRing figures={figures} />
@@ -49,8 +53,13 @@ export function ComposerFooter({
             {mode}
             <span className="saya-footer-gap" aria-hidden="true" />
             {phaseChips}
-            {session?.totals && (
-                <UsagePopover open={usageOpen} onOpenChange={setUsageOpen} totals={session.totals}>
+            {session && (session.totals || onReadSpending) && (
+                <UsagePopover
+                    open={usageOpen}
+                    onOpenChange={setUsageOpen}
+                    totals={session.totals}
+                    readSpending={onReadSpending}
+                >
                     <IconButton label="Session usage" icon={Coins} active={usageOpen} />
                 </UsagePopover>
             )}

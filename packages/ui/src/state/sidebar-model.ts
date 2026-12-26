@@ -4,6 +4,8 @@ import type { ChatMetaMap } from './meta-store'
 import type { ChildMap } from './children'
 import { groupSessions, type SessionRow } from './selectors'
 import { nestChildren, type ChildRow } from './sidebar-children'
+import { foldChatFolders } from './sidebar-folders'
+import { orderGroups, orderRows } from './sidebar-order'
 import { foldWorktrees, shortBranch, type WorktreeMap } from './worktrees'
 import { chatStatus, type ChatStatus } from './status'
 import type { SessionListState, SessionView } from './types'
@@ -46,6 +48,8 @@ export interface SidebarInput {
     activeId: string | undefined
     /** Worktrees the host made, by folder; their chats are listed under the source repository. */
     worktrees?: WorktreeMap
+    /** Where chats without a folder are kept: they are listed together. */
+    chatsRoot?: string | undefined
     /** The workers the engine announced, by chat id. */
     children?: ChildMap
 }
@@ -75,9 +79,12 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
         }
     }
     const nested = nestChildren(
-        foldWorktrees(
-            groupSessions(input.list, input.open, input.current),
-            input.worktrees ?? new Map()
+        foldChatFolders(
+            foldWorktrees(
+                groupSessions(input.list, input.open, input.current),
+                input.worktrees ?? new Map()
+            ),
+            input.chatsRoot
         ),
         input.children ?? {},
         input.activeId
@@ -92,6 +99,8 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
     const groups = folders.map(group => {
         const sessions: ChatRow[] = []
         for (const base of group.sessions) {
+            // Deleted: hidden for good, whether or not the engine still keeps it.
+            if (input.meta[base.sessionId]?.deleted) continue
             const chat = row(base)
             if (chat.archived) archived.push(chat)
             else if (chat.pinned) pinned.push(chat)
@@ -99,7 +108,17 @@ export function buildSidebar(input: SidebarInput): SidebarModel {
         }
         return { ...group, sessions }
     })
-    return { pinned, groups, archived }
+    const opened = input.open.map(view => view.sessionId)
+    const sorted = (rows: ChatRow[]) => orderRows(rows, input.needsYou, opened)
+    return {
+        pinned: sorted(pinned),
+        groups: orderGroups(
+            groups.map(g => ({ ...g, sessions: sorted(g.sessions) })),
+            input.needsYou,
+            input.current
+        ),
+        archived,
+    }
 }
 
 const matches = (rows: ChatRow[], q: string, text: ReadonlySet<string>) =>

@@ -72,7 +72,7 @@ async function mount(setup: { client: AcpClient }, host: Partial<ChatHost> = {})
     await waitFor(() => expect(box()).toBeEnabled())
 }
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const say = (text: string) => userEvent.type(box(), `${text}{Enter}`)
 const title = () => screen.getByRole('heading', { level: 1 })
 
@@ -201,7 +201,7 @@ describe('ChatShell: split view context', () => {
             within(picker).getByRole('option', { name: 'Summarise the meeting notes' })
         )
         await waitFor(() =>
-            expect(within(pane).getByRole('combobox', { name: 'Message' })).toBeEnabled()
+            expect(within(pane).getByRole('textbox', { name: 'Message' })).toBeEnabled()
         )
         await userEvent.click(within(pane).getByRole('button', { name: /^Context: / }))
         const box = await screen.findByRole('dialog', { name: 'Environment and context' })

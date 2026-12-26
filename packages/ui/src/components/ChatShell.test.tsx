@@ -26,8 +26,8 @@ async function mount(
     workspace = '/work/notes'
 ) {
     const view = render(<ChatShell client={setup.client} workspace={workspace} host={h} />)
-    await screen.findByRole('combobox', { name: 'Message' })
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+    await screen.findByRole('textbox', { name: 'Message' })
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
     return { ...view, ...setup, host: h }
 }
 
@@ -47,7 +47,7 @@ const newChatIn = async (folder: string) => {
 const openChatMenus = () => screen.queryAllByRole('button', { name: /^Actions for / })
 
 const say = async (text: string) => {
-    await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 }
 
 describe('ChatShell: opening', () => {
@@ -114,7 +114,7 @@ describe('ChatShell: opening', () => {
                 <ChatShell client={client} workspace="/work/notes" host={host()} />
             </StrictMode>
         )
-        await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+        await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
         expect(frames.filter(m => m === 'initialize')).toHaveLength(1)
         await say('update the summary')
         await userEvent.click(await screen.findByRole('button', { name: 'Allow once' }))
@@ -126,14 +126,14 @@ describe('ChatShell: opening', () => {
         const { client } = fakeSetup()
         render(<ChatShell client={client} workspace="/w" host={host()} />)
         expect(screen.getByRole('status')).toHaveTextContent('Starting the engine')
-        expect(screen.getByRole('combobox', { name: 'Message' })).toBeDisabled()
+        expect(screen.getByRole('textbox', { name: 'Message' })).toBeDisabled()
     })
 
     it('shows an engine that stopped, with its message, and no composer', async () => {
         const setup = await mount(fakeSetup())
         setup.pair.client.fail(new Error('exit code 1'))
         expect(await screen.findByRole('alert')).toHaveTextContent('The engine stopped')
-        expect(screen.getByRole('combobox', { name: 'Message' })).toBeDisabled()
+        expect(screen.getByRole('textbox', { name: 'Message' })).toBeDisabled()
     })
 
     it('shows an incompatible engine instead of a chat', async () => {
@@ -143,7 +143,7 @@ describe('ChatShell: opening', () => {
         expect(
             await screen.findByText('This engine is not compatible with the app')
         ).toBeInTheDocument()
-        expect(screen.getByRole('combobox', { name: 'Message' })).toBeDisabled()
+        expect(screen.getByRole('textbox', { name: 'Message' })).toBeDisabled()
     })
 
     it('does not warn about approvals: any client gets the dialog', async () => {
@@ -192,7 +192,7 @@ describe('ChatShell: a turn with an approval', () => {
         const dialog = await screen.findByRole('alertdialog', { name: 'Approval needed' })
         expect(within(dialog).getByText('Edit summary.md')).toBeInTheDocument()
         // The person was typing: the card does not take the keys from them.
-        expect(screen.getByRole('combobox', { name: 'Message' })).toHaveFocus()
+        expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus()
         within(dialog).getByRole('button', { name: 'Reject' }).focus()
         await userEvent.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
@@ -210,7 +210,7 @@ describe('ChatShell: a turn with an approval', () => {
         await waitFor(() =>
             expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
         )
-        expect(screen.getByRole('combobox', { name: 'Message' })).toHaveValue('')
+        expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('')
     })
 
     it('Stop ends a streaming turn and says it stopped', async () => {
@@ -298,7 +298,7 @@ describe('ChatShell: sessions and folders', () => {
             expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
         )
         await newChatIn('notes')
-        expect(screen.getByRole('combobox', { name: 'Message' })).toHaveValue('')
+        expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('')
         await say('second question')
         await screen.findByRole('alertdialog', { name: 'Approval needed' })
         await userEvent.keyboard('{Escape}')
@@ -358,7 +358,7 @@ describe('ChatShell: failures', () => {
         await say('please do the thing')
         expect(await screen.findByRole('alert')).toHaveTextContent('Provider refused')
         await waitFor(() =>
-            expect(screen.getByRole('combobox', { name: 'Message' })).toHaveValue(
+            expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue(
                 'please do the thing'
             )
         )
@@ -372,7 +372,7 @@ describe('ChatShell: failures', () => {
         })
         await say('hello')
         expect(await screen.findByText(/too many open chats/)).toBeInTheDocument()
-        expect(screen.getByRole('combobox', { name: 'Message' })).toHaveValue('hello')
+        expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('hello')
         await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
         expect(screen.queryByText(/too many open chats/)).toBeNull()
     })
@@ -385,7 +385,7 @@ describe('ChatShell: failures', () => {
             return { sessionId: 's9', modes: undefined, configOptions: [] }
         })
         render(<ChatShell client={setup.client} workspace="/w" host={host()} />)
-        await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+        await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
         await say('hello')
         expect(await screen.findByText('A provider key is needed')).toBeInTheDocument()
         expect(screen.getByText(/no API key configured/)).toBeInTheDocument()

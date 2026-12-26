@@ -1,0 +1,222 @@
+/* Details of single pages. */
+.saya-row-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saya-row-list > li + li,
+.saya-row-list + form,
+.saya-settings-rows > p + form {
+    border-top: 1px solid var(--saya-border-row);
+}
+
+.saya-settings-row.saya-help {
+    margin: 0;
+}
+
+.saya-grow {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+/* Name and value, aligned. */
+.saya-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--saya-space-xs) var(--saya-space-xl);
+    margin: 0;
+    font: var(--saya-type-help);
+}
+
+.saya-facts dt {
+    color: var(--saya-text-secondary);
+}
+
+.saya-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.saya-keys {
+    margin: 0;
+}
+
+.saya-keys > .saya-settings-row {
+    flex-wrap: nowrap;
+    padding-block: var(--saya-space-sm);
+}
+
+.saya-keys dd {
+    margin: 0;
+    font: var(--saya-type-label);
+    font-weight: 400;
+}
+
+.saya-keys kbd,
+.saya-key {
+    padding: 2px var(--saya-space-sm);
+    border: 1px solid var(--saya-border-group);
+    border-radius: var(--saya-radius-sm);
+    background: var(--saya-bg-secondary);
+    font-family: var(--saya-font-mono);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.saya-page .saya-pages-editor {
+    min-height: 14rem;
+}
+
+.saya-page .saya-logo {
+    align-self: flex-start;
+}
+
+.saya-page .saya-mono {
+    font-family: var(--saya-font-mono);
+}
+
+.saya-page-titles {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+}
+
+.saya-page-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    padding-top: var(--saya-space-2xl);
+    text-align: center;
+}
+
+.saya-page-hero svg {
+    color: var(--saya-success);
+}
+
+.saya-provider-row.saya-model-row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: var(--saya-space-xs);
+    text-align: left;
+}
+
+.saya-model-row .saya-provider-name {
+    flex: 0 1 auto;
+}
+
+.saya-model-head {
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}
+
+.saya-model-head > svg {
+    margin-left: auto;
+}
+
+/* Messages sit on the column's edges, and the page's action sits at the right of its foot. */
+.saya-page .saya-banner {
+    margin: 0;
+}
+
+.saya-page-foot .saya-actions {
+    justify-content: flex-end;
+}
+
+.saya-fallback {
+    align-self: stretch;
+}
+
+.saya-disclosure-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-lg);
+}
+
+.saya-lead {
+    margin: 0;
+    font: var(--saya-type-heading);
+}
+
+.saya-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+}
+
+.saya-changes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-xs);
+    margin: 0;
+    padding-left: var(--saya-space-lg);
+    font: var(--saya-type-label);
+}
+
+.saya-label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--saya-space-sm);
+}
+
+.saya-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--saya-accent);
+    font: var(--saya-type-help);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.saya-problem p {
+    margin: 0;
+}
+
+.saya-problem-title {
+    font: var(--saya-type-label);
+}
+
+.saya-problem-code {
+    font: var(--saya-type-help);
+}
+
+/* What happened, what to do, then the small print: one under the other. */
+.saya-page .saya-banner.saya-problem {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--saya-space-xs);
+}
+
+/* Under a switch: what to press while recording, then the shortcut and its buttons. */
+.saya-recorder {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+    margin-top: var(--saya-space-sm);
+}
+
+.saya-recorder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--saya-space-sm);
+}
+
+.saya-row-text > .saya-recorder-actions {
+    margin-top: var(--saya-space-sm);
+}
+
+.saya-row-text > [role='alert'],
+.saya-row-text > p:not([class]) {
+    margin: var(--saya-space-xs) 0 0;
+}

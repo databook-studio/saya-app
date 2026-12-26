@@ -46,6 +46,8 @@ export interface PlanEntry {
 }
 
 export interface AvailableCommand {
+    /** What it cannot run without: a Git folder, or a project folder. */
+    needs?: 'git' | 'folder'
     name: string
     description: string
     /** What the command expects after its name (ACP `input.hint`), when the engine says. */
@@ -57,7 +59,13 @@ export interface AvailableCommand {
 export type SessionUpdate =
     | { sessionUpdate: 'agent_message_chunk'; content: ContentBlock; messageId?: string }
     | { sessionUpdate: 'agent_thought_chunk'; content: ContentBlock }
-    | { sessionUpdate: 'user_message_chunk'; content: ContentBlock; messageId?: string }
+    | {
+          sessionUpdate: 'user_message_chunk'
+          content: ContentBlock
+          messageId?: string
+          /** Set when the person did not type it (`_meta.saya.kind`). */
+          kind?: MessageKind
+      }
     | ({ sessionUpdate: 'tool_call'; title: string } & ToolCallFields)
     | ({ sessionUpdate: 'tool_call_update' } & ToolCallFields)
     | { sessionUpdate: 'plan'; entries: PlanEntry[] }
@@ -98,7 +106,10 @@ function parseUpdate(r: Reader, o: Obj, tag: string): SessionUpdate {
         case 'user_message_chunk': {
             const content = parseContentBlock(r, o.content, `${at}.content`)
             const messageId = messageIdOf(o._meta)
-            return { sessionUpdate: tag, content, ...(messageId ? { messageId } : {}) }
+            const id = messageId ? { messageId } : {}
+            if (tag === 'agent_message_chunk') return { sessionUpdate: tag, content, ...id }
+            const kind = messageKindOf(o._meta)
+            return { sessionUpdate: tag, content, ...id, ...(kind ? { kind } : {}) }
         }
         case 'tool_call':
             return { sessionUpdate: 'tool_call', ...toolFields(r, o), title: r.str(o, 'title', at) }
@@ -159,6 +170,19 @@ function planEntries(r: Reader, items: unknown[]): PlanEntry[] {
     })
 }
 
+const MESSAGE_KINDS = ['planApproved', 'review'] as const
+export type MessageKind = (typeof MESSAGE_KINDS)[number]
+const NEEDS = ['git', 'folder'] as const
+
+/** `_meta.saya.<key>`, when it is one of the values known here; anything else is dropped. */
+function known<T extends string>(meta: unknown, key: string, values: readonly T[]): T | undefined {
+    if (!isObj(meta) || !isObj(meta.saya)) return undefined
+    const found = meta.saya[key]
+    return values.find(value => value === found)
+}
+
+const messageKindOf = (meta: unknown) => known(meta, 'kind', MESSAGE_KINDS)
+
 /** The entries of `availableCommands`, as an update or a folder listing carries them. */
 export function parseCommands(r: Reader, list: unknown[], at: string): AvailableCommand[] {
     return list.map((item, i) => {
@@ -168,9 +192,15 @@ export function parseCommands(r: Reader, list: unknown[], at: string): Available
             name: r.str(c, 'name', `${at}.availableCommands[${i}]`),
             description: r.optStr(c, 'description', `${at}.availableCommands[${i}]`) ?? '',
             ...(hint ? { inputHint: hint } : {}),
+            ...needsOf(c._meta),
             ...(isSkill(c._meta) ? { kind: 'skill' as const } : {}),
         }
     })
+}
+
+function needsOf(meta: unknown): { needs?: (typeof NEEDS)[number] } {
+    const needs = known(meta, 'needs', NEEDS)
+    return needs ? { needs } : {}
 }
 
 function toolFields(r: Reader, o: Obj): ToolCallFields {

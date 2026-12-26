@@ -1,5 +1,6 @@
 import { FileText, X } from 'lucide-react'
 import { IconButton } from '../primitives'
+import { isDocument } from './document-attach'
 import { byteLength, sizeLabel, type TextAttachment } from './file-attach'
 
 type Props = { files: readonly TextAttachment[]; onRemove: (id: string) => void }
@@ -7,7 +8,7 @@ type Props = { files: readonly TextAttachment[]; onRemove: (id: string) => void 
 /** Files whose text goes with the next prompt, with their size and whether it is all there. */
 export function FileChips({ files, onRemove }: Props) {
     if (files.length === 0) return null
-    return (
+    const list = (
         <ul className="saya-chips" aria-label="Attached files">
             {files.map(file => (
                 <li key={file.id} className="saya-chip" title={file.name}>
@@ -27,5 +28,14 @@ export function FileChips({ files, onRemove }: Props) {
                 </li>
             ))}
         </ul>
+    )
+    if (!files.some(isDocument)) return list
+    return (
+        <>
+            {list}
+            <p className="saya-composer-hint">
+                The text of a document is sent to your model provider.
+            </p>
+        </>
     )
 }

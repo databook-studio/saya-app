@@ -1,3 +1,4 @@
+import { documentKind } from '../composer/document-kind'
 import { openable } from '../utils/openable'
 import { revealLabel } from '../utils/platform'
 import { Copy, ExternalLink, FolderSearch } from 'lucide-react'
@@ -5,6 +6,7 @@ import { IconButton } from '../primitives'
 import { Segments, splitLines } from '../transcript/Segments'
 import { useHighlighted } from '../transcript/useHighlighted'
 import type { FileContent } from './host-types'
+import { UnshownFile } from './UnshownFile'
 import { useLoad } from './useLoad'
 
 type Props = {
@@ -50,13 +52,27 @@ export function FileViewer({ path, absolute, read, onReveal, onOpenInEditor }: P
             </div>
             {content.state === 'loading' && <p className="saya-empty">Loading…</p>}
             {content.state === 'error' && <p className="saya-empty">{content.message}</p>}
-            {content.state === 'ready' && <Body content={content.data} path={path} />}
+            {content.state === 'ready' && (
+                <Body
+                    content={content.data}
+                    path={path}
+                    onOpen={
+                        onOpenInEditor && openable(absolute)
+                            ? () => onOpenInEditor(absolute)
+                            : undefined
+                    }
+                />
+            )}
         </section>
     )
 }
 
-function Body({ content, path }: { content: FileContent; path: string }) {
-    if (content.kind === 'binary') return <p className="saya-empty">binary file</p>
+type BodyProps = { content: FileContent; path: string; onOpen: (() => void) | undefined }
+
+function Body({ content, path, onOpen }: BodyProps) {
+    // A PDF can be all letters and still not be text to read.
+    if (content.kind === 'binary' || documentKind(path))
+        return <UnshownFile path={path} size={content.size} onOpen={onOpen} />
     if (content.kind === 'too_large') {
         return (
             <p className="saya-empty">{`This file is ${kib(content.size)}; files over 1 MiB are not previewed.`}</p>

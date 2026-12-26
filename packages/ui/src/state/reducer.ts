@@ -1,64 +1,22 @@
-import type {
-    ConfigOption,
-    PhaseModels,
-    SessionDetails,
-    SessionModes,
-    SessionUpdate,
-    StopReason,
-    TurnEnded,
-    TurnUsage,
-    WorkspaceAccess,
-} from '@saya/acp-client'
+import { stampDocuments } from './message-documents'
+import type { SessionAction } from './session-action'
+import type { SessionUpdate, TurnEnded } from '@saya/acp-client'
 import { blockText } from './content'
 import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
+import { trimPictures } from './kept-pictures'
+import { guardStop, STOP_NOTICES } from './engine-words'
+import { pausedTurn } from './paused-turn'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
+import { REVIEW_STARTED } from './review-turn'
+import { PLAN_APPROVED, userChunk } from './user-chunk'
 import { NAMED_TOOLS, titleOfNamed } from './tool-labels'
 import { addUsage } from './totals'
 import { trackTurns } from './turn-log'
-import type { SessionView, ToolCallView, UnreadKind } from './types'
+import type { SessionView, ToolCallView } from './types'
 import { takeRetry } from './retry-notice'
-import type { TurnReason } from './turn-error'
 
-export type SessionAction =
-    | { type: 'update'; update: SessionUpdate }
-    | {
-          type: 'opened'
-          cwd: string
-          modes: SessionModes | undefined
-          configOptions: ConfigOption[]
-          readOnly?: { parentSessionId: string | undefined }
-          workspace?: WorkspaceAccess
-      }
-    | { type: 'replay_started' }
-    | { type: 'loaded' }
-    | { type: 'load_failed'; message: string }
-    | { type: 'prompt_sent'; text: string; images?: string[] }
-    | { type: 'prompt_done'; stopReason: StopReason; usage?: TurnUsage; messageId?: string }
-    | { type: 'details'; details: SessionDetails }
-    | { type: 'phases'; phases: PhaseModels }
-    | {
-          type: 'prompt_failed'
-          text: string
-          message: string
-          reason?: TurnReason | undefined
-          messageId?: string | undefined
-      }
-    | { type: 'prompt_busy'; text: string }
-    | { type: 'review_started' }
-    | { type: 'review_stopped' }
-    | { type: 'cancel_requested' }
-    | { type: 'unread'; kind: UnreadKind }
-    | { type: 'seen' }
-    | { type: 'settings_pending'; pending: boolean }
-    | { type: 'notice'; level: 'info' | 'error'; text: string }
-
-const STOP_NOTICES: Partial<Record<StopReason, string>> = {
-    max_tokens: 'The reply stopped because it reached the length limit.',
-    max_turn_requests: 'The reply stopped because it reached the limit on model requests.',
-    refusal: 'The model declined to continue.',
-    cancelled: 'Stopped.',
-}
+export type { SessionAction }
 
 /** Pure: folds one action into the view of a session. Never mutates its input. */
 export function sessionReducer(view: SessionView, action: SessionAction): SessionView {
@@ -99,9 +57,12 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 text: action.text,
                 origin: 'local',
                 ...(action.images?.length ? { images: action.images } : {}),
+                ...(action.pictures?.length ? { pictures: action.pictures } : {}),
+                ...(action.documents?.length ? { documents: action.documents } : {}),
             })
             return {
                 ...next,
+                items: action.pictures?.length ? trimPictures(next.items) : next.items,
                 turn: { status: 'running' },
                 failedPrompt: undefined,
                 ...(view.busy ? { busy: { ...view.busy, active: false } } : {}),
@@ -125,8 +86,10 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
         }
         case 'prompt_done': {
             const text = STOP_NOTICES[action.stopReason]
-            const named = action.messageId ? stampTurn(view, action.messageId) : view
-            const next = text ? pushItem(named, { kind: 'notice', level: 'info', text }) : named
+            const read = action.documents ? stampDocuments(view, action.documents) : view
+            const named = action.messageId ? stampTurn(read, action.messageId) : read
+            const told = text ? pushItem(named, { kind: 'notice', level: 'info', text }) : named
+            const next = action.stopped ? pausedTurn(told, action.stopped, action.spending) : told
             const totals = addUsage(view.totals, action.usage)
             return {
                 ...next,
@@ -136,6 +99,8 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 lastStopReason: action.stopReason,
             }
         }
+        case 'plan_approved':
+            return pushItem(view, { kind: 'action', text: PLAN_APPROVED })
         case 'phases':
             return { ...view, phases: action.phases }
         case 'details':
@@ -146,16 +111,29 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
             const next = pushItem(named, {
                 kind: 'notice',
                 level: 'error',
-                text: message.charAt(0).toUpperCase() + message.slice(1),
+                // What was refused is named first, and a file's name keeps its letters.
+                text: action.handBack
+                    ? message
+                    : message.charAt(0).toUpperCase() + message.slice(1),
                 ...(reason ? { reason } : {}),
             })
-            const failedPrompt = { text: action.text, seq: (view.failedPrompt?.seq ?? 0) + 1 }
+            const failedPrompt = {
+                text: action.text,
+                seq: (view.failedPrompt?.seq ?? 0) + 1,
+                ...(action.handBack ? { handBack: true } : {}),
+            }
             return { ...next, turn: { status: 'idle' }, retry: undefined, failedPrompt }
         }
-        case 'review_started':
-            return { ...view, turn: { status: 'running' }, unread: undefined }
-        case 'review_stopped':
-            return { ...view, turn: { status: 'idle' } }
+        case 'review_started': {
+            const said = pushItem(view, { kind: 'notice', level: 'info', text: REVIEW_STARTED })
+            return { ...said, turn: { status: 'running' }, unread: undefined }
+        }
+        case 'review_stopped': {
+            const last = view.items.at(-1)
+            const unsaid = last?.kind === 'notice' && last.text === REVIEW_STARTED
+            const items = unsaid ? view.items.slice(0, -1) : view.items
+            return { ...view, items, turn: { status: 'idle' } }
+        }
         case 'cancel_requested':
             return view.turn.status === 'running'
                 ? { ...view, turn: { status: 'cancelling' } }
@@ -173,21 +151,24 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
 
 function applyUpdate(view: SessionView, update: SessionUpdate): SessionView {
     switch (update.sessionUpdate) {
-        case 'agent_message_chunk':
+        case 'agent_message_chunk': {
+            const stop = guardStop(blockText(update.content))
+            if (stop) return pushItem(view, { kind: 'notice', level: 'info', ...stop })
             return appendText(
-                { ...view, retry: undefined },
+                { ...view, retry: undefined, lastSaid: blockText(update.content) },
                 'agent',
                 blockText(update.content),
                 'engine',
                 update.messageId
             )
+        }
         case 'agent_thought_chunk': {
             const { retry, rest } = takeRetry(blockText(update.content))
             const next = { ...view, retry }
             return rest ? appendText(next, 'thought', rest) : next
         }
         case 'user_message_chunk':
-            return userChunk(view, blockText(update.content), update.messageId)
+            return userChunk(view, blockText(update.content), update.messageId, update.kind)
         case 'tool_call':
         case 'tool_call_update':
             return applyTool({ ...view, retry: undefined }, update)
@@ -225,13 +206,8 @@ function applyInfo(view: SessionView, update: InfoUpdate): SessionView {
 function applyEnded(view: SessionView, ended: TurnEnded): SessionView {
     const named = ended.messageId ? stampTurn(view, ended.messageId) : view
     const level = ended.how === 'failed' ? 'error' : 'info'
-    return pushItem(named, { kind: 'notice', level, text: endedText(ended) })
-}
-
-/** The engine echoes history on load; during a live local turn the prompt is already shown. */
-function userChunk(view: SessionView, text: string, messageId?: string): SessionView {
-    if (view.turn.status !== 'idle') return view
-    return appendText(view, 'user', text, 'engine', messageId)
+    const limit = ended.stopped === 'cost' ? { limit: 'unknown' as const } : {}
+    return pushItem(named, { kind: 'notice', level, text: endedText(ended), ...limit })
 }
 
 function withMode(view: SessionView, modeId: string): SessionView {
@@ -246,6 +222,16 @@ function syncModeFromOptions(view: SessionView): SessionView {
 
 type ToolUpdate = Extract<SessionUpdate, { sessionUpdate: 'tool_call' | 'tool_call_update' }>
 
+/** A finished edit reports in words only; what it changed is kept beside them. */
+function withDiffs(
+    before: ToolCallView,
+    after: ToolCallView,
+    content: ToolCallView['content']
+): ToolCallView['content'] {
+    if (after.status === 'failed' || content.some(c => c.type === 'diff')) return content
+    return [...before.content.filter(c => c.type === 'diff'), ...content]
+}
+
 function applyTool(view: SessionView, update: ToolUpdate): SessionView {
     const known = view.tools[update.toolCallId]
     const base: ToolCallView = known ?? newTool(update.toolCallId)
@@ -253,7 +239,7 @@ function applyTool(view: SessionView, update: ToolUpdate): SessionView {
     if (update.title !== undefined) merged.title = update.title
     if (update.kind !== undefined) merged.kind = update.kind
     if (update.status !== undefined) merged.status = update.status
-    if (update.content !== undefined) merged.content = update.content
+    if (update.content !== undefined) merged.content = withDiffs(base, merged, update.content)
     if (update.locations !== undefined) merged.locations = update.locations
     if ('rawInput' in update) merged.rawInput = update.rawInput
     if ('rawOutput' in update) merged.rawOutput = update.rawOutput

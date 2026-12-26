@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLoad } from '../panel/useLoad'
+import { Disclosure } from '../settings/kit'
 import { ReviewStep } from '../setup/ReviewStep'
 import type { SetupApiV2 } from '../setup/types'
 import { changesOf, definitionOf } from './advanced-model'
@@ -54,7 +55,7 @@ function Editor({ api, onSaved }: Props) {
                         : []
                 })}
             </ul>
-            <div className="saya-field-actions">
+            <div className="saya-actions">
                 <button
                     type="button"
                     className="saya-btn"
@@ -74,19 +75,11 @@ function Editor({ api, onSaved }: Props) {
  * review of the change before anything is written. A value a stronger layer owns is read-only.
  */
 export function Advanced({ api, onSaved }: Props) {
-    const [open, setOpen] = useState(false)
     return (
         <section className="saya-provider-advanced" aria-label="Advanced settings">
-            <button
-                type="button"
-                className="saya-btn"
-                data-variant="ghost"
-                aria-expanded={open}
-                onClick={() => setOpen(o => !o)}
-            >
-                Advanced
-            </button>
-            {open && <Editor api={api} onSaved={onSaved} />}
+            <Disclosure label="Advanced settings">
+                <Editor api={api} onSaved={onSaved} />
+            </Disclosure>
         </section>
     )
 }

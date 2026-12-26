@@ -22,21 +22,6 @@
 }
 
 /* Settings > Models: one profile per row, its facts on a line, its actions below. */
-.saya-profile-row {
-    display: flex;
-    flex-direction: column;
-    gap: var(--saya-space-xs);
-    padding: var(--saya-space-sm) var(--saya-space-md);
-    border: 1px solid var(--saya-border);
-    border-radius: var(--saya-radius-md, 0.5rem);
-}
-
-.saya-profile-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--saya-space-sm);
-}
 
 /* Settings > Models: review, the fallback list and the stronger model. */
 .saya-review-action {
@@ -65,13 +50,6 @@
 .saya-fallback-actions {
     display: flex;
     gap: var(--saya-space-xs);
-}
-
-.saya-check {
-    display: flex;
-    align-items: center;
-    gap: var(--saya-space-sm);
-    margin-top: var(--saya-space-sm);
 }
 
 .saya-this-chat .saya-field-hint {

@@ -13,21 +13,32 @@ function mount(over: Partial<Parameters<typeof Gallery>[0]> = {}) {
 const group = (name: string) => within(screen.getByRole('region', { name }))
 
 describe('Gallery', () => {
-    it('groups providers as Popular, More providers, Custom endpoint and Cloud', () => {
+    it('offers Popular first, then what runs on this computer, then all the others', () => {
         mount()
-        expect(group('Popular').getAllByRole('listitem')).toHaveLength(3)
-        expect(group('More providers').getByText('Groq')).toBeInTheDocument()
-        expect(group('Custom endpoint').getByText('OpenAI-compatible endpoint')).toBeInTheDocument()
-        expect(group('Cloud').getByText('Azure OpenAI')).toBeInTheDocument()
-        expect(screen.queryByRole('region', { name: 'Local' })).toBeNull()
+        expect(screen.getAllByRole('region').map(r => r.querySelector('h3')?.textContent)).toEqual([
+            'Popular',
+            'On this computer',
+            'All providers',
+        ])
+        expect(group('Popular').getAllByRole('listitem')).toHaveLength(2)
+        expect(group('On this computer').getByText('Ollama')).toBeInTheDocument()
+        const rest = group('All providers')
+            .getAllByRole('listitem')
+            .map(li => li.querySelector('.saya-provider-name')?.textContent)
+        expect(rest.slice(0, 2)).toEqual(['Groq', 'Mistral'])
+        expect(rest.at(-1)).toBe('OpenAI-compatible endpoint')
     })
 
-    it('shows one state badge per row', () => {
+    it('says what each needs, and marks the ones already set up', () => {
         mount()
-        expect(group('Popular').getByText('Active')).toBeInTheDocument()
-        expect(group('Popular').getByText('Key in environment (ANTHROPIC_API_KEY)')).toBeVisible()
-        expect(group('More providers').getByText('Connected')).toBeInTheDocument()
-        expect(group('More providers').getByText('Not set')).toBeInTheDocument()
+        expect(group('Popular').getByText('In use')).toBeInTheDocument()
+        expect(group('Popular').getByText('Key found')).toBeVisible()
+        expect(group('All providers').getByText('Connected')).toBeInTheDocument()
+        expect(screen.queryByText('Not set')).toBeNull()
+        expect(group('On this computer').getByText('Runs on this computer')).toBeInTheDocument()
+        expect(group('Popular').getAllByText('API key')).toHaveLength(2)
+        expect(group('All providers').getAllByText('Company sign-in')).toHaveLength(2)
+        expect(group('All providers').getByText('Your own address')).toBeInTheDocument()
     })
 
     it('opens the detail of the row that was chosen', async () => {
@@ -39,7 +50,7 @@ describe('Gallery', () => {
     it('lists a cloud route like any other: a button that opens its page, with no terminal note', async () => {
         const { onSelect } = mount()
         expect(screen.queryByText(/terminal/i)).toBeNull()
-        await userEvent.click(group('Cloud').getByRole('button', { name: /Azure OpenAI/ }))
+        await userEvent.click(group('All providers').getByRole('button', { name: /Azure OpenAI/ }))
         expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'azure' }))
     })
 
@@ -48,7 +59,7 @@ describe('Gallery', () => {
         await userEvent.type(screen.getByRole('searchbox', { name: 'Search providers' }), 'anth')
         expect(screen.getByRole('button', { name: /Anthropic/ })).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: /Groq/ })).toBeNull()
-        expect(screen.queryByRole('region', { name: 'Cloud' })).toBeNull()
+        expect(screen.queryByRole('region', { name: 'All providers' })).toBeNull()
     })
 
     it('says so when nothing matches', async () => {
@@ -57,10 +68,10 @@ describe('Gallery', () => {
         expect(screen.getByText('No provider matches “zzz”.')).toBeInTheDocument()
     })
 
-    it('draws the local runtimes in the Local group, given what was typed', async () => {
+    it('draws the local runtimes under On this computer, given what was typed', async () => {
         mount({ renderLocal: q => <p>local runtimes for “{q}”</p> })
-        expect(group('Local').getByText('local runtimes for “”')).toBeInTheDocument()
+        expect(group('On this computer').getByText('local runtimes for “”')).toBeInTheDocument()
         await userEvent.type(screen.getByRole('searchbox', { name: 'Search providers' }), 'lm')
-        expect(group('Local').getByText('local runtimes for “lm”')).toBeInTheDocument()
+        expect(group('On this computer').getByText('local runtimes for “lm”')).toBeInTheDocument()
     })
 })

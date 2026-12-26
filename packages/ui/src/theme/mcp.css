@@ -1,0 +1,109 @@
+/* MCP servers and web search: the parts the settings kit does not already have. */
+.saya-mcp-server {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--saya-space-sm);
+}
+.saya-mcp-head {
+    display: flex;
+    gap: var(--saya-space-sm);
+    align-items: baseline;
+    justify-content: space-between;
+}
+.saya-mcp-line,
+.saya-mcp-fact code,
+.saya-mcp-tools code {
+    overflow-wrap: anywhere;
+}
+.saya-mcp-line {
+    white-space: pre-wrap;
+}
+.saya-mcp-tools {
+    margin: var(--saya-space-sm) 0 0;
+    padding: 0;
+    list-style: none;
+}
+.saya-mcp-tools li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--saya-space-sm);
+}
+.saya-mcp-facts {
+    margin: 0;
+}
+.saya-mcp-fact {
+    display: grid;
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+    gap: var(--saya-space-md);
+    padding: var(--saya-space-md) var(--saya-space-lg);
+}
+.saya-mcp-fact + .saya-mcp-fact {
+    border-top: 1px solid var(--saya-border-group);
+}
+.saya-mcp-fact dd {
+    margin: 0;
+}
+.saya-mcp-fact ol {
+    margin: 0;
+    padding-left: var(--saya-space-lg);
+}
+.saya-mcp-consequence {
+    font-weight: 600;
+}
+.saya-mcp-kind label {
+    display: flex;
+    gap: var(--saya-space-sm);
+    align-items: center;
+}
+.saya-mcp-key {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--saya-space-sm);
+    align-items: center;
+}
+.saya-mcp-paste textarea.saya-input {
+    resize: vertical;
+    font-family: var(--saya-font-mono);
+}
+@media (max-width: 620px) {
+    .saya-mcp-key {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .saya-mcp-key > :not(.saya-icon-btn) {
+        grid-column: 1;
+    }
+    .saya-mcp-key > .saya-icon-btn {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .saya-mcp-fact {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--saya-space-xs);
+    }
+}
+.saya-banner.saya-mcp-warnings {
+    flex-direction: column;
+    align-items: flex-start;
+}
+.saya-mcp-warnings ul {
+    margin: 0;
+    padding-left: var(--saya-space-lg);
+}
+.saya-setup-key.saya-mcp-arg {
+    flex-wrap: nowrap;
+}
+.saya-mcp-arg > .saya-input {
+    flex: 1;
+    min-width: 0;
+}
+.saya-mcp-arg > .saya-icon-btn {
+    flex: none;
+}
+.saya-mcp-sign-in {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
+}
+.saya-mcp-sign-in p {
+    margin: 0;
+}

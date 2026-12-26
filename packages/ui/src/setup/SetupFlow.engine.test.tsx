@@ -69,20 +69,26 @@ function mount(a: SetupApi = api(), startAt?: 'test') {
 const NAMES: Record<string, string> = {
     ollama: 'Ollama',
     openai: 'OpenAI',
-    openai_compatible: 'OpenAI-compatible endpoint',
+    openai_compatible: 'OpenAI-compatible service',
 }
 
-/** Gallery → the provider's page (key typed when it needs one) → Use this provider. */
-async function choose(
-    id: string,
-    extra?: (user: ReturnType<typeof userEvent.setup>) => Promise<void>,
-    typeKey = id === 'openai'
-) {
+type User = ReturnType<typeof userEvent.setup>
+
+/** Continue from the connect step, then from the model step. */
+async function finish(user: User) {
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await screen.findByRole('heading', { name: 'Pick a model' })
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+}
+
+const reviewed = () => screen.findByRole('button', { name: 'Show the exact change' })
+
+/** Choose → connect (key typed when it needs one) → pick a model → the review. */
+async function choose(id: string, typeKey = id === 'openai') {
     const user = userEvent.setup()
     await user.click(await screen.findByText(NAMES[id]!, { selector: '.saya-provider-name' }))
-    await extra?.(user)
     if (typeKey) await user.type(key(), FAKE_KEY)
-    await user.click(screen.getByRole('button', { name: 'Use this provider' }))
+    await finish(user)
     return user
 }
 
@@ -91,14 +97,18 @@ const key = () => screen.getByLabelText('API key') as HTMLInputElement
 describe('the review of the engine plan', () => {
     it('shows each config key as a row with before and after, and the file', async () => {
         mount()
-        await choose('openai')
+        const user = await choose('openai')
+        expect(await screen.findByRole('list', { name: 'Also changes' })).toHaveTextContent(
+            'Custom address https://old.example/v1 is removed.'
+        )
+        await user.click(await reviewed())
         const table = await screen.findByRole('table', { name: /Changes to .*config\.toml/ })
         const rows = within(table).getAllByRole('row').slice(1)
         expect(rows.map(r => r.textContent)).toEqual([
             'Provideropenaianthropic',
             'Modeloldclaude-x',
-            'Endpointhttps://old.example/v1removed',
-            'API key{ keyring = "anthropic" }',
+            'Addresshttps://old.example/v1removed',
+            'KeyKept in Keychain as “anthropic”',
         ])
         expect(screen.getByText('/home/u/.config/saya/config.toml')).toBeInTheDocument()
         expect(screen.getByText('Will change this file')).toBeInTheDocument()
@@ -106,7 +116,8 @@ describe('the review of the engine plan', () => {
 
     it('says the file will be created when it does not exist yet', async () => {
         mount(api({ plan: vi.fn(async () => ({ ...PLAN, created: true })) }))
-        await choose('openai')
+        const user = await choose('openai')
+        await user.click(await reviewed())
         expect(await screen.findByText('Will create this file')).toBeInTheDocument()
     })
 })
@@ -115,7 +126,7 @@ describe('key and endpoint rules per provider', () => {
     it('plans a local model with no key name and needs no key to save', async () => {
         const { api: a, keys, props } = mount()
         const user = await choose('ollama')
-        await screen.findByRole('table')
+        await reviewed()
         expect(a.plan).toHaveBeenCalledWith({ provider: 'ollama', model: 'llama3' })
         await user.click(screen.getByRole('button', { name: 'Save' }))
         await waitFor(() => expect(props.onSaved).toHaveBeenCalled())
@@ -129,10 +140,10 @@ describe('key and endpoint rules per provider', () => {
         await user.click(
             await screen.findByText(NAMES.openai_compatible!, { selector: '.saya-provider-name' })
         )
-        expect(screen.getByRole('button', { name: 'Use this provider' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
         await user.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
-        await user.click(screen.getByRole('button', { name: 'Use this provider' }))
-        await screen.findByRole('table')
+        await finish(user)
+        await reviewed()
         expect(a.plan).toHaveBeenLastCalledWith({
             provider: 'openai_compatible',
             model: 'm',
@@ -150,10 +161,10 @@ describe('key and endpoint rules per provider', () => {
             await screen.findByText(NAMES.openai_compatible!, { selector: '.saya-provider-name' })
         )
         await user.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
-        await user.click(screen.getByLabelText('This endpoint needs an API key'))
+        await user.click(screen.getByLabelText('This address needs an API key'))
         await user.type(key(), FAKE_KEY)
-        await user.click(screen.getByRole('button', { name: 'Use this provider' }))
-        await screen.findByRole('table')
+        await finish(user)
+        await reviewed()
         expect(keys.store).toHaveBeenCalledWith('openai_compatible', FAKE_KEY)
         expect(a.plan).toHaveBeenLastCalledWith(
             expect.objectContaining({ keyName: 'openai_compatible' })
@@ -163,7 +174,7 @@ describe('key and endpoint rules per provider', () => {
     it('never puts the key into the name, address or model it plans with', async () => {
         const { api: a } = mount()
         const user = await choose('openai')
-        await screen.findByRole('table')
+        await reviewed()
         await user.click(screen.getByRole('button', { name: 'Save' }))
         await waitFor(() => expect(a.apply).toHaveBeenCalled())
         expect(JSON.stringify(vi.mocked(a.plan).mock.calls)).not.toContain(FAKE_KEY)
@@ -174,7 +185,7 @@ describe('engine errors while saving', () => {
     async function save(a: SetupApi) {
         const view = mount(a)
         const user = await choose('openai')
-        await screen.findByRole('table')
+        await reviewed()
         await user.click(screen.getByRole('button', { name: 'Save' }))
         return view
     }

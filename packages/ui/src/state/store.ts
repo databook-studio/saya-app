@@ -1,5 +1,7 @@
-import { classifyEngineError, errorMessage } from './engine-status'
-import { StoreTurns } from './store-turns'
+import type { WorktreeMap } from './worktrees'
+import { isChatFolder } from '../utils/format'
+import { classifyEngineError } from './engine-status'
+import { StoreSessions } from './store-sessions'
 import type { AcpClient } from '@saya/acp-client'
 import { historyFeatures } from './features'
 import { DraftBook } from './draft-book'
@@ -9,10 +11,15 @@ import { Outbox } from './outbox'
  * The view model over one AcpClient: folds the engine's events into per-session views and
  * runs the user's actions. It decides nothing; every change shown comes from the engine.
  */
-export class SayaStore extends StoreTurns {
+export class SayaStore extends StoreSessions {
     private started = false
     /** The message boxes and queues of this client's chats. */
     readonly outbox: Outbox
+
+    /** The longest request the engine reads, in bytes. */
+    get requestLimit(): number {
+        return this.client.requestLimit
+    }
 
     constructor(client: AcpClient, book?: DraftBook) {
         super(client)
@@ -49,6 +56,14 @@ export class SayaStore extends StoreTurns {
         await this.boot()
     }
 
+    private copies: WorktreeMap = new Map()
+
+    /** The chats' own copies the host made, by folder. */
+    setCopies(copies: WorktreeMap): void {
+        // Never forgotten: a copy just removed is still no place to start a chat.
+        this.copies = new Map([...this.copies, ...copies])
+    }
+
     /** Starts an empty chat in `repo` that works in its own worktree, made on the first send. */
     newWorktreeChat(repo: string): void {
         this.patch({ workspace: repo, worktreeFor: repo, activeId: undefined, notice: undefined })
@@ -70,19 +85,30 @@ export class SayaStore extends StoreTurns {
 
     /** Leaves the open chat for an empty one. The session itself is created on the first send. */
     newChat(): void {
+        // An empty chat starts in the project, not in the copy an earlier chat worked in.
+        const project = this.copies.get(this.snapshot.workspace)?.repo
         this.patch({
+            ...(project ? { workspace: project } : {}),
             activeId: undefined,
             worktreeFor: undefined,
             notice: undefined,
+            note: undefined,
             draft: {},
             openFailed: false,
         })
     }
 
-    /** Starts an empty chat that will open in `cwd` on its first send. */
+    /**
+     * Starts an empty chat that will open in `cwd` on its first send; with no folder (or one of
+     * the shell's own) it gets a new folder then.
+     */
     newChatIn(cwd: string): void {
+        const workspace = isChatFolder(cwd) ? '' : cwd
+        // A mode chosen for a folder does not follow the person to a chat without one.
+        if (!workspace) this.patch({ draft: { ...this.snapshot.draft, mode: undefined } })
         this.patch({
-            workspace: cwd,
+            workspace,
+            note: undefined,
             worktreeFor: undefined,
             activeId: undefined,
             notice: undefined,
@@ -94,37 +120,26 @@ export class SayaStore extends StoreTurns {
     select(sessionId: string): void {
         if (!this.snapshot.sessions[sessionId]) return
         this.slots.touch(sessionId)
-        this.patch({ activeId: sessionId, worktreeFor: undefined })
+        this.patch({ activeId: sessionId, worktreeFor: undefined, note: undefined })
+        void this.readyFolder(this.snapshot.sessions[sessionId]!.cwd)
         this.dispatch(sessionId, { type: 'seen' })
     }
 
-    async refreshList(): Promise<void> {
-        if (!this.snapshot.features.list)
-            return this.patch({ list: { status: 'ready', items: [] } })
-        if (this.snapshot.list.status !== 'ready') this.patch({ list: { status: 'loading' } })
-        try {
-            // Every folder's sessions: the sidebar groups them by working folder.
-            const items = await this.client.listSessions()
-            this.patch({ list: { status: 'ready', items } })
-            this.outbox.book.recorded(new Set(items.map(item => item.sessionId)))
-        } catch (error) {
-            this.patch({ list: { status: 'error', message: errorMessage(error) } })
-            this.noteFailure(error)
-        }
-    }
-
     /** Opens a session in the folder and makes it the active one. False when the engine refused. */
-    async newSession(opened?: (sessionId: string) => void): Promise<boolean> {
-        const cwd = this.snapshot.workspace
-        this.patch({ opening: true, openFailed: false })
+    async newSession(
+        opened?: (sessionId: string) => void,
+        cwd = this.snapshot.workspace
+    ): Promise<boolean> {
+        this.patch({ opening: true, openFailed: false, note: undefined })
         try {
             const made = await this.withSlot(() => this.client.newSession({ cwd }))
             this.slots.opened(made.sessionId)
+            this.folderTaken(cwd)
             // What is typed while the chat opens stays with it.
             this.outbox.book.markUnrecorded(made.sessionId)
             this.outbox.book.move('', made.sessionId)
             opened?.(made.sessionId)
-            this.dispatch(made.sessionId, { type: 'opened', cwd, ...made })
+            this.dispatch(made.sessionId, { type: 'opened', cwd, ...made }, cwd)
             this.patch({
                 activeId: made.sessionId,
                 notice: undefined,
@@ -193,8 +208,10 @@ export class SayaStore extends StoreTurns {
                     list: caps.sessions.list,
                     load: caps.loadSession,
                     close: caps.sessions.close,
+                    ...(caps.sessions.delete ? { delete: true as const } : {}),
                     image: caps.prompt.image,
                     ...(caps.saya.contextAttach ? { attach: caps.saya.contextAttach } : {}),
+                    ...(caps.saya.documents ? { documents: caps.saya.documents } : {}),
                     ...historyFeatures(caps),
                     ...(caps.saya.bypass?.allowed ? { bypass: true as const } : {}),
                     ...(caps.saya.phaseModels ? { phaseModels: true as const } : {}),
@@ -209,6 +226,7 @@ export class SayaStore extends StoreTurns {
                               },
                           }
                         : {}),
+                    ...(caps.saya.spending ? { spending: true as const } : {}),
                     jobs: caps.saya.jobs !== undefined,
                     mcp: caps.saya.mcp !== undefined,
                     grants: caps.saya.grants !== undefined,

@@ -1,5 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import type { DocumentLimits } from '@saya/acp-client'
+import { documentEndings } from '../composer/document-kind'
 import { hostError } from '../state/worktrees'
+import type { ReadFile } from '../composer/useAttachments'
 import type { ChatHost } from './types'
 
 const skippedNotice = (count: number) =>
@@ -19,8 +22,10 @@ export function useFileDrop(args: {
     host: ChatHost | undefined
     area: RefObject<HTMLElement | null>
     cwd: string
+    /** Set when documents can be attached: which, and how large. */
+    documents?: DocumentLimits | undefined
     onMention: (path: string) => void
-    onFiles: (files: { name: string; size: number; head: number[] }[]) => void
+    onFiles: (files: ReadFile[]) => void
     onNotice: (message: string) => void
 }): void {
     const { host, area, cwd } = args
@@ -36,7 +41,14 @@ export function useFileDrop(args: {
             const box = area.current?.getBoundingClientRect()
             if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return
             const { onMention, onFiles, onNotice } = latest.current
-            void resolve(cwd, paths).then(
+            const { documents } = latest.current
+            const asked = documents
+                ? resolve(cwd, paths, {
+                      maxBytes: documents.maxBytes,
+                      endings: documentEndings(documents),
+                  })
+                : resolve(cwd, paths)
+            void asked.then(
                 ({ inside, outside, files }) => {
                     inside.forEach(onMention)
                     if (files?.length) onFiles(files)

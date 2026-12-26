@@ -1,4 +1,5 @@
-import { Archive, Ellipsis, Pin, Search, Sparkles } from 'lucide-react'
+import type { AboutHost } from '../settings/host-types'
+import { Bell, Bookmark, Archive, Ellipsis, Pin, Search, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KEYS } from '../frame'
 import { Menu } from '../primitives'
@@ -9,8 +10,11 @@ import type { AboutMode } from './AboutDialog'
 import { ProfileFooter, type SidebarBanner } from './ProfileFooter'
 import { NewChatMenu } from './NewChatMenu'
 import { OtherSaved } from './OtherSaved'
+import { OlderButton } from './OlderButton'
+import { useOlderChats, type OlderChats } from './useOlderChats'
 import { SessionList } from './SessionList'
 import { SnippetContext } from './Snippet'
+import { keepOrder } from './keep-order'
 import { useSavedSearch, type SavedChats } from './useSavedSearch'
 import type { RowActions, WorktreeActions } from './types'
 import { WorkspaceSection } from './WorkspaceSection'
@@ -38,17 +42,27 @@ type Props = {
     /** Starts an empty chat in a folder. */
     onNewIn: (cwd: string) => void
     actions: RowActions
+    /** Present when a chat can be started without a folder. */
+    onNoFolder?: (() => void) | undefined
     worktree?: WorktreeActions
     onRetry: () => void
     onAbout: (mode: AboutMode) => void
     /** Opens the Skills page. Absent: the engine does not list skills. */
     onSkills?: (() => void) | undefined
+    /** The app's own facts, for its version at the foot. */
+    about?: AboutHost | undefined
+    /** Opens the Saved prompts page. Absent: the app keeps none. */
+    onPrompts?: (() => void) | undefined
+    /** Opens the Reminders page, with how many are waiting. Absent: the app keeps none. */
+    reminders?: { count: number; onOpen: () => void } | undefined
     /** Opens the settings dialog. Absent: Settings is unavailable. */
     onSettings?: () => void
     /** Present when the host can choose a folder. */
     onOpenFolder: (() => void) | undefined
     shortcuts: { search: string; newChat: string }
     open: boolean
+    /** Present when the engine sends its chats a page at a time. */
+    older?: OlderChats | undefined
     /** The drag handle that resizes the sidebar. */
     resizer: ReactNode
 }
@@ -71,7 +85,16 @@ export function Sidebar(props: Props) {
 
     const hits = useMemo(() => searchText?.(query), [searchText, query])
     const found = useSavedSearch(query, saved)
-    const shown = filterSidebar(model, query, new Set([...(hits ?? []), ...found.hits.keys()]))
+    const [pointedAt, setPointedAt] = useState<SidebarModel>()
+    const steady = keepOrder(model, pointedAt)
+    const matching = filterSidebar(steady, query, new Set([...(hits ?? []), ...found.hits.keys()]))
+    const older = useOlderChats(matching, list, query, props.older)
+    const shown = older.model
+    const archivedElsewhere = older.unread && props.older?.archivedElsewhere === true
+    const toggleArchived = () => {
+        if (!showArchived && older.unread) void props.older?.loadAll()
+        setShowArchived(value => !value)
+    }
     const listed = new Set(
         [...model.pinned, ...model.archived, ...model.groups.flatMap(g => g.sessions)].flatMap(
             row => [row.sessionId, ...(row.children ?? []).map(c => c.sessionId)]
@@ -111,12 +134,18 @@ export function Sidebar(props: Props) {
                     }}
                 />
             </div>
-            <div className="saya-sidebar-scroll">
+            <div
+                className="saya-sidebar-scroll"
+                onScroll={older.onScroll}
+                onPointerEnter={() => setPointedAt(model)}
+                onPointerLeave={() => setPointedAt(undefined)}
+            >
                 <NewChatMenu
                     recent={props.recent}
                     disabled={disabled}
                     onChooseFolder={props.onOpenFolder}
                     onNewIn={props.onNewIn}
+                    onNoFolder={props.onNoFolder}
                     worktree={props.worktree}
                     openSignal={props.newChatSignal}
                     shortcut={props.shortcuts.newChat}
@@ -131,6 +160,21 @@ export function Sidebar(props: Props) {
                     <Sparkles size={16} aria-hidden="true" />
                     Skills
                 </button>
+                {props.onPrompts && (
+                    <button type="button" className="saya-nav-row" onClick={props.onPrompts}>
+                        <Bookmark size={16} aria-hidden="true" />
+                        Saved prompts
+                    </button>
+                )}
+                {props.reminders && (
+                    <button type="button" className="saya-nav-row" onClick={props.reminders.onOpen}>
+                        <Bell size={16} aria-hidden="true" />
+                        Reminders{' '}
+                        {props.reminders.count > 0 && (
+                            <span className="saya-nav-count">{props.reminders.count}</span>
+                        )}
+                    </button>
+                )}
                 <Menu
                     trigger={
                         <button type="button" className="saya-nav-row">
@@ -194,19 +238,31 @@ export function Sidebar(props: Props) {
                             actions={actions}
                         />
                     ))}
-                    {shown.archived.length > 0 && (
+                    <OlderButton more={older.more} reading={older.reading} onShow={older.show} />
+                    {(shown.archived.length > 0 || archivedElsewhere) && (
                         <section className="saya-workspace" aria-label="Archived">
                             <button
                                 type="button"
                                 className="saya-nav-row"
                                 aria-expanded={showArchived || query !== ''}
-                                onClick={() => setShowArchived(value => !value)}
+                                onClick={toggleArchived}
                             >
                                 <Archive size={16} aria-hidden="true" />
-                                {`Archived (${shown.archived.length})`}
+                                {older.unread ? 'Archived' : `Archived (${shown.archived.length})`}
                             </button>
                             {(showArchived || query !== '') && (
                                 <SessionList rows={shown.archived} showFolder {...list_} />
+                            )}
+                            {showArchived && query === '' && actions.onDeleteArchived && (
+                                <button
+                                    type="button"
+                                    className="saya-nav-row saya-nav-danger"
+                                    disabled={disabled}
+                                    onClick={actions.onDeleteArchived}
+                                >
+                                    <Trash2 size={16} aria-hidden="true" />
+                                    Delete all archived…
+                                </button>
                             )}
                         </section>
                     )}
@@ -223,6 +279,7 @@ export function Sidebar(props: Props) {
             </div>
             <ProfileFooter
                 engine={props.engine}
+                about={props.about}
                 banner={props.banner}
                 onAbout={props.onAbout}
                 onSettings={props.onSettings}

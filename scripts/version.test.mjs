@@ -9,7 +9,7 @@ const { version } = json('apps/desktop/package.json')
 
 describe('one version everywhere', () => {
     it('the shell takes it from the desktop package', () => {
-        expect(version).toBe('0.1.0')
+        expect(version).toBe('0.2.0')
         expect(json('apps/desktop/src-tauri/tauri.conf.json').version).toBe('../package.json')
     })
 

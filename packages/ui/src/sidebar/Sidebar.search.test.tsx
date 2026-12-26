@@ -94,7 +94,7 @@ describe('searching saved chats', () => {
             hits: [hit('s1', 'ignored', 'you said quoted')],
             truncated: false,
         }))
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'hello{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hello{Enter}')
         await userEvent.type(search(), 'quoted')
         await waitFor(() => expect(nav()).toHaveTextContent('you said quoted'))
         expect(within(nav()).queryByRole('region', { name: 'Other saved chats' })).toBeNull()

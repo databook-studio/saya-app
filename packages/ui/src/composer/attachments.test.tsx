@@ -19,7 +19,7 @@ describe('readImage', () => {
         expect(result.ok.data).not.toContain(',')
     })
 
-    it('refuses a fifth image, other types and files over 3 MiB, with a reason', async () => {
+    it('refuses a fifth image, other types and files over 30 MiB, with a reason', async () => {
         expect(await readImage(png(), MAX_IMAGES)).toEqual({
             error: `You can attach up to ${MAX_IMAGES} images.`,
         })
@@ -27,7 +27,7 @@ describe('readImage', () => {
             error: 'n.txt is not a PNG, JPEG, WebP or GIF image.',
         })
         expect(await readImage(png('big.png', MAX_IMAGE_BYTES + 1), 0)).toEqual({
-            error: 'big.png is over 3 MB.',
+            error: 'big.png is over 30 MB.',
         })
     })
 

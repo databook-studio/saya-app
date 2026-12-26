@@ -1,4 +1,5 @@
 import type { PermissionOption } from '@saya/acp-client'
+import { isChatFolder } from '../utils/format'
 import { useId } from 'react'
 import type { PendingApproval } from '../state/approvals'
 import { visible } from '../utils/visible'
@@ -13,6 +14,17 @@ type Props = {
     folder: string
     onChoose: (id: number, optionId: string) => void
     onDeny: (id: number) => void
+}
+
+const DOES: Partial<Record<string, string>> = {
+    read: 'Reads files',
+    edit: 'Changes a file',
+    delete: 'Deletes something',
+    move: 'Moves or renames something',
+    search: 'Searches',
+    execute: 'Runs a command',
+    fetch: 'Gets a web page',
+    switch_mode: 'Changes the mode',
 }
 
 const isAllow = (o: PermissionOption) => o.kind === 'allow_once' || o.kind === 'allow_always'
@@ -61,11 +73,13 @@ export function ApprovalCard({ approval, waiting, folder, onChoose, onDeny }: Pr
             </p>
             <dl className="saya-approval-facts">
                 <dt>Working folder</dt>
-                <dd className="saya-mono">{visible(folder)}</dd>
+                <dd className="saya-mono">
+                    {isChatFolder(folder) ? 'This chat’s own folder' : visible(folder)}
+                </dd>
                 {toolCall.kind && (
                     <>
-                        <dt>Kind</dt>
-                        <dd>{toolCall.kind}</dd>
+                        <dt>Action</dt>
+                        <dd>{DOES[toolCall.kind] ?? 'Uses a tool'}</dd>
                     </>
                 )}
             </dl>

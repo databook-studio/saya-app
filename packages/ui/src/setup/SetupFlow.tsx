@@ -1,3 +1,4 @@
+import type { SetupCheck } from '@saya/acp-client'
 import { ProvidersFlow } from '../providers/ProvidersFlow'
 import { CommandsNote } from '../settings/CommandsNote'
 import type { LocalHosts } from '../providers/types'
@@ -17,28 +18,29 @@ export type SetupFlowProps = {
     onDone(): void
     onSkip?(): void
     /** From a failed test: go back to the settings. */
-    onChange?(): void
+    onChange?(failed: SetupCheck): void
+    /** Back from a failed test: open the provider in use with what was said. */
+    failed?: SetupCheck | undefined
 }
 
-/** Choose a provider (gallery and its page) → review the change → save → test. */
+const welcome = (
+    <div className="saya-setup-welcome">
+        <p className="saya-help">
+            SAYA helps with code and with everyday work. SAYA needs an AI model to work. Pick the
+            service you have a key for, or a model running on this computer. You can change this
+            later in Settings.
+        </p>
+        <CommandsNote />
+    </div>
+)
+
+/** The same three steps as Settings, then a test of what was saved. */
 export function SetupFlow(props: SetupFlowProps) {
-    const {
-        api,
-        keys,
-        startAt = 'provider',
-        problems,
-        hosts,
-        onSaved,
-        onDone,
-        onSkip,
-        onChange,
-    } = props
-    const testing = startAt === 'test'
+    const { api, keys, startAt = 'provider', problems, hosts } = props
+    const { onSaved, onDone, onSkip, onChange, failed } = props
     return (
         <section className="saya-setup" aria-label="Set up SAYA">
-            <h2>{testing ? 'Test the connection' : 'Choose a provider'}</h2>
-            <CommandsNote />
-            {testing ? (
+            {startAt === 'test' ? (
                 <TestStep api={api} onDone={onDone} onChange={onChange} />
             ) : (
                 <ProvidersFlow
@@ -46,8 +48,10 @@ export function SetupFlow(props: SetupFlowProps) {
                     keys={keys}
                     hosts={hosts}
                     problems={problems}
+                    welcome={welcome}
                     onSaved={onSaved}
                     onSkip={onSkip}
+                    failed={failed}
                 />
             )}
         </section>

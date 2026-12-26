@@ -33,10 +33,10 @@ describe('ChatShell: a helper chat', () => {
         await mount()
         await userEvent.click(await screen.findByRole('button', { name: /look around/ }))
         expect(await screen.findByText('Worker chat — read only')).toBeInTheDocument()
-        expect(screen.queryByRole('combobox', { name: 'Message' })).toBeNull()
+        expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull()
         await userEvent.click(screen.getByRole('button', { name: 'Back to the parent chat' }))
         await waitFor(() =>
-            expect(screen.getByRole('combobox', { name: 'Message' })).toBeInTheDocument()
+            expect(screen.getByRole('textbox', { name: 'Message' })).toBeInTheDocument()
         )
         expect(screen.queryByText('Worker chat — read only')).toBeNull()
     })

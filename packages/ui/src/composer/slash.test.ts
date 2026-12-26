@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { commandInsert, hintFor, suggestCommands } from './slash'
+import { commandInsert, hintFor, offered, suggestCommands } from './slash'
 
 const commands = [
     { name: 'help', description: 'The command list' },
@@ -22,5 +22,16 @@ describe('slash palette', () => {
         expect(hintFor('/model ', commands)).toBe('model name')
         expect(hintFor('/model x', commands)).toBeUndefined()
         expect(hintFor('/help ', commands)).toBeUndefined()
+    })
+})
+
+describe('without a folder', () => {
+    it('offers nothing that needs one', () => {
+        const all = [{ name: '/commit' }, { name: 'pr' }, { name: 'help' }].map(c => ({
+            ...c,
+            description: '',
+        }))
+        expect(offered(all, true).map(c => c.name)).toEqual(['help'])
+        expect(offered(all, false)).toHaveLength(3)
     })
 })

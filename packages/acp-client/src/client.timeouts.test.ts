@@ -9,6 +9,11 @@ const caps = {
         ...INIT_RESULT.agentCapabilities,
         _meta: {
             saya: {
+                mcp: {
+                    maxServers: 32,
+                    maxErrorChars: 200,
+                    signIn: { version: 1, seconds: 300 },
+                },
                 setup: { version: 2 },
                 team: { version: 2 },
                 phaseModels: { version: 2 },
@@ -44,6 +49,7 @@ const untimed: [
         '_saya/rewind',
         c => c.saya.rewind({ sessionId: 's1', messageId: 'm', scope: 'files', dryRun: false }),
     ],
+    ['mcp.signIn', '_saya/mcp/signIn', c => c.saya.mcp.signIn.start({ name: 'team', digest: 'd' })],
     ['session/load', 'session/load', c => c.loadSession({ sessionId: 's1', cwd: '/w' })],
     ['session/new', 'session/new', c => c.newSession({ cwd: '/w' })],
 ]

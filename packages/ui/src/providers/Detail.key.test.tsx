@@ -17,7 +17,7 @@ describe('Detail: key', () => {
         expect(field.value).toBe('')
         expect(document.body.textContent).not.toContain(FAKE_KEY)
         expect(onKeysChanged).toHaveBeenCalled()
-        expect(await screen.findByText(/key is stored/i)).toBeInTheDocument()
+        expect(await screen.findByText(/Key kept in Keychain/)).toBeInTheDocument()
     })
 
     it('pastes from the clipboard into the field without keeping a copy in the page', async () => {
@@ -40,26 +40,24 @@ describe('Detail: key', () => {
     })
 
     it('shows a stored key as stored, with Replace and Remove, and no field until Replace', async () => {
-        mountDetail({ id: 'groq' })
-        expect(screen.getByText(/A key is stored in your system key store/)).toBeInTheDocument()
+        mountDetail({ id: 'openai' })
+        expect(screen.getByText('Key kept in Keychain')).toBeInTheDocument()
         expect(screen.queryByLabelText('API key')).toBeNull()
-        await userEvent.click(screen.getByRole('button', { name: 'Replace key' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Replace' }))
         expect(screen.getByLabelText('API key')).toHaveValue('')
         expect(screen.getByRole('button', { name: 'Save key' })).toBeInTheDocument()
     })
 
     it('names the environment variable in use and says how to remove it', () => {
         mountDetail({ id: 'anthropic' })
-        expect(
-            screen.getByText(/Using ANTHROPIC_API_KEY from your environment/)
-        ).toBeInTheDocument()
+        expect(screen.getByText('Using the key from ANTHROPIC_API_KEY')).toBeInTheDocument()
         expect(screen.getByText(/unset the variable/)).toBeInTheDocument()
         expect(screen.queryByLabelText('API key')).toBeNull()
         expect(screen.queryByRole('button', { name: 'Remove key' })).toBeNull()
     })
 
     it('removes a stored key only after a confirmation', async () => {
-        const { keys, onKeysChanged } = mountDetail({ id: 'groq' })
+        const { keys, onKeysChanged } = mountDetail({ id: 'openai' })
         await userEvent.click(screen.getByRole('button', { name: 'Remove key' }))
         const confirm = within(await screen.findByRole('alertdialog'))
         await userEvent.click(confirm.getByRole('button', { name: 'Cancel' }))
@@ -68,32 +66,60 @@ describe('Detail: key', () => {
         await userEvent.click(
             within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' })
         )
-        await waitFor(() => expect(keys.remove).toHaveBeenCalledWith('groq'))
+        await waitFor(() => expect(keys.remove).toHaveBeenCalledWith('openai'))
         await waitFor(() => expect(onKeysChanged).toHaveBeenCalled())
         expect(await screen.findByLabelText('API key')).toBeInTheDocument()
     })
 
+    it('removes a provider that is not in use, with its key, only after a confirmation', async () => {
+        const { keys, onBack } = mountDetail({ id: 'groq' })
+        expect(screen.queryByRole('button', { name: 'Remove key' })).toBeNull()
+        await userEvent.click(screen.getByRole('button', { name: 'Remove provider' }))
+        const confirm = within(await screen.findByRole('alertdialog'))
+        expect(confirm.getByText(/stop working until you add a key again/)).toBeInTheDocument()
+        await userEvent.click(confirm.getByRole('button', { name: 'Cancel' }))
+        expect(keys.remove).not.toHaveBeenCalled()
+        await userEvent.click(screen.getByRole('button', { name: 'Remove provider' }))
+        await userEvent.click(
+            within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' })
+        )
+        await waitFor(() => expect(keys.remove).toHaveBeenCalledWith('groq'))
+        await waitFor(() => expect(onBack).toHaveBeenCalled())
+    })
+
+    it('stays on the page, and says so, when the key of a removed provider will not go', async () => {
+        const keys = fakeKeys()
+        keys.remove.mockRejectedValueOnce(new Error('denied'))
+        const { onBack } = mountDetail({ id: 'groq', keys })
+        await userEvent.click(screen.getByRole('button', { name: 'Remove provider' }))
+        await userEvent.click(
+            within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' })
+        )
+        expect(await screen.findByRole('alert')).toHaveTextContent(/could not be removed/)
+        expect(onBack).not.toHaveBeenCalled()
+    })
+
     it('opens the key page of a provider that has one, by id only', async () => {
         const { keys } = mountDetail({ id: 'mistral' })
-        await userEvent.click(screen.getByRole('button', { name: 'Get a key' }))
+        await userEvent.click(screen.getByRole('link', { name: 'Get a key from Mistral' }))
         expect(keys.openKeyPage).toHaveBeenCalledWith('mistral')
     })
 
     it('shows no key page link for a local runtime, a custom endpoint or a host without one', () => {
         mountDetail({ id: 'ollama' })
-        expect(screen.queryByRole('button', { name: 'Get a key' })).toBeNull()
+        expect(screen.queryByRole('link', { name: /Get a key/ })).toBeNull()
     })
 
     it('shows no link where the host cannot open pages', () => {
         const keys = { store: vi.fn(), remove: vi.fn() } as never
         mountDetail({ id: 'mistral', keys })
-        expect(screen.queryByRole('button', { name: 'Get a key' })).toBeNull()
+        expect(screen.queryByRole('link', { name: /Get a key/ })).toBeNull()
     })
 
     it('keeps the key field behind a checkbox for a provider that needs none', async () => {
         mountDetail({ id: 'ollama' })
         expect(screen.queryByLabelText('API key')).toBeNull()
-        fireEvent.click(screen.getByLabelText('This endpoint needs an API key'))
+        fireEvent.click(screen.getByLabelText('This address needs an API key'))
         expect(screen.getByLabelText('API key')).toBeInTheDocument()
     })
 })

@@ -1,5 +1,5 @@
-import { mentionBlock } from '../composer/mentions'
-import { pasteBlock, pasteRefusal } from '../composer/pastes'
+import { isDocument } from '../composer/document-attach'
+import { pasteRefusal } from '../composer/pastes'
 import {
     BUSY_RETRY_MS,
     MAX_QUEUED,
@@ -9,6 +9,15 @@ import {
 } from '../composer/queue'
 import { DraftBook, NEW_CHAT, type Draft } from './draft-book'
 import { giveBack, taken } from './draft-edits'
+import {
+    extraBlocks,
+    fits,
+    imageRoom,
+    promptRequest,
+    TOO_LARGE_TEXT,
+    TOO_LARGE_TO_SEND,
+    TOO_LARGE_WITH_DOCUMENT,
+} from './request-size'
 import type { SayaStore } from './store'
 import type { SessionView } from './types'
 
@@ -47,16 +56,38 @@ export class Outbox {
         const { attachments: images, files, mentions, pastes } = draft
         if (!text && !images.length && !files.length && !mentions.length && !pastes.length) return
         const view = this.view(key)
-        if (view?.load) return
+        if (view?.load || draft.preparing) return
         const running = view !== undefined && view.turn.status !== 'idle'
         if (running && draft.queue.length >= MAX_QUEUED)
             return this.refuse(key, `Up to ${MAX_QUEUED} messages can wait.`)
         const next = { ...message(text), images, files, mentions, pastes }
+        if (!fits(this.request(key, next), this.store.requestLimit))
+            return this.refuse(
+                key,
+                files.some(isDocument)
+                    ? TOO_LARGE_WITH_DOCUMENT
+                    : images.length
+                      ? TOO_LARGE_TO_SEND
+                      : TOO_LARGE_TEXT
+            )
         this.book.update(key, d => ({
             ...taken(d),
             queue: running ? [...d.queue, next] : d.queue,
         }))
         if (!running) void this.deliver(key, next)
+    }
+
+    /** Base64 characters the box's images may take beside the rest of it. */
+    imageRoom(key: string): number {
+        const draft = this.book.get(key)
+        const rest = this.request(key, { ...draft, text: draft.text.trim(), images: [] })
+        return imageRoom(rest, draft.attachments.length, this.store.requestLimit)
+    }
+
+    private request(key: string, m: Omit<QueuedMessage, 'id'>) {
+        const cwd = this.view(key)?.cwd || this.store.getSnapshot().workspace
+        const extra = extraBlocks(cwd, m.mentions, m.pastes)
+        return promptRequest(m.text, extra, m.images, m.files)
     }
 
     /** Sends a failed turn's message again: from the box when it was given back there. */
@@ -108,10 +139,7 @@ export class Outbox {
     private async deliver(key: string, next: QueuedMessage): Promise<void> {
         const view = this.view(key)
         const cwd = view?.cwd || this.store.getSnapshot().workspace
-        const blocks = [
-            ...next.mentions.flatMap(p => mentionBlock(cwd, p) ?? []),
-            ...next.pastes.map(pasteBlock),
-        ]
+        const blocks = extraBlocks(cwd, next.mentions, next.pastes)
         let target = key
         const failed = view?.failedPrompt?.seq ?? 0
         const busy = view?.busy?.seq ?? 0
@@ -137,7 +165,8 @@ export class Outbox {
             this.book.update(target, d => giveBack(d, next))
         } else if ((after?.failedPrompt?.seq ?? 0) > failed) {
             const first = after!.items.filter(i => i.kind === 'user').length <= 1
-            this.book.update(target, d => (first || isEmpty(d) ? giveBack(d, next) : d))
+            const back = first || after!.failedPrompt!.handBack
+            this.book.update(target, d => (back || isEmpty(d) ? giveBack(d, next) : d))
         }
         if (after) this.retryBusy(after)
     }

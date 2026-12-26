@@ -8,6 +8,7 @@ mod bypass_more_tests;
 mod bypass_tests;
 pub mod commands;
 pub mod dropped;
+mod dropped_document;
 mod files;
 #[cfg(all(test, unix))]
 mod gate_tests;
@@ -40,6 +41,7 @@ mod ship_lfs;
 mod ship_lfs_tests;
 pub mod trust_commands;
 mod worktree;
+mod worktree_holds;
 mod worktree_record;
 
 pub use guard::Roots;

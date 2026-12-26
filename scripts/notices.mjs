@@ -47,6 +47,18 @@ function npmEntries() {
     )
 }
 
+/** The maths fonts have their own licence; the package's licence file covers only its code. */
+function mathFonts() {
+    const { packages } = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'))
+    return {
+        name: 'KaTeX fonts',
+        version: packages['node_modules/katex'].version,
+        license: 'OFL-1.1',
+        texts: [readFileSync(join(root, 'scripts/licenses/katex-fonts-OFL.txt'), 'utf8')],
+        authors: [],
+    }
+}
+
 /** The crates compiled into the programs of `manifest`: normal dependencies, per target. */
 function crates(manifest, member) {
     const found = []
@@ -124,6 +136,7 @@ const notices = render({
             ],
         },
         { title: 'JavaScript packages in the app', entries: npmEntries() },
+        { title: 'Fonts in the app', entries: [mathFonts()] },
         {
             title: 'Rust crates in the app',
             entries: crates(join(root, 'apps/desktop/src-tauri/Cargo.toml'), 'saya-desktop'),

@@ -9,6 +9,7 @@ import {
     type ReactNode,
 } from 'react'
 import { TextScaleContext } from '../primitives/text-scale'
+import { PromptsContext } from '../prompts/context'
 import { MAX_PROMPT_BYTES } from '../state/limits'
 import { dropMention } from './mentions'
 import { isLargePaste } from './pastes'
@@ -42,6 +43,8 @@ type Props = {
     holdSend?: boolean
     /** Why typing is unavailable (engine not ready), shown instead of the placeholder. */
     disabledReason?: string
+    /** No model provider is set up: nothing is sent, and this opens the place to set one up. */
+    setUp?: (() => void) | undefined
     /** Left of the text: the "+" menu. */
     leading?: ReactNode
     /** Right of the text, before Send: the model and effort controls. */
@@ -53,8 +56,25 @@ type Props = {
     placeholder?: string
     /** Focuses the text (caret at the end) whenever this number changes. */
     focusSignal?: number
+    /** The start screen: take the cursor as soon as the box can, unless something else has it. */
+    startHere?: boolean
     /** A problem with the attachments, shown under the text. */
     error?: string
+}
+
+const NO_PROMPTS: never[] = []
+/**
+ * As tall as what the box shows. An empty one is measured with its placeholder, which WebKit
+ * leaves out of the height, so that a large text size does not clip it.
+ */
+function fitHeight(el: HTMLTextAreaElement) {
+    const empty = el.value === ''
+    if (empty) el.value = el.placeholder
+    el.style.height = 'auto'
+    // The cap grows with the text size (the root font size; 16 px is 100%).
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    el.style.height = `${Math.min(el.scrollHeight, (200 * root) / 16)}px`
+    if (empty) el.value = ''
 }
 
 const byteLength = (text: string) => new TextEncoder().encode(text).length
@@ -77,12 +97,14 @@ export function Composer({
     onLargePaste,
     disabledReason,
     holdSend = false,
+    setUp,
     leading,
     trailing,
     tray,
     hasAttachments = false,
     placeholder = 'Ask Saya…',
     focusSignal,
+    startHere,
     error,
 }: Props) {
     const area = useRef<HTMLTextAreaElement>(null)
@@ -91,7 +113,8 @@ export function Composer({
     const [caret, setCaret] = useState(0)
     const [active, setActive] = useState(0)
     const [dismissed, setDismissed] = useState(false)
-    const popup = usePopup({ value, caret, commands, searchFiles })
+    const prompts = useContext(PromptsContext)?.prompts ?? NO_PROMPTS
+    const popup = usePopup({ value, caret, commands, searchFiles, prompts })
     const shown = dismissed ? undefined : popup
     const stepHistory = useRecall(history, value, onChange)
     const scale = useContext(TextScaleContext)
@@ -102,23 +125,22 @@ export function Composer({
         turn !== 'cancelling' &&
         !disabledReason &&
         !holdSend &&
+        !setUp &&
         !tooLong &&
         (value.trim().length > 0 || hasAttachments)
     const hint = hintFor(value, commands)
     const idleHint = idle ? placeholder : 'Queue a message… (Esc stops the reply)'
+    const shownPlaceholder = disabledReason ?? hint ?? idleHint
 
     useEffect(() => {
         const el = area.current
         if (!el) return
-        el.style.height = 'auto'
-        // The cap grows with the text size (the root font size; 16 px is 100%).
-        const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-        el.style.height = `${Math.min(el.scrollHeight, (200 * root) / 16)}px`
+        fitHeight(el)
         if (caretAfter.current !== undefined) {
             el.setSelectionRange(caretAfter.current, caretAfter.current)
             caretAfter.current = undefined
         }
-    }, [value, scale])
+    }, [value, scale, shownPlaceholder])
 
     useEffect(() => {
         const el = area.current
@@ -126,6 +148,11 @@ export function Composer({
         el.focus()
         el.setSelectionRange(el.value.length, el.value.length)
     }, [focusSignal])
+
+    useEffect(() => {
+        const held = document.activeElement
+        if (startHere && !disabledReason && (!held || held === document.body)) area.current?.focus()
+    }, [startHere, disabledReason])
 
     const edit = (next: string, at: number) => {
         setActive(0)
@@ -137,8 +164,10 @@ export function Composer({
     const pick = (index: number) => {
         if (!shown) return
         if (shown.kind === 'slash') {
-            const command = shown.commands[index]
+            const saved = shown.prompts[index]
+            const command = shown.commands[index - shown.prompts.length]
             if (command) edit(commandInsert(command), commandInsert(command).length)
+            else if (saved) edit(saved.text, saved.text.length)
         } else {
             const path = shown.options[index]?.id
             if (path === undefined) return
@@ -198,12 +227,10 @@ export function Composer({
                     ref={area}
                     className="saya-input"
                     aria-label="Message"
-                    placeholder={disabledReason ?? hint ?? idleHint}
+                    placeholder={shownPlaceholder}
                     rows={1}
                     value={value}
                     disabled={disabledReason !== undefined}
-                    role="combobox"
-                    aria-expanded={shown !== undefined}
                     aria-controls={shown ? listId : undefined}
                     aria-activedescendant={shown ? `${listId}-${active}` : undefined}
                     aria-autocomplete="list"
@@ -222,6 +249,14 @@ export function Composer({
                 {trailing}
                 <SendButton turn={turn} canSend={canSend} onSend={onSend} onStop={onStop} />
             </div>
+            {setUp && (
+                <p role="status" className="saya-composer-hint">
+                    No model provider is set up yet, so nothing can be sent. What you type is kept.{' '}
+                    <button type="button" className="saya-link" onClick={setUp}>
+                        Set up a provider
+                    </button>
+                </p>
+            )}
             {error && (
                 <p role="status" className="saya-composer-hint" data-level="error">
                     {error}

@@ -125,8 +125,16 @@
     color: var(--saya-text-secondary);
 }
 
+.saya-card-body > svg {
+    flex: none;
+}
+
 .saya-card[data-level='error'] .saya-card-body {
     color: var(--saya-error);
+}
+
+.saya-card > .saya-btn {
+    margin: var(--saya-space-sm) var(--saya-space-sm) 0 0;
 }
 
 .saya-card-close {
@@ -211,6 +219,26 @@
 .saya-md-table {
     margin: var(--saya-space-md) 0;
     overflow-x: auto;
+}
+
+.saya-math code {
+    overflow-wrap: anywhere;
+}
+
+/* A wide formula scrolls on its own line instead of widening the conversation. */
+.saya-md .katex-display {
+    overflow: auto hidden;
+    padding-block: var(--saya-space-xs);
+}
+
+.saya-md-table-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--saya-space-sm);
+    margin-top: calc(var(--saya-space-sm) * -1);
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
 }
 
 .saya-md-table table {
@@ -345,7 +373,7 @@
 .saya-turn-footer {
     margin-top: 0;
     margin-bottom: var(--saya-space-lg);
-    color: var(--saya-text-tertiary);
+    color: var(--saya-text-secondary);
     font-size: var(--saya-text-sm);
 }
 
@@ -376,4 +404,16 @@
 
 .saya-retry::before {
     content: '· ';
+}
+
+.saya-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+}
+
+.saya-suggestions .saya-btn {
+    border: 1px solid var(--saya-border);
 }

@@ -7,6 +7,7 @@ import { changedFiles, toolsInOrder } from '../state/selectors'
 import type { JobsApi } from '../state/extensions'
 import type { SessionView } from '../state/types'
 import { ActivityPane } from './ActivityPane'
+import { isChatFolder } from '../utils/format'
 import { ChangesPane, type ChangeRequest } from './ChangesPane'
 import { FilesPane } from './FilesPane'
 import { JobsPane } from './JobsPane'
@@ -22,6 +23,8 @@ type Props = {
     open: boolean
     pane: PaneId | null
     session: SessionView | undefined
+    /** Copies the files of a chat without a folder somewhere. */
+    saveFiles?: ((folder: string) => void) | undefined
     /** The optional host members decide which panes exist. */
     host?: ChatHost
     /** The chat's job calls; absent when the engine has none or no chat is open. */
@@ -62,6 +65,7 @@ export function RightPanel({
     pane,
     session,
     host,
+    saveFiles,
     jobs,
     folder,
     fileRequest,
@@ -114,6 +118,15 @@ export function RightPanel({
                             <ChangesPane
                                 files={changedFiles(session)}
                                 request={changeRequest}
+                                from={
+                                    root
+                                        ? {
+                                              folder: root,
+                                              files: host?.files,
+                                              onOpenInEditor: host?.openInEditor,
+                                          }
+                                        : undefined
+                                }
                                 ship={host?.ship}
                                 lastCommit={host?.git?.write?.lastCommit}
                                 git={
@@ -152,6 +165,11 @@ export function RightPanel({
                                 onReveal={reveal}
                                 onOpenInEditor={host.openInEditor}
                                 request={fileRequest}
+                                onSave={
+                                    saveFiles && isChatFolder(root)
+                                        ? () => saveFiles(root)
+                                        : undefined
+                                }
                             />
                         )}
                     </div>

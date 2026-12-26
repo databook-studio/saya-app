@@ -83,6 +83,11 @@ export function RowList({
                         ops={settled ? ops : undefined}
                         rewindTarget={targets?.get(row.item.id)}
                         onRetryFailed={row.item.id === items.at(-1)?.id ? onRetryFailed : undefined}
+                        onContinue={
+                            settled && onRetry && row.item.id === items.at(-1)?.id
+                                ? () => onRetry('Continue')
+                                : undefined
+                        }
                     />
                 )}
                 {footer && (

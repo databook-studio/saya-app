@@ -76,6 +76,7 @@ describe('e2_context_attach', () => {
             contextAttach: { maxItems: 8, maxItemBytes: 16384, maxTotalBytes: 65536 },
             insertText: { targets: ['cursor', 'newCell'], maxBytes: 65536 },
             instructions: { maxBytes: 16384 },
+            maxRequestBytes: 20971520,
             memory: { add: true, forget: true, scopes: ['everywhere', 'project'] },
             phaseModels: { version: 2 },
             sessionSearch: { maxHits: 50, maxQueryChars: 100, minQueryChars: 2 },

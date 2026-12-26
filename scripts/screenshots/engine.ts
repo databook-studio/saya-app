@@ -26,9 +26,18 @@ const opened = (sessionId: string, mode: string) => ({
     ],
 })
 
+// An engine that marks what a command needs, as the next one does: the app then knows that
+// an approved plan is carried out by itself.
+const COMMANDS = {
+    sessionUpdate: 'available_commands_update',
+    availableCommands: [
+        { name: 'review', description: 'Review the changes', _meta: { saya: { needs: 'git' } } },
+    ],
+}
+
 // The handshake a real engine sends, as recorded in contracts/transcripts, so the app
-// offers in the pictures what it offers for real. The recording predates the team, which
-// the pinned engine also advertises (child sessions and a team, version 2).
+// offers in the pictures what it offers for real. The recording leaves out the team,
+// settings for MCP servers and web search, and reminders, so they are added here.
 const recorded = transcript.find(entry => entry.dir === 'agent')!.frame.result!
 const saya = recorded.agentCapabilities!._meta.saya
 const INIT = {
@@ -43,6 +52,13 @@ const INIT = {
             saya: {
                 ...saya,
                 childSessions: { maxChildren: 8 },
+                setup: { version: 2, webSearch: { providers: ['searxng', 'brave'], test: true } },
+                mcp: {
+                    maxServers: 16,
+                    maxErrorChars: 500,
+                    config: { version: 1, maxConfigured: 16, testSeconds: 30 },
+                },
+                reminders: { version: 1 },
                 team: { version: 2, maxBackground: 3, maxMessages: 32, maxMessageBytes: 2048 },
             },
         },
@@ -78,6 +94,7 @@ export function scriptEngine(end: MemoryEnd, scene: Scene): void {
             })
         else if (method === 'session/load') {
             if (session === 'open') for (const frame of scene.history) update(session, frame)
+            update(session, COMMANDS)
             reply(opened(session, scene.mode ?? 'ask'))
             if (session === 'open')
                 for (const notice of scene.notices ?? []) setTimeout(() => send(notice), 50)
@@ -92,6 +109,7 @@ export function scriptEngine(end: MemoryEnd, scene: Scene): void {
                         params: { sessionId: session, ...asked },
                     }),
             })
-        else if (id !== undefined && method) reply(scene.answers?.[method] ?? {})
+        else if (id !== undefined && method)
+            reply(scene.handle?.(method, params ?? {}) ?? scene.answers?.[method] ?? {})
     })
 }

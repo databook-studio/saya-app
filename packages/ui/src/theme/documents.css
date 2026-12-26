@@ -1,0 +1,63 @@
+/* The documents of a sent message, and the note when a reopened chat no longer has them. */
+.saya-user-documents {
+    justify-content: flex-end;
+    max-width: 100%;
+    padding: 0;
+}
+
+/* In line with the edge of the message, not inset as in the message box. */
+.saya-chips.saya-user-documents {
+    padding: 0;
+}
+
+.saya-user-documents .saya-chip {
+    flex-wrap: wrap;
+    height: auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.saya-user-documents .saya-chip-size {
+    white-space: normal;
+}
+
+.saya-documents-lost {
+    max-width: 80%;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    text-align: right;
+}
+
+.saya-documents-lost .saya-link {
+    margin-left: var(--saya-space-xs);
+}
+
+/* What could not be read: beside the message, quieter than its words. */
+.saya-document-notes {
+    max-width: 80%;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-document-notes p {
+    margin: 0;
+    font-weight: 600;
+}
+
+.saya-document-notes ul {
+    margin: 0;
+    padding-left: var(--saya-space-lg);
+}
+
+/* Something done by a button, shown on the person's side. */
+.saya-user-action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    margin: 0;
+    padding: var(--saya-space-xs) var(--saya-space-sm);
+    border: 1px solid var(--saya-border);
+    border-radius: 999px;
+    color: var(--saya-text-secondary);
+}

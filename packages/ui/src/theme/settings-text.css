@@ -1,0 +1,111 @@
+/* Settings and first run: exactly four text levels, and the small pieces that use them. */
+.saya-page-title {
+    margin: 0;
+    color: var(--saya-text-primary);
+    font: var(--saya-type-title);
+}
+
+/* Focus lands on a title when a sub-page opens; it is not a control. */
+.saya-page-title:focus {
+    outline: none;
+}
+
+.saya-heading {
+    margin: 0;
+    color: var(--saya-text-primary);
+    font: var(--saya-type-heading);
+}
+
+.saya-label {
+    margin: 0;
+    color: var(--saya-text-primary);
+    font: var(--saya-type-label);
+    overflow-wrap: anywhere;
+}
+
+.saya-help {
+    margin: 0;
+    color: var(--saya-text-secondary);
+    font: var(--saya-type-help);
+    overflow-wrap: anywhere;
+}
+
+.saya-state-words {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    color: var(--saya-text-secondary);
+    font: var(--saya-type-help);
+}
+
+.saya-state-words svg {
+    flex: none;
+}
+
+.saya-state-words[data-tone='ok'] {
+    color: var(--saya-success);
+}
+
+.saya-state-words[data-tone='warning'] {
+    color: var(--saya-warning);
+}
+
+.saya-state-words[data-tone='error'] {
+    color: var(--saya-error);
+}
+
+.saya-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    padding: var(--saya-space-2xl) var(--saya-space-lg);
+    border: 1px dashed var(--saya-border-group);
+    border-radius: var(--saya-radius-block);
+    text-align: center;
+}
+
+.saya-empty-state > svg {
+    color: var(--saya-text-secondary);
+    margin-bottom: var(--saya-space-xs);
+}
+
+.saya-empty-state .saya-help {
+    max-width: 24rem;
+}
+
+.saya-disclosure {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--saya-space-sm);
+}
+
+.saya-disclosure-button {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: var(--saya-space-xs);
+    min-height: var(--saya-control-md);
+    padding: 0 var(--saya-space-sm) 0 0;
+    border: 0;
+    border-radius: var(--saya-radius-md);
+    background: transparent;
+    color: var(--saya-text-primary);
+    font: var(--saya-type-label);
+    cursor: pointer;
+}
+
+.saya-disclosure-button svg {
+    transition: transform var(--saya-transition-fast);
+}
+
+.saya-disclosure-button[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+}
+
+.saya-disclosure-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-md);
+}

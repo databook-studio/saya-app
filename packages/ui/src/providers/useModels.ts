@@ -21,21 +21,41 @@ export function useModels(
     api: SetupApiV2 | undefined,
     provider: string,
     baseUrl: string | undefined,
-    keyName: string | undefined
+    keyName: string | undefined,
+    /** An address is being typed and a saved key would go with the request: not asked yet. */
+    held = false
 ): Loaded<SetupModels | undefined> & { refresh: () => void } {
     const [forced, setForced] = useState(0)
     const url = useSettled(baseUrl, 500)
+    const waiting = held || url !== baseUrl
     const loaded = useLoad<SetupModels | undefined>(
         async () => {
-            if (!api) return undefined
+            if (!api || held) return undefined
             const request: Parameters<SetupApiV2['models']>[0] = { provider }
             if (url !== undefined) request.baseUrl = url
             if (keyName !== undefined) request.keyName = keyName
             if (forced > 0) request.refresh = true
             return api.models(request)
         },
-        `${provider}|${url ?? ''}|${keyName ?? ''}`,
+        `${provider}|${url ?? ''}|${keyName ?? ''}|${held}`,
         forced
     )
-    return { ...loaded, refresh: () => setForced(n => n + 1) }
+    // The list of an address that is no longer the one in the field is not this provider's list.
+    const shown: Loaded<SetupModels | undefined> = waiting ? { state: 'loading' } : loaded
+    return { ...shown, refresh: () => setForced(n => n + 1) }
+}
+
+/**
+ * The model to show and save. One the person did not pick is shown only when the provider's
+ * list has it, or when there is no list to be had: never a catalogue's guess the server lacks.
+ */
+export function modelShown(
+    model: string,
+    suggested: boolean,
+    models: Loaded<SetupModels | undefined> | undefined
+): string {
+    if (!suggested || models === undefined) return model
+    if (models.state === 'loading') return ''
+    const list = models.state === 'ready' ? (models.data?.models ?? []) : []
+    return list.length === 0 || list.some(m => m.id === model) ? model : ''
 }

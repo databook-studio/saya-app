@@ -2,10 +2,10 @@ import type { RewindResult, RewindScope } from '@saya/acp-client'
 import { errorMessage } from './engine-status'
 import type { SessionView } from './types'
 import { ChatsBusyError } from './slots'
-import { StoreSlots } from './store-slots'
+import { StoreSpending } from './store-spending'
 
 /** Taking a chat back to an earlier message, or branching a new chat from it. */
-export abstract class StoreHistory extends StoreSlots {
+export abstract class StoreHistory extends StoreSpending {
     abstract refreshDetails(sessionId?: string): Promise<void>
 
     /**
@@ -13,8 +13,13 @@ export abstract class StoreHistory extends StoreSlots {
      * False when the engine refused: the chat stays in view with the reason, to be tried again.
      * When no other chat can be closed to make room, the person stays where they were.
      */
-    protected async replay(sessionId: string, cwd: string, activate: boolean): Promise<boolean> {
-        const kept = this.snapshot.sessions[sessionId]
+    protected async replay(
+        sessionId: string,
+        cwd: string,
+        activate: boolean,
+        /** The chat as it was, when its view was already put to loading. */
+        kept = this.snapshot.sessions[sessionId]
+    ): Promise<boolean> {
         const closedByUs = this.slots.wasEvicted(sessionId)
         const previous = this.snapshot.activeId
         this.dispatch(sessionId, { type: 'replay_started' }, cwd)
@@ -24,6 +29,8 @@ export abstract class StoreHistory extends StoreSlots {
                 : { notice: undefined }
         )
         try {
+            // Before the engine reads it: a folder that has gone is put back empty.
+            await this.readyFolder(cwd)
             const load = () => this.client.loadSession({ sessionId, cwd })
             // A worker's record is read only and takes no place among the open sessions.
             const worker = this.snapshot.children[sessionId] !== undefined
@@ -90,15 +97,42 @@ export abstract class StoreHistory extends StoreSlots {
         return result
     }
 
+    /** Closes a quiet chat and loads it again, so that it starts its tool servers anew. */
+    async openAgain(sessionId: string): Promise<void> {
+        const view = this.snapshot.sessions[sessionId]
+        if (!view) return
+        const busy = async () => !this.isQuiet(sessionId) || this.hasRunningCommand(sessionId)
+        if (await busy())
+            return this.patch({
+                notice: 'This chat is still working. Reopen it when it is done.',
+            })
+        // It can only be read back once the engine lists it.
+        if (!this.isRecorded(sessionId)) await this.refreshList()
+        if (!this.isRecorded(sessionId))
+            return this.patch({ notice: 'Send a message in this chat before you reopen it.' })
+        // Asked again: a message may have been sent meanwhile.
+        const now = this.snapshot.sessions[sessionId]
+        if (now && this.isQuiet(sessionId)) await this.reopen(now, true)
+    }
+
     /** Closes and loads the chat again: the engine reopened it, and its history is the truth. */
-    private async reopen(view: { sessionId: string; cwd: string }): Promise<void> {
+    private async reopen(
+        view: { sessionId: string; cwd: string },
+        /** Give it its settings back: the engine loads a chat with its own. */
+        restore = false
+    ): Promise<void> {
+        const { sessionId, cwd } = view
+        const kept = this.snapshot.sessions[sessionId]
+        // Loading from here on: a message sent while it is closed would reach no chat.
+        this.dispatch(sessionId, { type: 'replay_started' }, cwd)
         try {
-            await this.client.closeSession(view.sessionId)
+            await this.client.closeSession(sessionId)
         } catch (error) {
+            this.keep(sessionId, kept)
             return this.fail(error)
         }
-        if (await this.replay(view.sessionId, view.cwd, false))
-            void this.refreshDetails(view.sessionId)
+        if (restore) this.slots.evict(sessionId)
+        if (await this.replay(sessionId, cwd, false, kept)) void this.refreshDetails(sessionId)
         void this.refreshList()
     }
 

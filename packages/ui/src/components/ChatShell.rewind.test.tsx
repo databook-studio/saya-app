@@ -48,7 +48,7 @@ async function mount() {
     render(
         <ChatShell client={setup.client} workspace="/work/notes" host={{ openExternal: vi.fn() }} />
     )
-    const box = await screen.findByRole('combobox', { name: 'Message' })
+    const box = await screen.findByRole('textbox', { name: 'Message' })
     await waitFor(() => expect(box).toBeEnabled())
     for (const text of ['question 1', 'question 2']) {
         await userEvent.type(box, `${text}{Enter}`)

@@ -5,19 +5,25 @@ mod about;
 #[cfg(target_os = "macos")]
 mod app_menu;
 mod appdata;
+mod chats;
 mod dialog;
 mod engine;
 mod error;
 mod leaving;
+mod login_path;
 mod main_window;
 mod notify;
 mod os;
 mod power;
 mod preview;
+mod program_pick;
 mod provider_keys;
+mod reach;
+mod reminders;
 mod saya_file;
 mod shown;
 mod smoke;
+mod system;
 mod tray;
 mod updates;
 mod window_fit;
@@ -53,6 +59,8 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
         notify::commands::show_window(app);
     }));
+    let mut context = tauri::generate_context!();
+    let start = reach::prepare(context.config_mut());
     let built = builder
         .plugin(main_window::navigation_guard())
         .plugin(tauri_plugin_shell::init())
@@ -60,13 +68,23 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .manage(Arc::new(engine::EngineState::default()))
+        .manage(engine::consent::Gate::default())
+        .manage(Arc::new(login_path::LoginPath::default()))
         .manage(Arc::new(workspace::WorkspaceState::default()))
         .manage(Arc::new(preview::PreviewState::default()))
         .manage(Arc::new(power::KeepAwake::default()))
         .manage(Arc::new(tray::Tray::default()))
         .manage(updates::Pending::default())
+        .manage(Arc::new(chats::Chats::default()))
+        .manage(Arc::new(reminders::service::Reminders::default()))
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .setup(|app| {
+        .setup(move |app| {
+            reach::at_setup(app, start);
+            // Asked early and off the main thread; the engine's start waits for it, no window does.
+            let login = Arc::clone(&app.state::<Arc<login_path::LoginPath>>());
+            std::thread::spawn(move || {
+                login.get();
+            });
             // Saved workspace roots live in a Rust-owned file; the webview cannot touch it.
             if let Ok(dir) = app.path().app_data_dir() {
                 // Before anything reads this folder.
@@ -77,7 +95,15 @@ pub fn run() {
                 app.state::<Arc<workspace::WorkspaceState>>()
                     .worktrees
                     .attach(dir.join("worktrees.json"));
+                let chats = app.state::<Arc<chats::Chats>>();
+                if let Ok(root) = chats.attach(&dir) {
+                    app.state::<Arc<workspace::WorkspaceState>>()
+                        .roots
+                        .keep(root);
+                }
                 workspace::git_trust::attach(dir.join("git-trust.json"));
+                app.state::<Arc<reminders::service::Reminders>>()
+                    .start(app.handle().clone(), dir.join("reminders.json"));
             }
             #[cfg(debug_assertions)]
             updates::smoke::at_start(app.handle());
@@ -101,6 +127,7 @@ pub fn run() {
             engine::commands::engine_stop,
             engine::commands::engine_diagnostics,
             engine::commands::engine_info,
+            program_pick::pick_program,
             provider_keys::commands::provider_key_store,
             provider_keys::commands::provider_key_delete,
             provider_keys::commands::provider_key_page,
@@ -108,14 +135,35 @@ pub fn run() {
             appdata::commands::app_store_save,
             appdata::commands::app_set_badge,
             appdata::export::export_markdown,
+            appdata::export::export_csv,
+            appdata::export::export_picture,
+            appdata::export::print_window,
             notify::commands::notify_chat,
+            reminders::commands::reminders_list,
+            reminders::commands::reminders_chat_list,
+            reminders::commands::reminders_chat_cancel,
+            reminders::commands::reminders_add,
+            reminders::commands::reminders_cancel,
+            reminders::commands::reminders_done,
+            reminders::commands::reminders_snooze,
+            reminders::commands::reminders_allow_model,
             power::commands::keep_awake,
             tray::commands::tray_set_state,
             tray::commands::tray_set_visible,
+            reach::commands::reach_status,
+            reach::commands::reach_set_shortcut,
+            reach::commands::reach_set_login,
+            reach::commands::reach_set_keep_running,
             about::app_about,
             updates::update_check,
             updates::update_download,
             updates::update_install,
+            chats::commands::chats_root,
+            chats::commands::chat_folder_create,
+            chats::commands::chat_folder_open,
+            chats::commands::chat_folder_save,
+            chats::commands::chat_folder_delete,
+            chats::commands::chat_folder_confirm_delete,
             workspace::commands::pick_workspace,
             workspace::commands::workspace_request,
             workspace::dropped::drop_resolve,
@@ -143,6 +191,9 @@ pub fn run() {
             workspace::git_commands::worktree_create,
             workspace::git_commands::worktree_list,
             workspace::git_commands::worktree_remove,
+            workspace::git_commands::worktree_remove_clean,
+            workspace::git_commands::worktree_reveal,
+            workspace::git_commands::worktree_state,
             workspace::commands::instruction_files,
             workspace::commands::reveal_path,
             workspace::commands::open_in_editor,
@@ -159,7 +210,7 @@ pub fn run() {
             smoke::smoke_config,
             smoke::smoke_finish,
         ])
-        .build(tauri::generate_context!());
+        .build(context);
     let app = match built {
         Ok(app) => app,
         Err(error) => {
@@ -168,7 +219,20 @@ pub fn run() {
         }
     };
 
-    app.run(|handle, event| {
+    app.run(move |handle, event| {
+        #[cfg(target_os = "macos")]
+        match &event {
+            // Gives the keyboard back to what had it before a quiet start.
+            RunEvent::Ready if start == reach::plan::Start::Hidden => {
+                let _ = handle.hide();
+            }
+            // The Dock icon, when no window is shown.
+            RunEvent::Reopen {
+                has_visible_windows: false,
+                ..
+            } => notify::commands::show_window(handle),
+            _ => {}
+        }
         // Not in `setup`, and not at once: see `apply_later`.
         if matches!(event, RunEvent::Ready)
             && let Some(window) = main_window::get(handle)

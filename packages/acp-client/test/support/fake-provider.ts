@@ -9,7 +9,11 @@ export interface ModelRequest {
 
 /** What the scripted model does with one request: say something, call a tool, or fail. */
 export type Step =
-    { text: string } | { tool: string; args: unknown } | { status: number } | { hang: true }
+    /** `cost`: what the reply says it cost in US dollars; `null` for its usage without one. */
+    | { text: string; cost?: number | null }
+    | { tool: string; args: unknown }
+    | { status: number }
+    | { hang: true }
 
 export interface FakeProvider {
     /** An OpenAI-compatible base URL on the loopback interface. */
@@ -41,7 +45,14 @@ const stream = (step: Exclude<Step, { status: number } | { hang: true }>) => {
                   ],
               }
     const finish = 'text' in step ? 'stop' : 'tool_calls'
-    return `${chunk(delta, null)}${chunk({}, finish)}data: [DONE]\n\n`
+    const { cost } = 'text' in step ? step : {}
+    const used = {
+        prompt_tokens: 1000,
+        completion_tokens: 100,
+        ...(cost === null ? {} : { cost }),
+    }
+    const usage = `data: ${JSON.stringify({ id: 'x', choices: [], usage: used })}\n\n`
+    return `${chunk(delta, null)}${chunk({}, finish)}${cost === undefined ? '' : usage}data: [DONE]\n\n`
 }
 
 /**

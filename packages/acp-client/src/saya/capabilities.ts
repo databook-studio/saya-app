@@ -1,13 +1,21 @@
 import { isObj, Reader } from '../protocol/guards'
+import { parseDocumentLimits, type DocumentLimits } from './documents'
+import { parseSpendingOffer } from './spending'
 
 export type InsertTarget = 'cursor' | 'newCell'
 
 /** What the engine says it supports under `agentCapabilities._meta.saya`. */
 export interface SayaAgentCapabilities {
+    /** The longest request line the engine reads, in bytes. Absent: 1 MiB. */
+    maxRequestBytes?: number
     contextAttach?: { maxItems: number; maxItemBytes: number; maxTotalBytes: number }
+    /** Documents as attachments: the engine reads their text. */
+    documents?: DocumentLimits
     insertText?: { targets: string[]; maxBytes: number }
     sessionDetails?: { maxInstructionFiles: number; maxSkills: number; maxDescriptionChars: number }
     askUser?: { maxQuestionChars: number; maxOptions: number }
+    /** The engine has the reminder tool. */
+    reminders?: { version: number }
     /** `_saya/sessions/search` over saved chats, with its bounds. */
     sessionSearch?: { minQueryChars: number; maxQueryChars: number; maxHits: number }
     /** `_saya/memory/add` and `forget`, and the scopes a line can have. */
@@ -24,11 +32,20 @@ export interface SayaAgentCapabilities {
     childSessions?: { maxChildren: number }
     jobs?: { maxOutputBytes: number; maxJobs: number; maxCommandChars: number }
     grants?: { maxGrants: number }
-    mcp?: { maxServers: number; maxErrorChars: number }
+    mcp?: {
+        maxServers: number
+        maxErrorChars: number
+        /** A host may add, change, test and remove servers. */
+        config?: { maxConfigured: number; testSeconds: number }
+        /** A host may sign in to a saved server; one sign-in ends by itself after `seconds`. */
+        signIn?: { seconds: number }
+    }
     /** Whether the user opted in to a bypass mode in chats (`allowBypassInEditors`). */
     bypass?: { allowed: boolean }
     /** First-run setup methods, usable before a session. `version` is 1 when the engine sent none. */
-    setup?: { version: number }
+    setup?: { version: number; webSearch?: { providers: ('searxng' | 'brave')[]; test: boolean } }
+    /** What model calls cost, the person's limits and prices. In US dollars. */
+    spending?: { nearPercent: number; maxPrices: number }
     /** Model profiles, per-phase roles and per-chat overrides. */
     phaseModels?: { version: number }
     /** Background workers (1) and the team surface: list, messages, send, control (2). */
@@ -44,7 +61,10 @@ export interface SayaAgentCapabilities {
 export interface SayaClientCapabilities {
     insertText?: true
     askUser?: true
+    reminders?: true
     generateTitles?: true
+    /** The host shows `_saya/spending/notice`. */
+    spending?: true
 }
 
 /**
@@ -57,6 +77,8 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
     const at = 'result.agentCapabilities._meta.saya'
     const saya = meta.saya
     const out: SayaAgentCapabilities = {}
+    const max = saya.maxRequestBytes
+    if (typeof max === 'number' && Number.isSafeInteger(max) && max > 0) out.maxRequestBytes = max
     if (isObj(saya.contextAttach)) {
         const c = saya.contextAttach
         out.contextAttach = {
@@ -65,6 +87,8 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
             maxTotalBytes: r.num(c, 'maxTotalBytes', `${at}.contextAttach`),
         }
     }
+    const documents = parseDocumentLimits(saya.documents)
+    if (documents) out.documents = documents
     if (isObj(saya.insertText)) {
         const t = saya.insertText
         out.insertText = {
@@ -89,6 +113,9 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
             maxQuestionChars: r.num(a, 'maxQuestionChars', `${at}.askUser`),
             maxOptions: r.num(a, 'maxOptions', `${at}.askUser`),
         }
+    }
+    if (isObj(saya.reminders)) {
+        out.reminders = { version: r.num(saya.reminders, 'version', `${at}.reminders`) }
     }
     if (isObj(saya.sessionSearch)) {
         const q = saya.sessionSearch
@@ -143,12 +170,29 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
             maxServers: r.num(m, 'maxServers', `${at}.mcp`),
             maxErrorChars: r.num(m, 'maxErrorChars', `${at}.mcp`),
         }
+        if (isObj(m.config) && m.config.version === 1)
+            out.mcp.config = {
+                maxConfigured: r.num(m.config, 'maxConfigured', `${at}.mcp.config`),
+                testSeconds: r.num(m.config, 'testSeconds', `${at}.mcp.config`),
+            }
+        if (isObj(m.signIn) && m.signIn.version === 1)
+            out.mcp.signIn = { seconds: r.num(m.signIn, 'seconds', `${at}.mcp.signIn`) }
     }
     if (isObj(saya.bypass)) out.bypass = { allowed: saya.bypass.allowed === true }
     if (isObj(saya.setup)) {
         const version = saya.setup.version
         out.setup = { version: typeof version === 'number' && version >= 1 ? version : 1 }
+        const search = saya.setup.webSearch
+        if (isObj(search) && Array.isArray(search.providers))
+            out.setup.webSearch = {
+                providers: search.providers.filter(
+                    (p): p is 'searxng' | 'brave' => p === 'searxng' || p === 'brave'
+                ),
+                test: search.test === true,
+            }
     }
+    const spending = parseSpendingOffer(saya.spending)
+    if (spending) out.spending = spending
     if (isObj(saya.phaseModels)) {
         const version = saya.phaseModels.version
         out.phaseModels = { version: typeof version === 'number' && version >= 1 ? version : 1 }

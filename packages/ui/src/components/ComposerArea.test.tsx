@@ -28,7 +28,7 @@ async function mount(host: Partial<ChatHost> = {}) {
     return { ...setup, prompts }
 }
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const answer = (s: Setup, id: unknown, result: unknown) => s.engine.send({ id, result })
 const fail = (s: Setup, id: unknown) =>
     s.engine.send({ id, error: { code: -32603, message: 'provider refused' } })

@@ -1,4 +1,6 @@
-import { memo } from 'react'
+import { Check } from 'lucide-react'
+import { memo, type ComponentProps } from 'react'
+import { MessageDocuments } from './MessageDocuments'
 import type { ToolCallView, TranscriptItem } from '../state/types'
 import { AgentMessage } from './AgentMessage'
 import { ThoughtBlock } from './ThoughtBlock'
@@ -6,6 +8,7 @@ import { MessageActions } from './MessageActions'
 import type { MessageOps } from './message-ops'
 import { NoticeCard } from './NoticeCard'
 import { ToolCallCard } from './ToolCallCard'
+import { ReminderCard } from '../reminders/ReminderCard'
 
 type Props = {
     item: TranscriptItem
@@ -27,6 +30,8 @@ type Props = {
     ops?: MessageOps
     /** On the failed turn's error only. */
     onRetryFailed?: () => void
+    /** On a paused turn's notice, while it is the last thing in the chat. */
+    onContinue?: () => void
     /** The turn before this message of yours: where "Rewind to here" goes back to. */
     rewindTarget?: string
 }
@@ -47,6 +52,7 @@ export const TranscriptRow = memo(function TranscriptRow({
     ops,
     rewindTarget,
     onRetryFailed,
+    onContinue,
 }: Props) {
     switch (item.kind) {
         case 'user':
@@ -56,10 +62,12 @@ export const TranscriptRow = memo(function TranscriptRow({
                         <span className="saya-sr-only">You: </span>
                         <p className="saya-user-text">{item.text}</p>
                     </div>
+                    <MessageDocuments item={item} />
                     {item.images && item.images.length > 0 && (
                         <p className="saya-user-images">{`Attached: ${item.images.join(', ')}`}</p>
                     )}
                     <MessageActions
+                        own
                         text={item.text}
                         onEdit={onEdit}
                         onRewind={
@@ -90,7 +98,7 @@ export const TranscriptRow = memo(function TranscriptRow({
         case 'tool':
             return tool ? (
                 <div className="saya-row saya-row-tool">
-                    <ToolCallCard
+                    <ToolRow
                         tool={tool}
                         settled={settled}
                         onShowInPanel={onShowActivity}
@@ -98,6 +106,16 @@ export const TranscriptRow = memo(function TranscriptRow({
                     />
                 </div>
             ) : null
+        case 'action':
+            return (
+                <div className="saya-row saya-row-user">
+                    <p className="saya-user-action">
+                        <span className="saya-sr-only">You: </span>
+                        <Check size={14} aria-hidden="true" />
+                        {item.text}
+                    </p>
+                </div>
+            )
         case 'notice':
             return (
                 <div className="saya-row">
@@ -107,6 +125,8 @@ export const TranscriptRow = memo(function TranscriptRow({
                         onDismiss={() => onDismiss(item.id)}
                         onRetry={item.level === 'error' ? onRetryFailed : undefined}
                         reason={item.reason}
+                        onContinue={item.resume || item.limit ? onContinue : undefined}
+                        limit={item.limit}
                     />
                 </div>
             )
@@ -115,3 +135,13 @@ export const TranscriptRow = memo(function TranscriptRow({
 
 const forkOf = (ops: MessageOps | undefined, messageId: string | undefined) =>
     ops?.fork && messageId ? () => ops.fork?.(messageId) : undefined
+
+/** A tool call: the model's reminders have a card of their own. */
+function ToolRow(props: ComponentProps<typeof ToolCallCard>) {
+    const row = <ToolCallCard {...props} />
+    return props.tool.title === 'reminder' ? (
+        <ReminderCard tool={props.tool} otherwise={row} />
+    ) : (
+        row
+    )
+}

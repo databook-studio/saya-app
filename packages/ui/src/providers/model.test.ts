@@ -7,18 +7,16 @@ const find = (id: string) => CATALOGUE.find(p => p.id === id)!
 
 describe('badgeOf', () => {
     it('says Active before anything else', () => {
-        expect(badgeOf(find('openai'), undefined)?.label).toBe('Active')
+        expect(badgeOf(find('openai'), undefined)?.label).toBe('In use')
     })
-    it('says Connected for a stored key, and names the variable for an environment key', () => {
+    it('says Connected for a stored key, and "Key found" for an environment key', () => {
         expect(badgeOf(find('groq'), 'openai')?.label).toBe('Connected')
-        expect(badgeOf(find('anthropic'), 'openai')?.label).toBe(
-            'Key in environment (ANTHROPIC_API_KEY)'
-        )
+        expect(badgeOf(find('anthropic'), 'openai')?.label).toBe('Key found')
         expect(badgeOf(find('mistral'), 'openai')?.label).toBe('Not set')
     })
     it('badges only the active provider when the engine sends no connection facts', () => {
         const bare: ProviderPreset = { id: 'groq', name: 'Groq', needsBaseUrl: false }
-        expect(badgeOf(bare, 'groq')?.label).toBe('Active')
+        expect(badgeOf(bare, 'groq')?.label).toBe('In use')
         expect(badgeOf(bare, 'openai')).toBeUndefined()
     })
 })
@@ -57,7 +55,7 @@ describe('factBadges and sourceLine', () => {
                 reasoning: true,
                 price: { input: 0.25, output: 2 },
             })
-        ).toEqual(['1M context', 'Vision', 'Reasoning', '$0.25 in · $2 out per Mtok'])
+        ).toEqual(['1M context', 'Vision', 'Reasoning', '$0.25 in / $2 out per million tokens'])
         expect(factBadges({ id: 'm', source: 'catalogue' })).toEqual([])
     })
 

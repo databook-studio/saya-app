@@ -24,7 +24,7 @@ describe('the short chat titles switch', () => {
         const { box } = view(true, true)
         expect(box).toBeChecked()
         expect(screen.getByText(/one small extra model request/i)).toBeInTheDocument()
-        expect(screen.queryByText(/engine next starts/)).toBeNull()
+        expect(screen.queryByText(/Restart to apply/)).toBeNull()
     })
 
     it('says when a change applies and can restart the engine', async () => {
@@ -35,8 +35,8 @@ describe('the short chat titles switch', () => {
 
     it('offers the restart while the engine still has the old choice', async () => {
         const { restart } = view(false, true)
-        expect(screen.getByText(/Applies when the engine next starts/)).toBeInTheDocument()
-        await userEvent.click(screen.getByRole('button', { name: 'Restart the engine now' }))
+        expect(screen.getByText(/Restart to apply/)).toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: 'Restart now' }))
         expect(restart).toHaveBeenCalled()
     })
 })

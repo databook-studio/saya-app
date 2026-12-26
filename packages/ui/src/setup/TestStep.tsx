@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import type { SetupProbe } from '@saya/acp-client'
+import type { SetupCheck, SetupProbe } from '@saya/acp-client'
+import { useLoad } from '../panel/useLoad'
+import { CheckResult } from '../providers/CheckResult'
+import { SettingsPage, StepFooter } from '../settings/kit'
+import { providerName } from '../utils/provider-name'
 import { setupError } from './errors'
 import type { SetupApi } from './types'
 
-type Props = { api: SetupApi; onDone(): void; onChange?(): void }
+type Props = { api: SetupApi; onDone(): void; onChange?(failed: SetupCheck): void }
 
-/** One minimal request to the configured provider; its answer is shown as the engine worded it. */
+/** One minimal request to the configured provider; a failure is said in words. */
 export function TestStep({ api, onDone, onChange }: Props) {
     const [round, setRound] = useState(0)
     const [result, setResult] = useState<SetupProbe>()
@@ -19,58 +23,75 @@ export function TestStep({ api, onDone, onChange }: Props) {
             live = false
         }
     }, [api, round])
+    const failed = result && !result.ok ? result : undefined
+    // Asked only to name the provider in a failure.
+    const status = useLoad(
+        () => (failed ? api.status() : Promise.resolve(undefined)),
+        `status-${failed !== undefined}`
+    )
+    const provider = status.state === 'ready' ? status.data?.provider : undefined
     return (
-        <>
-            {!result && <p role="status">Testing the connection…</p>}
-            {result && (
-                <p
-                    className={result.ok ? 'saya-field-hint' : 'saya-banner'}
-                    role={result.ok ? 'status' : 'alert'}
-                    data-level={result.ok ? undefined : 'error'}
-                >
-                    {result.message}
-                </p>
-            )}
-            <div className="saya-field-actions">
-                {result?.ok && (
-                    <button
-                        type="button"
-                        className="saya-btn"
-                        data-variant="primary"
-                        onClick={onDone}
+        <SettingsPage
+            title={
+                failed
+                    ? 'The connection did not work'
+                    : result
+                      ? 'SAYA is ready'
+                      : 'Test the connection'
+            }
+            takesFocus
+            footer={
+                result && (
+                    <StepFooter
+                        onBack={
+                            failed && onChange
+                                ? () => onChange({ ...failed, code: failed.code ?? 'other' })
+                                : undefined
+                        }
                     >
-                        Start using SAYA
-                    </button>
-                )}
-                {result && !result.ok && (
-                    <>
-                        <button
-                            type="button"
-                            className="saya-btn"
-                            data-variant="primary"
-                            onClick={() => {
-                                setResult(undefined)
-                                setRound(n => n + 1)
-                            }}
-                        >
-                            Try again
-                        </button>
-                        {onChange && (
-                            <button type="button" className="saya-btn" onClick={onChange}>
-                                Change settings
+                        {failed ? (
+                            <>
+                                <button
+                                    type="button"
+                                    className="saya-btn"
+                                    data-variant="ghost"
+                                    onClick={onDone}
+                                >
+                                    Continue anyway
+                                </button>
+                                <button
+                                    type="button"
+                                    className="saya-btn"
+                                    data-variant="primary"
+                                    onClick={() => {
+                                        setResult(undefined)
+                                        setRound(n => n + 1)
+                                    }}
+                                >
+                                    Try again
+                                </button>
+                            </>
+                        ) : (
+                            <button
+                                type="button"
+                                className="saya-btn"
+                                data-variant="primary"
+                                onClick={onDone}
+                            >
+                                Start a chat
                             </button>
                         )}
-                        <button
-                            type="button"
-                            className="saya-btn"
-                            data-variant="ghost"
-                            onClick={onDone}
-                        >
-                            Continue anyway
-                        </button>
-                    </>
-                )}
-            </div>
-        </>
+                    </StepFooter>
+                )
+            }
+        >
+            {!result && <p role="status">Testing the connection…</p>}
+            {result && (
+                <CheckResult
+                    result={result}
+                    name={provider ? providerName(provider) : 'the provider'}
+                />
+            )}
+        </SettingsPage>
     )
 }

@@ -54,3 +54,16 @@ describe('ChangesPane: this chat', () => {
         expect(scrollIntoView).not.toHaveBeenCalled()
     })
 })
+
+describe('a chat that edited nothing', () => {
+    it('says where changes made by commands are listed, when the folder has git', () => {
+        const git = { status: vi.fn(async () => new Promise<never>(() => {})) } as never
+        render(<ChangesPane files={[]} git={{ host: git, folder: '/w', refreshKey: 0 }} />)
+        expect(screen.getByText(/Changes made by commands/)).toBeInTheDocument()
+    })
+
+    it('says nothing about them without git', () => {
+        render(<ChangesPane files={[]} />)
+        expect(screen.queryByText(/Changes made by commands/)).toBeNull()
+    })
+})

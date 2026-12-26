@@ -1,12 +1,16 @@
 import {
     CHILD_SESSION_METHOD,
     parseChildSession,
+    parseSpendingNotice,
+    SPENDING_NOTICE_METHOD,
     type AcpClient,
     type AcpEvent,
 } from '@saya/acp-client'
-import { cancelChildrenOf, withChild } from './children'
+import { cancelChildrenOf, withChild, type ChildMap } from './children'
+import { engineKind, LOAD_KIND, turnKind } from '../report/report'
 import { classifyEngineError, errorMessage, isEngineFailure } from './engine-status'
 import { Observable } from './observable'
+import { withNote } from '../spending/notes'
 import { withWorker } from './team'
 import { withMessage } from './team-talk'
 import { sessionReducer, type SessionAction } from './reducer'
@@ -50,6 +54,8 @@ const initialState = (): StoreState => ({
 /** State plumbing shared by the store's actions: patching, per-session dispatch, the event pump. */
 export class StoreCore extends Observable<StoreState> {
     private stream: AsyncIterableIterator<AcpEvent> | undefined
+    /** Chats deleted for good: nothing that arrives late brings one back. */
+    protected readonly gone = new Set<string>()
     /** A second chat in view beside the active one (split view). */
     protected alsoVisible: string | undefined
     private maker: WorktreeMaker | undefined
@@ -100,9 +106,14 @@ export class StoreCore extends Observable<StoreState> {
 
     /** Dispatches to one session's view, creating it when an update arrives first. */
     dispatch(sessionId: string, action: SessionAction, cwd = this.snapshot.workspace): void {
+        if (this.gone.has(sessionId)) return
         const sessions = this.snapshot.sessions
         const current = sessions[sessionId] ?? emptySession(sessionId, cwd)
-        this.patch({ sessions: { ...sessions, [sessionId]: sessionReducer(current, action) } })
+        this.patch({
+            sessions: { ...sessions, [sessionId]: sessionReducer(current, action) },
+            ...(action.type === 'prompt_failed' ? { lastError: turnKind(action.reason) } : {}),
+            ...(action.type === 'load_failed' ? { lastError: LOAD_KIND } : {}),
+        })
     }
 
     /** Tells the store which chat is in view beside the active one, or none. It counts as seen. */
@@ -128,7 +139,8 @@ export class StoreCore extends Observable<StoreState> {
     }
 
     protected patch(partial: Partial<StoreState>): void {
-        this.set({ ...this.snapshot, ...partial })
+        const failed = partial.engine && engineKind(partial.engine)
+        this.set({ ...this.snapshot, ...partial, ...(failed ? { lastError: failed } : {}) })
     }
 
     protected forget(sessionId: string): void {
@@ -165,6 +177,15 @@ export class StoreCore extends Observable<StoreState> {
         }
     }
 
+    /** A worker failed just now: a subclass may know more about why. */
+    protected workerFailed(_id: string): void {}
+
+    private setChildren(children: ChildMap, id: string): void {
+        const before = this.snapshot.children[id]?.status
+        this.patch({ children })
+        if (children[id]?.status === 'failed' && before !== 'failed') this.workerFailed(id)
+    }
+
     private onEvent(event: AcpEvent): void {
         if (event.type === 'session_update') {
             this.dispatch(event.sessionId, { type: 'update', update: event.update })
@@ -172,9 +193,10 @@ export class StoreCore extends Observable<StoreState> {
             if (update.sessionUpdate === 'session_info_update' && update.team) {
                 const { team } = update
                 if ('worker' in team)
-                    this.patch({
-                        children: withWorker(this.snapshot.children, event.sessionId, team.worker),
-                    })
+                    this.setChildren(
+                        withWorker(this.snapshot.children, event.sessionId, team.worker),
+                        team.worker.id
+                    )
                 else if ((this.snapshot.features.team?.version ?? 0) >= 2)
                     this.patch({
                         talk: withMessage(this.snapshot.talk, event.sessionId, team.message),
@@ -182,7 +204,12 @@ export class StoreCore extends Observable<StoreState> {
             }
         } else if (event.type === 'notification' && event.method === CHILD_SESSION_METHOD) {
             const notice = parseChildSession(event.params)
-            if (notice) this.patch({ children: withChild(this.snapshot.children, notice) })
+            if (notice)
+                this.setChildren(withChild(this.snapshot.children, notice), notice.childSessionId)
+        } else if (event.type === 'notification' && event.method === SPENDING_NOTICE_METHOD) {
+            const notice = parseSpendingNotice(event.params)
+            if (notice && this.snapshot.features.spending && !this.gone.has(notice.sessionId))
+                this.patch({ spending: withNote(this.snapshot.spending ?? {}, notice) })
         } else if (event.type === 'protocol_error') {
             console.warn('saya ui: protocol error from the engine:', event.error.message)
         }

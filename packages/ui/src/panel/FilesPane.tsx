@@ -13,10 +13,12 @@ type Props = {
     onOpenInEditor?: (absolute: string) => void
     /** Opens this file (relative to the folder); a new `seq` asks again for the same path. */
     request?: { path: string; seq: number } | undefined
+    /** Present for a chat without a folder of its own choosing: copies its files somewhere. */
+    onSave?: (() => void) | undefined
 }
 
 /** The workspace tree; a file opens in a read-only viewer in place of the tree. */
-export function FilesPane({ files, folder, onReveal, onOpenInEditor, request }: Props) {
+export function FilesPane({ files, folder, onReveal, onOpenInEditor, request, onSave }: Props) {
     const [openPath, setOpenPath] = useState<string | null>(request?.path ?? null)
     const [seen, setSeen] = useState(request)
     if (request !== seen) {
@@ -41,5 +43,14 @@ export function FilesPane({ files, folder, onReveal, onOpenInEditor, request }: 
             </>
         )
     }
-    return <FileTree files={files} cwd={folder} dir="" depth={0} onOpenFile={setOpenPath} />
+    return (
+        <>
+            {onSave && (
+                <button type="button" className="saya-btn" onClick={onSave}>
+                    Save files to a folder…
+                </button>
+            )}
+            <FileTree files={files} cwd={folder} dir="" depth={0} onOpenFile={setOpenPath} />
+        </>
+    )
 }

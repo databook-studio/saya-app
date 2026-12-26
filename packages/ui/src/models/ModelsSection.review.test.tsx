@@ -17,19 +17,19 @@ const section = async () => screen.findByRole('region', { name: 'Review and fall
 describe('Settings > Models: review, fallback and the stronger model', () => {
     it('is not there for an engine without phase models version 2', async () => {
         mount(INFO, false)
-        await screen.findByRole('table', { name: 'Roles' })
+        await screen.findByRole('region', { name: 'Jobs' })
         expect(screen.queryByRole('region', { name: 'Review and fallback' })).toBeNull()
     })
 
     it('shows the review role, the fallback list, the stronger model, when, and the toggle', async () => {
         mount()
         const s = within(await section())
-        expect(s.getByLabelText('Review profile')).toHaveValue('fast')
-        expect(s.getByText('If a model is unavailable, try')).toBeInTheDocument()
+        expect(s.getByLabelText('Review')).toHaveValue('fast')
+        expect(s.getByText('When a model fails')).toBeInTheDocument()
         expect(s.getByRole('list', { name: 'Fallback models' })).toBeInTheDocument()
-        expect(s.getByLabelText('Stronger model profile')).toHaveValue('')
+        expect(s.getByLabelText('Stronger model')).toHaveValue('')
         expect(s.getByLabelText('When stuck')).toHaveValue('ask')
-        expect(s.getByRole('checkbox', { name: 'Review after changes' })).not.toBeChecked()
+        expect(s.getByRole('switch', { name: 'Review after changes' })).not.toBeChecked()
     })
 
     it('offers Off, Ask me and Automatically for when', async () => {
@@ -80,12 +80,12 @@ describe('Settings > Models: review, fallback and the stronger model', () => {
     it('saves only what changed through the same review, apply and restart', async () => {
         const { api, restart } = mount()
         const s = within(await section())
-        const save = s.getByRole('button', { name: 'Save review and fallback' })
-        expect(save).toBeDisabled()
-        await userEvent.selectOptions(s.getByLabelText('Stronger model profile'), 'planner')
+        // Nothing to save until something changes.
+        expect(s.queryByRole('button', { name: 'Save' })).toBeNull()
+        await userEvent.selectOptions(s.getByLabelText('Stronger model'), 'planner')
         await userEvent.selectOptions(s.getByLabelText('When stuck'), 'auto')
-        await userEvent.click(s.getByRole('checkbox', { name: 'Review after changes' }))
-        await userEvent.click(save)
+        await userEvent.click(s.getByRole('switch', { name: 'Review after changes' }))
+        await userEvent.click(s.getByRole('button', { name: 'Save' }))
         await waitFor(() =>
             expect(api.plan).toHaveBeenCalledWith({
                 roles: { escalate: 'planner' },
@@ -105,10 +105,10 @@ describe('Settings > Models: review, fallback and the stronger model', () => {
             reviewAuto: { value: 'after_changes', layer: 'project', editable: false },
         })
         const s = within(await section())
-        expect(s.queryByLabelText('Review profile')).toBeNull()
+        expect(s.queryByLabelText('Review')).toBeNull()
         expect(s.queryByRole('button', { name: 'Add fallback' })).toBeNull()
-        expect(s.getByRole('checkbox', { name: 'Review after changes' })).toBeDisabled()
-        expect(s.getAllByText('project').length).toBeGreaterThan(0)
+        expect(s.getByRole('switch', { name: 'Review after changes' })).toBeDisabled()
+        expect(s.getAllByText(/Shared by this project/).length).toBeGreaterThan(0)
     })
 
     it('does not offer a profile that cannot be used', async () => {

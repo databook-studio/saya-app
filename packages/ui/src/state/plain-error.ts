@@ -1,3 +1,4 @@
+import { inAppWords } from './engine-words'
 import { ProtocolError, RequestTimeoutError, RpcError } from '@saya/acp-client'
 
 /**
@@ -15,5 +16,5 @@ export function plainError(error: unknown): string | undefined {
                 ? 'The engine sent something Saya could not read.'
                 : error.message
     if (plain !== error.message) console.warn('saya ui:', error.message)
-    return plain || 'Something went wrong.'
+    return inAppWords(plain) || 'Something went wrong.'
 }

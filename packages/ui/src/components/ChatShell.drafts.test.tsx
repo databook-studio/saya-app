@@ -7,7 +7,7 @@ import { ChatShell } from './ChatShell'
 import type { ChatHost } from './types'
 
 const newHost = (over: Partial<ChatHost> = {}): ChatHost => ({ openExternal: vi.fn(), ...over })
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const chips = (name: string) => screen.queryByRole('list', { name })
 const png = () => new File([new Uint8Array([1, 2, 3])], 'shot.png', { type: 'image/png' })
 const big = 'word '.repeat(600)
@@ -76,7 +76,7 @@ describe('drafts are kept per chat', () => {
         await s.open('old')
         await fill('half a thought')
         await act(() => s.store.openSession('kid'))
-        expect(screen.queryByRole('combobox', { name: 'Message' })).toBeNull()
+        expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull()
         await s.open('old')
         expect(box()).toHaveValue('half a thought')
         expect(chips('Pasted text')).not.toBeNull()

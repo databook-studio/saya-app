@@ -35,8 +35,8 @@ describe('textAttachment', () => {
         expect(error(textAttachment('b.txt', 5, latin1, [], limits))).toBe(
             'b.txt is not a text file.'
         )
-        expect(error(add('doc.pdf', 'text'))).toBe('PDF files cannot be attached yet.')
-        expect(error(add('doc', '%PDF-1.7 ...'))).toBe('PDF files cannot be attached yet.')
+        expect(error(add('doc.pdf', 'text'))).toBe('This engine cannot read PDF files.')
+        expect(error(add('doc', '%PDF-1.7 ...'))).toBe('This engine cannot read PDF files.')
         expect(error(add('e.txt', ''))).toBe('e.txt is empty.')
         expect(error(textAttachment('huge.log', 6 * 1024 * 1024, bytes('x'), [], limits))).toBe(
             'huge.log is too large to attach (over 5 MB).'

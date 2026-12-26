@@ -32,11 +32,12 @@ describe('SetupFlow on a first run', () => {
         )
     })
 
-    it('offers to skip before the list, not after it', async () => {
+    it('offers to skip in the foot of the page, not among the choices', async () => {
         mount(vi.fn())
         const skip = await screen.findByRole('button', { name: 'Skip for now' })
         const search = screen.getByLabelText('Search providers')
-        expect(skip.compareDocumentPosition(search)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+        expect(search.compareDocumentPosition(skip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+        expect(skip.closest('.saya-page-foot')).not.toBeNull()
     })
 
     it('starts each step at the top, however far the one before was scrolled', async () => {

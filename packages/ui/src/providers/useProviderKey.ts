@@ -12,6 +12,8 @@ type Input = {
     onKeysChanged(): void
     /** Overrides whether the key is optional (a cloud route decides by its sign-in mode). */
     optional?: boolean | undefined
+    /** Where the engine reads this provider's key from, when it is the one in use. */
+    engine?: { source?: string | undefined; name?: string | undefined } | undefined
 }
 
 /** The provider's key on its page: stored, from the environment or typed, and what to do with it. */
@@ -21,9 +23,12 @@ export function useProviderKey({
     keyName,
     onKeysChanged,
     optional: override,
+    engine,
 }: Input) {
     const optional = override ?? keyOptional(provider)
-    const env = provider.connection?.envKey === true
+    const env =
+        provider.connection?.envKey === true ||
+        (engine?.source === 'env' && engine.name === provider.keyEnvVar)
     const [stored, setStored] = useState(provider.connection?.keyStored === true)
     /** A key was stored on this page, so a check that rejects it can offer to take it back. */
     const [fresh, setFresh] = useState(false)
@@ -32,6 +37,11 @@ export function useProviderKey({
     const [asking, setAsking] = useState(false)
     const [failure, setFailure] = useState<string>()
     const [keyRef, input] = useKeyInput(keys, keyName)
+    /** A key SAYA is set up with that the page cannot name in a request. */
+    const elsewhere =
+        !stored && !env && (engine?.source === 'keyring' || engine?.source === 'file')
+            ? engine.source
+            : undefined
 
     /** Stores a typed key. The name the request carries is the one the key now lives under. */
     const settle = async (): Promise<string | undefined | 'failed'> => {
@@ -54,8 +64,10 @@ export function useProviderKey({
             setStored(false)
             setFresh(false)
             onKeysChanged()
+            return true
         } catch {
             setFailure('The stored key could not be removed.')
+            return false
         }
     }
 
@@ -72,6 +84,7 @@ export function useProviderKey({
         optional,
         env,
         stored,
+        elsewhere,
         fresh,
         replacing,
         setReplacing,
@@ -86,7 +99,7 @@ export function useProviderKey({
         remove,
         openPage,
         /** The field is shown: replacing, or no key yet and one is wanted. */
-        showField: replacing || (!stored && !env && (!optional || wantsKey)),
+        showField: replacing || (!stored && !env && !elsewhere && (!optional || wantsKey)),
         /** A key is in place, or none is needed. */
         ready: optional || stored || env || input.hasKey,
         /** The key store entry requests name, when a key is stored. */

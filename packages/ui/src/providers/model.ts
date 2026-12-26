@@ -7,13 +7,34 @@ import type {
 } from '@saya/acp-client'
 import { providerName } from '../utils/provider-name'
 
-export const GROUPS: readonly { id: ProviderGroup; title: string }[] = [
+/** Where a provider is offered: the usual ones, the ones on this computer, then all the rest. */
+export type Shelf = 'popular' | 'local' | 'all'
+
+export const SHELVES: readonly { id: Shelf; title: string }[] = [
     { id: 'popular', title: 'Popular' },
-    { id: 'hosted', title: 'More providers' },
-    { id: 'local', title: 'Local' },
-    { id: 'custom', title: 'Custom endpoint' },
-    { id: 'cloud', title: 'Cloud' },
+    { id: 'local', title: 'On this computer' },
+    { id: 'all', title: 'All providers' },
 ]
+
+export function shelfOf(p: ProviderPreset): Shelf {
+    if (kindOf(p) === 'local') return 'local'
+    return groupOf(p) === 'popular' ? 'popular' : 'all'
+}
+
+const ORDER = { popular: 0, local: 1, hosted: 2, cloud: 3, custom: 4 }
+
+/** Within a shelf: hosted services, then company clouds, then an address of one's own. */
+export const shelved = (list: readonly ProviderPreset[], shelf: Shelf): ProviderPreset[] =>
+    list.filter(p => shelfOf(p) === shelf).sort((a, b) => ORDER[groupOf(a)] - ORDER[groupOf(b)])
+
+/** One line on what connecting it asks for. */
+export const needOf = (p: ProviderPreset): string =>
+    ({
+        key: 'API key',
+        local: 'Runs on this computer',
+        compatible: 'Your own address',
+        cloud: 'Company sign-in',
+    })[kindOf(p)]
 
 const POPULAR = new Set(['openai', 'anthropic', 'gemini', 'openrouter', 'ollama'])
 const CLOUD = new Set(['azure', 'vertex', 'bedrock'])
@@ -35,7 +56,10 @@ export function kindOf(p: ProviderPreset): ProviderKind {
 
 /** The engine names some presets by their bare id; those are spelled out. */
 export const named = (list: ProviderPreset[]): ProviderPreset[] =>
-    list.map(p => ({ ...p, name: providerName(p.name) }))
+    list.map(p => ({
+        ...p,
+        name: p.id === 'openai_compatible' ? 'OpenAI-compatible service' : providerName(p.name),
+    }))
 
 /** What the engine says on a first run, which the setup screen already says itself. */
 const NOTHING_SET = 'no AI provider is configured yet'
@@ -65,11 +89,10 @@ export interface Badge {
 export function badgeOf(p: ProviderPreset, activeId: string | undefined): Badge | undefined {
     const c = p.connection
     if (c?.active || (activeId !== undefined && p.id === activeId))
-        return { label: 'Active', tone: 'success' }
+        return { label: 'In use', tone: 'success' }
     if (!c) return undefined
     if (c.keyStored) return { label: 'Connected', tone: 'info' }
-    if (c.envKey)
-        return { label: `Key in environment (${p.keyEnvVar ?? 'variable'})`, tone: 'info' }
+    if (c.envKey) return { label: 'Key found', tone: 'info' }
     return { label: 'Not set', tone: 'neutral' }
 }
 
@@ -94,8 +117,21 @@ export function factBadges(m: ModelFacts): string[] {
     if (m.images) out.push('Vision')
     if (m.tools) out.push('Tools')
     if (m.reasoning) out.push('Reasoning')
-    if (m.price) out.push(`${dollars(m.price.input)} in · ${dollars(m.price.output)} out per Mtok`)
+    if (m.price)
+        out.push(`${dollars(m.price.input)} in / ${dollars(m.price.output)} out per million tokens`)
     return out
+}
+
+/** What a model row says under its name: only what is known, in one line. */
+export function factLine(m: ModelFacts): string {
+    const out: string[] = []
+    if (m.chat === false) out.push('cannot chat')
+    if (m.contextWindow !== undefined) out.push(`${compact(m.contextWindow)} context`)
+    if (m.images) out.push('reads images')
+    if (m.tools === false) out.push('no tools')
+    if (m.price)
+        out.push(`${dollars(m.price.input)} in / ${dollars(m.price.output)} out per million tokens`)
+    return out.join(', ')
 }
 
 /** "Fetched just now" or how long ago; the built-in list says so instead. */

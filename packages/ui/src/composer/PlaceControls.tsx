@@ -12,6 +12,10 @@ export interface Place {
     onChoose?: (() => void) | undefined
     /** Starts a new chat in its own worktree of a repository. Absent: no worktrees. */
     onWorktree?: ((repo: string) => void) | undefined
+    /** Starts the new chat without a folder. Absent: a folder is always needed. */
+    onNone?: (() => void) | undefined
+    /** What can be done with the files of a chat without a folder. */
+    files?: { onShow?: ((folder: string) => void) | undefined; onSave(folder: string): void }
     /** A refusal from the host (git said no), shown above the composer. */
     onNotice(text: string): void
 }
@@ -22,11 +26,25 @@ type Props = {
     folder: string
     /** The chat has a session. */
     started: boolean
+    /** The chat works in the shell's own folder, or will: there is no branch to show. */
+    noFolder?: boolean
     running: boolean
 }
 
 /** Folder and branch, side by side at the left of the bar under the composer. */
-export function PlaceControls({ place, host, folder, started, running }: Props) {
+export function PlaceControls({ place, host, folder, started, running, noFolder }: Props) {
+    if (noFolder)
+        return (
+            <FolderMenu
+                folder={folder}
+                noFolder
+                recent={place?.recent ?? []}
+                started={started}
+                onFolder={path => place?.onFolder(path)}
+                onChoose={place?.onChoose}
+                files={place?.files}
+            />
+        )
     if (!folder) return null
     return (
         <>
@@ -36,6 +54,7 @@ export function PlaceControls({ place, host, folder, started, running }: Props) 
                 started={started || place === undefined}
                 onFolder={path => place?.onFolder(path)}
                 onChoose={place?.onChoose}
+                onNone={place?.onNone}
             />
             <BranchMenu
                 write={host?.git?.write}

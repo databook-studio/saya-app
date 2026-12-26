@@ -20,6 +20,8 @@ type Props = {
     /** Present when the shell can split the chat; `split` says whether it is split now. */
     onToggleSplit?: () => void
     split?: boolean
+    /** Present for a chat without a folder of its own choosing. */
+    onSaveFiles?: (() => void) | undefined
 }
 
 /**
@@ -39,6 +41,7 @@ export function Header({
     onTogglePanel,
     onToggleSplit,
     split = false,
+    onSaveFiles,
 }: Props) {
     return (
         <header className="saya-bar" data-tauri-drag-region>
@@ -56,6 +59,9 @@ export function Header({
                 <Menu
                     trigger={<IconButton label="Chat actions" icon={Ellipsis} />}
                     items={[
+                        ...(onSaveFiles
+                            ? [{ label: 'Save files to a folder…', onSelect: onSaveFiles }]
+                            : []),
                         {
                             label: 'Copy chat id',
                             onSelect: () => void navigator.clipboard?.writeText(sessionId),

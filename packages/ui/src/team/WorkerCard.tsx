@@ -1,7 +1,9 @@
 import type { TeamApply, TeamControlAction, TeamReview } from '@saya/acp-client'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { isFinished, type ChildSession } from '../state/children'
 import { errorMessage } from '../state/engine-status'
+import { ABOUT } from '../spending/words'
+import { SpendingSettingsContext } from '../transcript/provider-settings'
 import { elapsedLabel, filesSummary, modelChip, STATUS_LABEL, tokensLabel } from './format'
 import { MessageBox } from './MessageBox'
 import { ReviewPanel } from './ReviewPanel'
@@ -37,6 +39,8 @@ export function WorkerCard({ worker, elapsed, unread = 0, onOpen, actions }: Pro
     // Pause and stop are asked, then announced: held until the status moves on.
     const [asked, setAsked] = useState<{ action: TeamControlAction; from: string } | undefined>()
     const pending = asked && asked.from === worker.status ? asked.action : undefined
+    const openSpending = useContext(SpendingSettingsContext)
+    const limit = worker.status === 'failed' ? worker.limit : undefined
     const live = !isFinished(worker.status)
     const tokens = tokensLabel(worker.tokens)
 
@@ -59,7 +63,7 @@ export function WorkerCard({ worker, elapsed, unread = 0, onOpen, actions }: Pro
             <div className="saya-team-head">
                 <strong className="saya-team-name">{name}</strong>
                 <span className="saya-team-status" data-status={worker.status}>
-                    {STATUS_LABEL[worker.status]}
+                    {limit ? 'Stopped' : STATUS_LABEL[worker.status]}
                 </span>
                 {unread > 0 && <span className="saya-team-unread">{`${unread} unread`}</span>}
                 <span className="saya-team-time">{elapsedLabel(elapsed)}</span>
@@ -77,6 +81,11 @@ export function WorkerCard({ worker, elapsed, unread = 0, onOpen, actions }: Pro
                     </span>
                 ))}
             </div>
+            {limit && (
+                <p className="saya-team-step">
+                    {`The spending limit for ${ABOUT[limit]} is reached. What this worker did is kept: raise the limit, then ask for the rest.`}
+                </p>
+            )}
             {live && worker.step && <p className="saya-team-step">{worker.step}</p>}
             {tokens && <p className="saya-team-tokens">{tokens}</p>}
             {shown.length > 0 && (
@@ -98,6 +107,15 @@ export function WorkerCard({ worker, elapsed, unread = 0, onOpen, actions }: Pro
                 >
                     Open
                 </button>
+                {limit && openSpending && (
+                    <button
+                        type="button"
+                        className="saya-btn"
+                        onClick={() => openSpending({ limit })}
+                    >
+                        Raise the limit
+                    </button>
+                )}
                 {actions && worker.allowWrite && worker.hasChanges && !reviewing && (
                     <button
                         type="button"

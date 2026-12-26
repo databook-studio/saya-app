@@ -1,4 +1,4 @@
-//! Four named JSON files in one directory. The caller picks a name from a fixed list; it
+//! Five named JSON files in one directory. The caller picks a name from a fixed list; it
 //! never supplies a path, so nothing can point outside the directory.
 
 use std::fs::{self, File};
@@ -9,6 +9,8 @@ use crate::error::AppError;
 
 /// Larger than any real list of chat names and folders; a bound, not a target.
 pub const MAX_BYTES: usize = 512 * 1024;
+/// Saved prompts: a full list is 100 of 16 KiB, and JSON can write a character as two bytes.
+const MAX_PROMPTS_BYTES: usize = 4 * 1024 * 1024;
 
 /// The files the webview may read and write.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,6 +21,8 @@ pub enum Store {
     Settings,
     /// Unsent message text, by chat. Text only, bounded, never logged.
     Drafts,
+    /// Text the person saved to type again.
+    Prompts,
 }
 
 impl Store {
@@ -28,6 +32,7 @@ impl Store {
             "app-state" => Ok(Self::AppState),
             "settings" => Ok(Self::Settings),
             "drafts" => Ok(Self::Drafts),
+            "prompts" => Ok(Self::Prompts),
             _ => Err(AppError::Storage("unknown store".into())),
         }
     }
@@ -38,6 +43,14 @@ impl Store {
             Self::AppState => "app-state.json",
             Self::Settings => "settings.json",
             Self::Drafts => "drafts.json",
+            Self::Prompts => "prompts.json",
+        }
+    }
+
+    fn max_bytes(self) -> usize {
+        match self {
+            Self::Prompts => MAX_PROMPTS_BYTES,
+            _ => MAX_BYTES,
         }
     }
 }
@@ -54,10 +67,10 @@ pub fn load(dir: &Path, store: Store) -> Result<Option<String>, AppError> {
         Err(error) => return Err(io(error)),
     };
     let mut text = String::new();
-    file.take(MAX_BYTES as u64 + 1)
+    file.take(store.max_bytes() as u64 + 1)
         .read_to_string(&mut text)
         .map_err(io)?;
-    if text.len() > MAX_BYTES {
+    if text.len() > store.max_bytes() {
         return Err(AppError::Storage("the saved file is too large".into()));
     }
     Ok(Some(text))
@@ -66,7 +79,7 @@ pub fn load(dir: &Path, store: Store) -> Result<Option<String>, AppError> {
 /// Replaces the file whole: write a sibling, flush it, rename over the old one. A crash leaves
 /// either the old file or the new one, never half of each.
 pub fn save(dir: &Path, store: Store, json: &str) -> Result<(), AppError> {
-    if json.len() > MAX_BYTES {
+    if json.len() > store.max_bytes() {
         return Err(AppError::Storage("the value is too large".into()));
     }
     match serde_json::from_str::<serde_json::Value>(json) {
@@ -212,5 +225,18 @@ mod tests {
         fs::write(dir.0.join("chat-meta.json"), vec![0xff, 0xfe]).unwrap();
         let message = load(&dir.0, Store::ChatMeta).unwrap_err().to_string();
         assert!(!message.contains("secret-folder"), "{message}");
+    }
+
+    #[test]
+    fn saved_prompts_have_room_for_a_full_list_and_the_others_do_not_grow() {
+        let dir = TempDir::new("prompts");
+        assert_eq!(Store::parse("prompts"), Ok(Store::Prompts));
+        // 100 prompts of 16 KiB each, every character written as two bytes of JSON.
+        let full = format!("{{\"prompts\":\"{}\"}}", "\\n".repeat(100 * 16 * 1024));
+        save(&dir.0, Store::Prompts, &full).unwrap();
+        assert_eq!(load(&dir.0, Store::Prompts).unwrap(), Some(full.clone()));
+        assert!(save(&dir.0, Store::Settings, &full).is_err());
+        let over = format!("{{\"prompts\":\"{}\"}}", "x".repeat(4 * 1024 * 1024));
+        assert!(save(&dir.0, Store::Prompts, &over).is_err());
     }
 }

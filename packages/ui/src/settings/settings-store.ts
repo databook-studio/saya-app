@@ -17,6 +17,8 @@ export interface AppSettings {
     checkUpdates: boolean
     /** Keep the Mac awake while a chat runs. */
     keepAwake: boolean
+    /** A few things to start with on the empty screen. */
+    startSuggestions: boolean
     /** Ask GitHub for the branch's pull request by itself. Off until the user turns it on. */
     checkPullRequests: boolean
     /** Ask the engine for a short written title per new chat. Read when the engine starts. */
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     restoreLastChat: true,
     checkUpdates: true,
     keepAwake: true,
+    startSuggestions: true,
     checkPullRequests: false,
     menuBarIcon: true,
     shortTitles: true,
@@ -116,6 +119,10 @@ export function cleanSettings(raw: unknown): AppSettings {
             typeof v['checkUpdates'] === 'boolean'
                 ? v['checkUpdates']
                 : DEFAULT_SETTINGS.checkUpdates,
+        startSuggestions:
+            typeof v['startSuggestions'] === 'boolean'
+                ? v['startSuggestions']
+                : DEFAULT_SETTINGS.startSuggestions,
         keepAwake:
             typeof v['keepAwake'] === 'boolean' ? v['keepAwake'] : DEFAULT_SETTINGS.keepAwake,
         checkPullRequests: v['checkPullRequests'] === true,

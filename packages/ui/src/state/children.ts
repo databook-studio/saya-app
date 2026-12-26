@@ -1,4 +1,4 @@
-import type { ChildSessionNotice, WorkerStatus } from '@saya/acp-client'
+import type { ChildSessionNotice, LimitKind, WorkerStatus } from '@saya/acp-client'
 
 /** A worker the model started: its own chat under the one that started it. */
 export interface ChildSession {
@@ -25,6 +25,8 @@ export interface ChildSession {
     elapsedMs?: number
     hasChanges?: boolean
     tokens?: { input: number; output: number }
+    /** It ended while this spending limit was reached. */
+    limit?: LimitKind
     /** The seq of the last worker update applied: an update with a lower one is stale. */
     seq?: number
     /** When this side first heard of it, last heard of it, and saw it finish (ms). */

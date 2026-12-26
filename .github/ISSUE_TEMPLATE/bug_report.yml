@@ -6,7 +6,9 @@ body:
       attributes:
           value: >-
               Do not paste API keys, tokens, private file contents or other people's data. For a
-              security problem, use the private report instead.
+              security problem, use the private report instead. If SAYA made a report for you,
+              it is on your clipboard: paste it into "SAYA's report". It already has the versions
+              and your system, so you can leave those two fields empty.
     - type: textarea
       id: summary
       attributes:
@@ -14,19 +16,22 @@ body:
           description: What you did, what you expected, and what you saw.
       validations:
           required: true
+    - type: textarea
+      id: report
+      attributes:
+          label: SAYA's report
+          description: From "Report a problem" in SAYA, if you used it.
+          render: text
     - type: input
       id: version
       attributes:
           label: App version and engine version
-          description: Settings > About.
-      validations:
-          required: true
+          description: Settings > About. Not needed if you pasted SAYA's report.
     - type: input
       id: os
       attributes:
           label: Operating system and processor
-      validations:
-          required: true
+          description: Not needed if you pasted SAYA's report.
     - type: input
       id: provider
       attributes:

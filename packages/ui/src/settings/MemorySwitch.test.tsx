@@ -33,7 +33,7 @@ describe('the memory switch', () => {
         const toggle = await screen.findByRole('switch', { name: 'Remember choices in chats' })
         expect(toggle).toBeChecked()
         await userEvent.click(toggle)
-        expect(await screen.findByText(/memory\.choices/)).toBeInTheDocument()
+        expect(await screen.findByText(/Ask before remembering a choice/)).toBeInTheDocument()
         expect(a.plan).toHaveBeenCalledWith({ settings: { memoryChoices: false } })
     })
 

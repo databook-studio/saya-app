@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { LocalRuntime } from '@saya/acp-client'
 import { useLoad } from '../panel/useLoad'
+import { Disclosure } from '../settings/kit'
 import { loopbackBaseUrl } from '../setup/key-name'
 import type { SetupApiV2 } from '../setup/types'
 import { MAX_HOSTS, type LocalHosts } from './types'
@@ -11,6 +12,8 @@ export type LocalRuntimesProps = {
     /** What is typed in the gallery search box. */
     query: string
     onSelect(runtime: LocalRuntime): void
+    /** Which runtimes answered, so they are not offered a second time. */
+    onFound?: ((ids: string[]) => void) | undefined
 }
 
 const plural = (n: number) => `${n} ${n === 1 ? 'model' : 'models'}`
@@ -56,12 +59,12 @@ function AddHost({ hosts }: { hosts: LocalHosts }) {
                 </button>
             </div>
             {refused && (
-                <p className="saya-field-hint" role="alert">
+                <p className="saya-help" role="alert">
                     Use an http address on this computer (localhost, 127.0.0.1 or [::1]). To reach
-                    another computer, use Custom endpoint.
+                    another computer, choose OpenAI-compatible service.
                 </p>
             )}
-            {full && <p className="saya-field-hint">SAYA looks on up to {MAX_HOSTS} hosts.</p>}
+            {full && <p className="saya-help">SAYA looks on up to {MAX_HOSTS} hosts.</p>}
             {hosts.list.length > 0 && (
                 <ul className="saya-provider-hosts">
                     {hosts.list.map(host => (
@@ -85,9 +88,11 @@ function AddHost({ hosts }: { hosts: LocalHosts }) {
 }
 
 /** Runtimes on this computer (and on any host added here) that answered, and what they serve. */
-export function LocalRuntimes({ api, hosts, query, onSelect }: LocalRuntimesProps) {
+export function LocalRuntimes({ api, hosts, query, onSelect, onFound }: LocalRuntimesProps) {
     const list = hosts?.list ?? []
     const found = useLoad(() => api.local(list.length > 0 ? [...list] : undefined), list.join('|'))
+    const answered = found.state === 'ready' ? found.data.runtimes.map(r => r.id).join(' ') : ''
+    useEffect(() => onFound?.(answered ? answered.split(' ') : []), [answered, onFound])
     const q = query.trim().toLowerCase()
     const runtimes =
         found.state === 'ready'
@@ -102,9 +107,7 @@ export function LocalRuntimes({ api, hosts, query, onSelect }: LocalRuntimesProp
                 </p>
             )}
             {found.state === 'ready' && found.data.runtimes.length === 0 && (
-                <p className="saya-field-hint">
-                    No local runtime found. Start one, then check again.
-                </p>
+                <p className="saya-help">No local runtime found. Start one, then check again.</p>
             )}
             {runtimes.length > 0 && (
                 <ul className="saya-provider-list">
@@ -116,8 +119,8 @@ export function LocalRuntimes({ api, hosts, query, onSelect }: LocalRuntimesProp
                                 onClick={() => onSelect(r)}
                             >
                                 <span className="saya-provider-name">{r.name}</span>
-                                <span className="saya-field-hint saya-mono">{r.baseUrl}</span>
-                                <span className="saya-field-hint">
+                                <span className="saya-help saya-mono">{r.baseUrl}</span>
+                                <span className="saya-help">
                                     {plural(r.models.length)} · checked{' '}
                                     {clock(
                                         found.state === 'ready' ? found.data.checkedAt : undefined
@@ -128,12 +131,16 @@ export function LocalRuntimes({ api, hosts, query, onSelect }: LocalRuntimesProp
                     ))}
                 </ul>
             )}
-            <div className="saya-field-actions">
+            <div className="saya-actions">
                 <button type="button" className="saya-btn" onClick={found.reload}>
                     Check again
                 </button>
             </div>
-            {hosts && <AddHost hosts={hosts} />}
+            {hosts && (
+                <Disclosure label="Advanced settings" open={hosts.list.length > 0}>
+                    <AddHost hosts={hosts} />
+                </Disclosure>
+            )}
         </div>
     )
 }

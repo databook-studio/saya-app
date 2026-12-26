@@ -1,56 +1,37 @@
-import type { AcpClient } from '@saya/acp-client'
-import { useCallback, useEffect, useState } from 'react'
-import {
-    Header,
-    NavControls,
-    PaneResizer,
-    useLayout,
-    useSessionHistory,
-    KEYS,
-    type PaneId,
-} from '../frame'
+import { useCallback, useState } from 'react'
+import { PaneResizer, useLayout, useSessionHistory } from '../frame'
 import { RightPanel } from '../panel'
-import { ShipChip } from '../ship'
-import { Sidebar } from '../sidebar'
 import { draftBookFor } from '../state/draft-book'
 import { useSayaClient, useStoreState } from '../state/hooks'
-import { Conversation } from './Conversation'
 import { hasProviderPage } from './provider-page'
+import { ChatMain } from './ChatMain'
 import { ShellDialogs } from './ShellDialogs'
 import { ShellProviders } from './ShellProviders'
+import { ShellSidebar } from './ShellSidebar'
+import { useShellUpkeep } from './useShellUpkeep'
 import { ShortcutsHelp } from './ShortcutsHelp'
-import { SplitPane } from './SplitPane'
-import type { ChatHost } from './types'
-import { asksFor, useAttention } from './useAttention'
-import { useBackgroundAlerts } from './useBackgroundAlerts'
+import { hostFor } from './plain-folder'
+import { useAttention } from './useAttention'
 import { useChatSearch } from './useChatSearch'
 import { useJobsApi } from './useJobsApi'
-import { useKeepAwake } from './useKeepAwake'
 import { useContextSlots } from './useContextSlots'
 import { useFindTarget } from './useFindTarget'
 import { useReview } from './useReview'
 import { useLocalStores } from './useLocalStores'
-import { useNewChatDefaults } from './useNewChatDefaults'
 import { useTextSize } from './useTextSize'
-import { useRestore } from './useRestore'
 import { useShellActions } from './useShellActions'
 import { useShellDialogState } from './useShellDialogState'
 import { useGitRepos } from './useGitRepos'
 import { useWorktrees } from './useWorktrees'
 import { useShellShortcuts } from './useShellShortcuts'
 import { useSidebarModel } from './useSidebarModel'
+import { useProviderMissing } from './useProviderMissing'
+import { useShellExtras } from './useShellExtras'
 import { useSplit } from './useSplit'
 import { useUpdates } from '../updates/useUpdates'
+import type { ChatShellProps } from './chat-shell-props'
 
-export interface ChatShellProps {
-    /** Any `AcpClient`: the shell attaches its approval handler and initializes it. */
-    client: AcpClient
-    /** Absolute folder a first chat starts in. Omit: the user chooses (or the last one is restored). */
-    workspace?: string
-    host: ChatHost
-    /** Open the right panel at start: a pane, or "launcher" for the list of panes. */
-    initialPane?: PaneId | 'launcher'
-}
+export type { ChatShellProps }
 
 /** The whole chat experience: sidebar, conversation with composer, and the right panel. */
 export function ChatShell({ client, workspace, host, initialPane }: ChatShellProps) {
@@ -72,24 +53,31 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
     )
     const dialogs = useShellDialogState()
     const { openLink, openSettings } = dialogs
-    const ready = state.engine.state === 'ready'
+    const providerMissing = useProviderMissing(
+        client,
+        host,
+        state.engine.state === 'ready',
+        dialogs.settingsOpen
+    )
     const folder = session?.cwd || state.workspace
+    const own = hostFor(host, folder)
     const worktrees = useWorktrees(host)
-    const { startIn, startInWorktree, chooseFolder, titleOf, actions, recent, place } =
-        useShellActions(store, state, local, host, worktrees)
+    const shell = useShellActions(store, state, local, host, worktrees)
+    const { titleOf, recent } = shell
     const { model, known } = useSidebarModel(state, local, needsYou, worktrees.map, recent)
     const repos = useGitRepos(host, [...recent, ...model.groups.map(g => g.cwd)])
 
     const history = useSessionHistory(
         state.activeId,
         id => void store.openSession(id),
-        useCallback(id => known.has(id), [known])
+        useCallback(id => known.has(id), [known]),
+        titleOf
     )
     const jobs = useJobsApi(store, state, session)
     const split = useSplit(store, state, titleOf)
-    const { toggle: toggleSplit } = split
     const finding = useFindTarget(split.open)
-    const { openChats, searchText, saved } = useChatSearch(store, state, finding.findIn)
+    const hidden = useCallback((id: string) => local.metaMap[id]?.deleted === true, [local.metaMap])
+    const { openChats, searchText, saved } = useChatSearch(store, state, finding.findIn, hidden)
     useShellShortcuts({
         dispatch,
         host,
@@ -97,53 +85,40 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
         onSearch: dialogs.search,
         onNewChat: dialogs.newChat,
         onSettings: useCallback(() => openSettings(), [openSettings]),
-        onSplit: toggleSplit,
+        onSplit: split.toggle,
         onFind: finding.find,
         onTextSize: text.change,
     })
-    useNewChatDefaults(store, prefs)
-
-    useRestore({
+    useShellUpkeep({
         store,
         state,
-        memory: local.memory,
-        remembered: local.remembered,
-        loaded: local.loaded,
-        enabled: prefs.restoreLastChat,
-    })
-    useBackgroundAlerts({
+        local,
         host,
-        activeId: state.activeId,
-        sessions: state.sessions,
+        workspace,
+        folder,
         needsYou,
         asking,
         titleOf,
         alsoVisible: split.id,
-        notifications: prefs.notifications,
+        openChats,
     })
-    useKeepAwake(
-        host,
-        openChats.some(c => c.turn.status !== 'idle'),
-        prefs.keepAwake
-    )
-    useEffect(() => {
-        if (workspace) local.memory.visit(workspace)
-    }, [workspace, local.memory])
-    useEffect(() => {
-        if (folder) void host.requestWorkspace?.(folder)
-    }, [host, folder])
-    useEffect(() => host.onNotificationOpen?.(id => void store.openSession(id)), [host, store])
     const contexts = useContextSlots(host, layout.pane, dispatch)
     const review = useReview(layout.pane, dispatch)
 
     const resize = { layout, dispatch, scale: text.scale }
 
+    const extras = useShellExtras(host, store, state, known, local, root)
     const update = useUpdates({ host, store, state, needsYou, local, openLink, container: root })
     return (
         <ShellProviders
             root={root}
             scale={text.scale}
+            host={host}
+            extras={extras}
             settings={local.settings}
+            providerMissing={providerMissing}
+            onMcpSettings={() => openSettings('MCP servers')}
+            onSpending={state.features.spending ? dialogs.openSpending : undefined}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
             }
@@ -162,105 +137,24 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     } as React.CSSProperties
                 }
             >
-                <Sidebar
-                    open={layout.sidebarOpen}
-                    controls={
-                        <NavControls
-                            sidebarOpen={layout.sidebarOpen}
-                            onToggleSidebar={() => dispatch({ type: 'toggle_sidebar' })}
-                            history={history}
-                        />
-                    }
-                    model={model}
-                    list={state.list}
-                    activeId={state.activeId}
-                    recent={recent}
-                    features={state.features}
-                    engine={state.engine}
-                    disabled={!ready}
+                <ShellSidebar
+                    {...{ layout, dispatch, history, state, store, host, local, shell, model }}
+                    {...{ dialogs, searchText, saved, repos, extras }}
                     banner={update.banner ?? host.banner}
-                    searchSignal={dialogs.searchSignal}
-                    searchText={searchText}
-                    saved={saved}
-                    newChatSignal={dialogs.newChatSignal}
-                    shortcuts={{ search: KEYS.search, newChat: KEYS.newChat }}
-                    onNewIn={startIn}
-                    worktree={
-                        host.worktrees
-                            ? {
-                                  isRepo: cwd => repos.has(cwd),
-                                  onNew: cwd => void startInWorktree(cwd),
-                              }
-                            : undefined
-                    }
-                    actions={actions}
-                    onRetry={() => void store.refreshList()}
-                    onAbout={mode => dialogs.openAbout(mode, host.about !== undefined)}
-                    onSkills={state.features.skills ? dialogs.openSkills : undefined}
-                    onSettings={() => openSettings()}
-                    onOpenFolder={host.pickWorkspace ? () => void chooseFolder() : undefined}
                     resizer={<PaneResizer {...resize} pane="sidebar" />}
                 />
-                <main className="saya-main" aria-label="Chat">
-                    <Header
-                        title={titleOf(state.activeId)}
-                        sessionId={state.activeId}
-                        sidebarOpen={layout.sidebarOpen}
-                        panelOpen={layout.panelOpen}
-                        history={history}
-                        context={contexts.slot(session, store, folder, true)}
-                        prChip={<ShipChip ship={host.ship} folder={folder} prefs={prefs} />}
-                        onToggleSidebar={() => dispatch({ type: 'toggle_sidebar' })}
-                        onTogglePanel={() => dispatch({ type: 'toggle_panel' })}
-                        onToggleSplit={toggleSplit}
-                        split={split.open}
-                    />
-                    <div className="saya-chats" data-split={split.open ? 'true' : undefined}>
-                        <section className="saya-chat-pane" aria-label="Chat in view">
-                            <Conversation
-                                store={store}
-                                state={state}
-                                session={session}
-                                folder={folder}
-                                asks={asksFor(attention, state.activeId)}
-                                host={host}
-                                onOpenLink={openLink}
-                                onShowActivity={() =>
-                                    dispatch({ type: 'open_pane', pane: 'activity' })
-                                }
-                                onShowChange={host.git ? review.showChange : undefined}
-                                titleOf={titleOf}
-                                place={place}
-                                insertion={review.insertion}
-                                context={contexts.slot(session, store, folder, true)}
-                                findSignal={finding.signalFor('first')}
-                                onChooseFolder={
-                                    host.pickWorkspace ? () => void chooseFolder() : undefined
-                                }
-                            />
-                        </section>
-                        {split.open && (
-                            <SplitPane
-                                store={store}
-                                state={state}
-                                split={split}
-                                attention={attention}
-                                host={host}
-                                onOpenLink={openLink}
-                                findSignal={finding.signalFor('second')}
-                                contextFor={(view, actions) =>
-                                    contexts.slot(view, actions, view.cwd, false)
-                                }
-                            />
-                        )}
-                    </div>
-                </main>
+                <ChatMain
+                    {...{ store, state, session, folder, own, prefs, attention, host }}
+                    {...{ layout, dispatch, history, shell, contexts, review, finding, split }}
+                    onOpenLink={openLink}
+                />
                 <ShortcutsHelp />
                 <RightPanel
                     open={layout.panelOpen}
                     pane={layout.pane}
                     session={session}
-                    host={host}
+                    host={own}
+                    saveFiles={shell.place.files?.onSave}
                     jobs={jobs}
                     folder={folder}
                     fileRequest={contexts.fileRequest}
@@ -284,6 +178,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     onPrefs={patch => local.settings.update(patch)}
                     settingsOpen={dialogs.settingsOpen}
                     settingsSection={dialogs.settingsSection}
+                    spendingTarget={dialogs.spendingTarget}
                     onCloseSettings={dialogs.closeSettings}
                     skillsOpen={dialogs.skillsOpen}
                     onCloseSkills={dialogs.closeSkills}
@@ -294,6 +189,8 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     needsYou={needsYou.size}
                     onNewChat={dialogs.newChat}
                 />
+                {extras.view}
+                {shell.views}
             </div>
         </ShellProviders>
     )

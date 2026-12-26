@@ -42,12 +42,12 @@ describe('Settings: opening', () => {
         expect(first.getAllByRole('tab').map(t => t.textContent)).toEqual([
             'General',
             'Chats',
-            'Instructions',
             'Shortcuts',
+            'Instructions',
             'Engine',
             'About',
         ])
-        await userEvent.click(first.getByRole('button', { name: 'Close' }))
+        await userEvent.click(first.getByRole('button', { name: 'Close settings' }))
         expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
         await userEvent.click(screen.getByRole('button', { name: 'More' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: /^Settings/ }))
@@ -95,7 +95,7 @@ describe('Settings: General', () => {
             scriptedSetup(60)
         )
         await userEvent.type(
-            screen.getByRole('combobox', { name: 'Message' }),
+            screen.getByRole('textbox', { name: 'Message' }),
             'update the summary{Enter}'
         )
         await userEvent.click(screen.getByRole('button', { name: 'New chat' }))
@@ -137,13 +137,13 @@ describe('Settings: Chats', () => {
         await goTo('Chats')
         expect(dialog.getByRole('combobox', { name: 'Permission mode' })).toBeDisabled()
         await userEvent.keyboard('{Escape}')
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), '/help{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '/help{Enter}')
         await waitFor(() => expect(storeFor(setup.client).active()).toBeDefined())
         const again = await openSettings()
         await goTo('Chats')
         const mode = again.getByRole('combobox', { name: 'Permission mode' })
         expect([...within(mode).getAllByRole('option')].map(o => o.textContent)).toEqual([
-            "The engine's choice",
+            'Default',
             'Ask',
             'Accept edits',
             'Read only',
@@ -158,7 +158,7 @@ describe('Settings: Chats', () => {
         await userEvent.keyboard('{Escape}')
         await userEvent.click(screen.getByRole('button', { name: 'New chat' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: 'notes' }))
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), '/help{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '/help{Enter}')
         await waitFor(() => {
             const view = storeFor(setup.client).active()
             expect(view?.modes?.currentModeId).toBe('read-only')
@@ -181,7 +181,7 @@ describe('Settings: Chats', () => {
             configOptions: [],
         }))
         await mount({ settings: memory({ defaultMode: 'bypass' }) }, setup)
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'hello{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hello{Enter}')
         await waitFor(() => expect(storeFor(setup.client).active()).toBeDefined())
         const dialog = await openSettings()
         await goTo('Chats')

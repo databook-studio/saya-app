@@ -13,7 +13,7 @@ function setup(port = new FakeEnginePort(), h = host()) {
     return { port, host: h, ...view }
 }
 
-const composer = () => screen.findByRole('combobox', { name: 'Message' })
+const composer = () => screen.findByRole('textbox', { name: 'Message' })
 
 /** The real chat, with a folder chosen and the engine connected. */
 async function chatReady() {
@@ -54,11 +54,13 @@ describe('App shell', () => {
         expect((JSON.parse(frame).params as { cwd: string }).cwd).toBe('/work/notes')
     })
 
-    it('advertises askUser, and not insertText: it shows questions but has no editor', async () => {
+    it('advertises questions and spending notices, and not insertText: it has no editor', async () => {
         const { port } = setup()
         await screen.findByRole('heading', { name: /choose a folder to start/i })
         const init = JSON.parse(port.sent[0] ?? '{}') as { params: { clientCapabilities: object } }
-        expect(init.params.clientCapabilities).toEqual({ _meta: { saya: { askUser: true } } })
+        expect(init.params.clientCapabilities).toEqual({
+            _meta: { saya: { askUser: true, spending: true } },
+        })
     })
 
     it('survives React StrictMode: one engine, one initialize', async () => {

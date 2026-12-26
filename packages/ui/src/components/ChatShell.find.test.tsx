@@ -13,7 +13,7 @@ async function mount() {
             host={{ openExternal: vi.fn() }}
         />
     )
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
 }
 const press = (code: string) => fireEvent.keyDown(window, { code, metaKey: true })
 const bars = () => screen.queryAllByRole('search')
@@ -21,7 +21,7 @@ const bars = () => screen.queryAllByRole('search')
 describe('ChatShell: find in chat', () => {
     it('opens on Cmd+F and gives the focus back to the message box on Escape', async () => {
         await mount()
-        const box = screen.getByRole('combobox', { name: 'Message' })
+        const box = screen.getByRole('textbox', { name: 'Message' })
         box.focus()
         press('KeyF')
         expect(screen.getByRole('searchbox', { name: 'Find in chat' })).toHaveFocus()
@@ -39,14 +39,14 @@ describe('ChatShell: find in chat', () => {
             picker,
             within(picker).getByRole('option', { name: 'Summarise the meeting notes' })
         )
-        const second = await within(pane).findByRole('combobox', { name: 'Message' })
+        const second = await within(pane).findByRole('textbox', { name: 'Message' })
         await waitFor(() => expect(second).toBeEnabled())
         await userEvent.click(second)
         press('KeyF')
         expect(bars()).toHaveLength(1)
         expect(within(pane).getByRole('searchbox', { name: 'Find in chat' })).toHaveFocus()
         const first = screen.getByRole('region', { name: 'Chat in view' })
-        await userEvent.click(within(first).getByRole('combobox', { name: 'Message' }))
+        await userEvent.click(within(first).getByRole('textbox', { name: 'Message' }))
         press('KeyF')
         expect(bars()).toHaveLength(1)
         expect(within(first).getByRole('searchbox', { name: 'Find in chat' })).toHaveFocus()

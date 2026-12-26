@@ -221,6 +221,18 @@
     color: var(--saya-text-primary);
 }
 
+.saya-picker-sizer {
+    visibility: hidden;
+    white-space: pre;
+    padding: 2px 1.125rem 2px var(--saya-space-xs);
+}
+
+.saya-picker-fit select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+}
+
 .saya-picker svg {
     position: absolute;
     right: 0.25rem;
