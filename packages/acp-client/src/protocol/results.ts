@@ -1,5 +1,7 @@
 import { stopGuardOf, type StopGuard } from './stop-guard'
 import { parseDocumentsRead, type DocumentRead } from '../saya/documents'
+import { spendingStopOf } from '../saya/spending'
+import type { SpendingStop } from '../saya/spending-types'
 import { plainPath } from './paths'
 import { parseSayaCapabilities, type SayaAgentCapabilities } from '../saya/capabilities'
 import { parseWorkspaceAccess, type WorkspaceAccess } from '../saya/workspace'
@@ -190,6 +192,8 @@ export interface TurnUsage {
 export interface PromptResult {
     /** Why the turn paused, when a guard paused it. */
     stopped?: StopGuard
+    /** The spending limit it paused at, when that was the reason. */
+    spending?: SpendingStop
     stopReason: StopReason
     usage?: TurnUsage
     /** The turn this prompt recorded (`_meta.saya.messageId`), when the engine names it. */
@@ -208,6 +212,8 @@ export function parsePromptResult(value: unknown): PromptResult {
     if (messageId) result.messageId = messageId
     const stopped = stopGuardOf(o._meta)
     if (stopped) result.stopped = stopped
+    const spending = stopped === 'cost' ? spendingStopOf(o._meta) : undefined
+    if (spending) result.spending = spending
     const documents = parseDocumentsRead(o._meta)
     if (documents) result.documents = documents
     return result

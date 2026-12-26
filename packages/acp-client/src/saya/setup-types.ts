@@ -1,4 +1,5 @@
 import type { McpEntry, McpStatement, WebSearchChange, WebSearchStatus } from './mcp-types'
+import type { SpendingChange } from './spending-types'
 import type { EscalationWhen, ProfileChanges, ReviewAuto, RoleChanges } from './phase-types'
 
 export type KeySource = 'env' | 'keyring' | 'file' | 'none'
@@ -84,6 +85,8 @@ export interface SetupPlanRequest {
     mcp?: McpEntry[]
     /** The search service to set or remove, where the engine offers it. */
     webSearch?: WebSearchChange
+    /** Spending limits and prices, where the engine offers them. Only for the person's own act. */
+    spending?: SpendingChange
 }
 
 /** One config key: `ai.provider`, `ai.model`, `ai.base_url` or `ai.api_key`. */

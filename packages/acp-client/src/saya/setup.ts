@@ -33,6 +33,7 @@ import type {
 import { hasMcpConfig } from './mcp'
 import { parseWebSearchTest } from './mcp-parse'
 import type { WebSearchTest } from './mcp-types'
+import { checkSpendingChange } from './spending'
 
 export type * from './setup-types'
 
@@ -41,6 +42,7 @@ const versionOf = (c: AgentCapabilities) => c.saya.setup?.version ?? 1
 const has = (c: AgentCapabilities) => c.saya.setup !== undefined
 const hasV2 = (c: AgentCapabilities) => has(c) && versionOf(c) >= 2
 const hasWebSearch = (c: AgentCapabilities) => c.saya.setup?.webSearch !== undefined
+const hasSpending = (c: AgentCapabilities) => c.saya.spending !== undefined
 /** Review, fallback and escalation arrive with phase models version 2. */
 export const hasReviewEscalate = (c: AgentCapabilities) => (c.saya.phaseModels?.version ?? 0) >= 2
 
@@ -134,6 +136,11 @@ export class SayaSetup {
         if (request.webSearch !== undefined) {
             this.host.require('_meta.saya.setup.webSearch', hasWebSearch)
             params.webSearch = request.webSearch
+        }
+        if (request.spending !== undefined) {
+            this.host.require('_meta.saya.spending', hasSpending)
+            checkSpendingChange(request.spending)
+            params.spending = request.spending
         }
         return parsePlan(method, await this.call(method, params, { signal }))
     }

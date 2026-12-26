@@ -1,5 +1,6 @@
 import { isObj, Reader } from '../protocol/guards'
 import { parseDocumentLimits, type DocumentLimits } from './documents'
+import { parseSpendingOffer } from './spending'
 
 export type InsertTarget = 'cursor' | 'newCell'
 
@@ -43,6 +44,8 @@ export interface SayaAgentCapabilities {
     bypass?: { allowed: boolean }
     /** First-run setup methods, usable before a session. `version` is 1 when the engine sent none. */
     setup?: { version: number; webSearch?: { providers: ('searxng' | 'brave')[]; test: boolean } }
+    /** What model calls cost, the person's limits and prices. In US dollars. */
+    spending?: { nearPercent: number; maxPrices: number }
     /** Model profiles, per-phase roles and per-chat overrides. */
     phaseModels?: { version: number }
     /** Background workers (1) and the team surface: list, messages, send, control (2). */
@@ -60,6 +63,8 @@ export interface SayaClientCapabilities {
     askUser?: true
     reminders?: true
     generateTitles?: true
+    /** The host shows `_saya/spending/notice`. */
+    spending?: true
 }
 
 /**
@@ -186,6 +191,8 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
                 test: search.test === true,
             }
     }
+    const spending = parseSpendingOffer(saya.spending)
+    if (spending) out.spending = spending
     if (isObj(saya.phaseModels)) {
         const version = saya.phaseModels.version
         out.phaseModels = { version: typeof version === 'number' && version >= 1 ? version : 1 }

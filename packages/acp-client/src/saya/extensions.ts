@@ -38,6 +38,8 @@ import { SayaTeam } from './team-api'
 import { parseCommands, type AvailableCommand } from '../protocol/updates'
 import { parseMemoryItem, type MemoryItem } from './session-details'
 import { parseSearchResult, SESSIONS_SEARCH_METHOD, type SearchResult } from './search'
+import { parseSpending, SPENDING_GET_METHOD } from './spending'
+import type { SpendingReport } from './spending-types'
 import { UNTIMED } from './untimed'
 
 /** What the extension calls need from the client: a request, and the capability gate. */
@@ -168,6 +170,13 @@ export class SayaExtensions {
         this.host.require('_meta.saya.sessionSearch', c => c.saya.sessionSearch !== undefined)
         const call = this.host.call(SESSIONS_SEARCH_METHOD, { query }, { signal })
         return parseSearchResult(await call)
+    }
+
+    /** What was spent, against which limits; with a chat, that chat's too. Reads only. */
+    async spending(sessionId?: string, signal?: AbortSignal): Promise<SpendingReport> {
+        this.host.require('_meta.saya.spending', c => c.saya.spending !== undefined)
+        const params = sessionId === undefined ? {} : { sessionId }
+        return parseSpending(await this.host.call(SPENDING_GET_METHOD, params, { signal }))
     }
 
     /** Adds one line to `MEMORY.md`, for the folder unless `everywhere`. */

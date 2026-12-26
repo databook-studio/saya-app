@@ -15,6 +15,7 @@ export function initializeParams(options: AcpClientOptions): Record<string, unkn
     if (options.handlers?.askUser) saya.askUser = true
     if (options.handlers?.reminder) saya.reminders = true
     if (options.generateTitles) saya.generateTitles = true
+    if (options.spendingNotices) saya.spending = true
     if (Object.keys(saya).length > 0) clientCapabilities._meta = { saya }
     const params: Record<string, unknown> = {
         protocolVersion: SUPPORTED_ACP_RANGE.max,
