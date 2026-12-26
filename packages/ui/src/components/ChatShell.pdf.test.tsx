@@ -138,7 +138,9 @@ describe('ChatShell: PDFs', () => {
             await screen.findByText('big.pdf is too large to attach (over 98 KB).')
         ).toBeVisible()
         await pick(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'))
-        expect(await screen.findByText('You can attach up to 2 documents.')).toBeVisible()
+        expect(
+            await screen.findByText('c.pdf was not attached: 2 documents at most in one message.')
+        ).toBeVisible()
         expect(s.prompts).toHaveLength(0)
     })
 

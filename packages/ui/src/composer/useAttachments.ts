@@ -14,6 +14,7 @@ import type { Codec } from './image-fit'
 import { applyFit, fitAll, inTurn, sentLength } from './image-room'
 import { documentAttachment, documentRefusal, pickedType, readDocument } from './document-attach'
 import { documentType, olderFormHint } from './document-kind'
+import { leftOut, leftOutText, type LeftOut } from './left-out'
 import { readTextFile, textAttachment, type AttachLimits } from './file-attach'
 
 /** A dropped file the host read: its first bytes, or for a document the whole of it. */
@@ -34,6 +35,13 @@ export interface Accepts {
     room?: () => number
     /** How images are drawn again; the browser's own when absent. */
     codec?: Codec
+}
+
+const NOT_TAKEN = (name: string) => leftOut(name, 'this engine cannot take attached files.')
+
+function older(name: string, documents: DocumentLimits | undefined): LeftOut | undefined {
+    const error = olderFormHint(name, documents)
+    return error ? { name, error } : undefined
 }
 
 /**
@@ -74,20 +82,24 @@ export function useAttachments(
     const add = useCallback(
         async (picked: readonly File[]) => {
             book.update(key, d => ({ ...d, refusal: undefined }))
-            const refuse = (why: string) =>
-                book.update(key, d => ({ ...d, refusal: d.refusal ?? why }))
+            const out: LeftOut[] = []
+            const refuse = (file: LeftOut) => {
+                out.push(file)
+                book.update(key, d => ({ ...d, refusal: leftOutText(out) }))
+            }
             for (const file of picked) {
+                const { name } = file
                 const image = (IMAGE_TYPES as readonly string[]).includes(file.type)
                 const type = documents && !image ? await pickedType(file, documents) : undefined
                 if (image) {
                     if (!images) {
-                        refuse('This model does not take images.')
+                        refuse(leftOut(name, 'this model does not take pictures.'))
                         continue
                     }
                     await inTurn(book, key, async () => {
                         const held = book.get(key).attachments
                         const result = await readImage(file, held.length)
-                        if ('error' in result) return refuse(result.error)
+                        if ('error' in result) return refuse(result)
                         const { id } = result.ok
                         const all = [...held, result.ok]
                         const fitted = room.current
@@ -95,7 +107,7 @@ export function useAttachments(
                             : { items: all, refused: [] }
                         // The newest is the one that does not fit with the rest.
                         const why = fitted.refused.find(r => r.id === id) ?? fitted.refused[0]
-                        if (why) return refuse(why.error)
+                        if (why) return refuse({ name, error: why.error })
                         applyFit(book, key, fitted.items)
                         const added = fitted.items[fitted.items.length - 1]!
                         book.update(key, d => ({
@@ -113,18 +125,14 @@ export function useAttachments(
                             documents,
                             room.current?.()
                         )
-                        if ('error' in result) return refuse(result.error)
+                        if ('error' in result) return refuse(result)
                         book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
                     })
                 } else if (!limits) {
-                    refuse(
-                        olderFormHint(file.name, documents) ??
-                            'This engine cannot take attached files.'
-                    )
+                    refuse(older(name, documents) ?? NOT_TAKEN(name))
                 } else {
                     const result = await readTextFile(file, book.get(key).files, limits)
-                    if ('error' in result)
-                        refuse(olderFormHint(file.name, documents) ?? result.error)
+                    if ('error' in result) refuse(older(name, documents) ?? result)
                     else book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
                 }
             }
@@ -134,6 +142,7 @@ export function useAttachments(
     /** Files the host already read (dropped from outside the folder). */
     const addRead = useCallback(
         (read: readonly ReadFile[]) => {
+            const out: LeftOut[] = []
             for (const file of read) {
                 const kept = book.get(key).files
                 const head = new Uint8Array(file.head)
@@ -142,18 +151,20 @@ export function useAttachments(
                     documents &&
                     type &&
                     (documentRefusal(file.name, file.size, kept, documents, room.current?.()) ??
-                        (file.data === undefined ? `${file.name} could not be read.` : undefined))
+                        (file.data === undefined
+                            ? { name: file.name, error: `${file.name} could not be read.` }
+                            : undefined))
                 const result = type
                     ? why
-                        ? { error: why }
+                        ? why
                         : { ok: documentAttachment(file.name, type, file.size, file.data!) }
                     : limits
                       ? textAttachment(file.name, file.size, head, kept, limits)
-                      : { error: 'This engine cannot take attached files.' }
-                const hint = 'error' in result && !type && olderFormHint(file.name, documents)
-                if ('error' in result)
-                    book.update(key, d => ({ ...d, refusal: hint || result.error }))
-                else book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
+                      : NOT_TAKEN(file.name)
+                if ('error' in result) {
+                    out.push((!type && older(file.name, documents)) || result)
+                    book.update(key, d => ({ ...d, refusal: leftOutText(out) }))
+                } else book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
             }
         },
         [book, key, limits, documents]

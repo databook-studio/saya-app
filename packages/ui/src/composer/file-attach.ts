@@ -1,4 +1,5 @@
 import type { ContextItem } from '@saya/acp-client'
+import { leftOut, type LeftOut } from './left-out'
 
 /** What the engine takes as attached context (`contextAttach` in `initialize`). */
 export interface AttachLimits {
@@ -23,7 +24,7 @@ export interface TextAttachment {
     type?: string
 }
 
-export type TextResult = { ok: TextAttachment } | { error: string }
+export type TextResult = { ok: TextAttachment } | LeftOut
 
 /** Larger files are refused outright rather than sent as a sliver. */
 export const MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -69,23 +70,24 @@ export function textAttachment(
 ): TextResult {
     const kept = waiting.filter(f => f.data === undefined)
     if (kept.length >= limits.maxItems)
-        return { error: `You can attach up to ${limits.maxItems} files.` }
+        return leftOut(name, `${limits.maxItems} files at most in one message.`)
     // Picked and pasted images take the image path; one dropped from the desktop ends up here.
     if (/\.(png|jpe?g|webp|gif)$/i.test(name))
-        return { error: `${name} is an image: add it with "Attach files" or paste it.` }
-    if (isPdf(name, head)) return { error: 'This engine cannot read PDF files.' }
+        return { name, error: `${name} is an image: add it with "Attach files" or paste it.` }
+    if (isPdf(name, head)) return leftOut(name, 'this engine cannot read PDF files.')
     if (size > MAX_FILE_BYTES)
         return {
+            name,
             error: `${name} is too large to attach (over ${MAX_FILE_BYTES / 1024 / 1024} MB).`,
         }
-    if (size === 0) return { error: `${name} is empty.` }
+    if (size === 0) return { name, error: `${name} is empty.` }
     const used = kept.reduce((sum, f) => sum + byteLength(f.text), 0)
     const room = limits.maxTotalBytes - used - ITEM_OVERHEAD * (kept.length + 1)
     const allowed = Math.min(limits.maxItemBytes, room)
     if (allowed < Math.min(LEAST_WORTH_SENDING, size))
-        return { error: 'These files are too much text for one message.' }
+        return leftOut(name, 'there is too much text for one message.')
     const text = decode(head.subarray(0, allowed))
-    if (text === undefined) return { error: `${name} is not a text file.` }
+    if (text === undefined) return { name, error: `${name} is not a text file.` }
     return { ok: { id: nextFileId(), name, size, text, cut: size > allowed } }
 }
 
@@ -103,7 +105,7 @@ export async function readTextFile(
     limits: AttachLimits
 ): Promise<TextResult> {
     const head = await readHead(file).catch(() => undefined)
-    if (!head) return { error: `${file.name} could not be read.` }
+    if (!head) return { name: file.name, error: `${file.name} could not be read.` }
     return textAttachment(file.name, file.size, head, kept, limits)
 }
 

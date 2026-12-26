@@ -253,7 +253,7 @@ describe('ChatShell: images', () => {
             applyAccept: false,
         })
         expect(
-            await screen.findByText('This engine cannot take attached files.')
+            await screen.findByText(/was not attached: this engine cannot take attached files\./)
         ).toBeInTheDocument()
     })
 })
