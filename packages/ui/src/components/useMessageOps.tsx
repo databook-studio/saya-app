@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { ChatActions } from '../state/chat-actions'
 import { sessionTitle } from '../state/selectors'
 import type { EngineFeatures, SessionView } from '../state/types'
+import type { Again } from '../state/sent-parts'
 import type { MessageOps } from '../transcript/message-ops'
 import { RewindDialog } from './RewindDialog'
 
@@ -13,7 +14,7 @@ type Args = {
     /** The chat's name as the sidebar shows it (a rename counts). */
     titleOf?: ((id: string | undefined) => string) | undefined
     /** Puts text in this chat's composer for editing. */
-    fill: (text: string) => void
+    fill: (text: string, again?: Again) => void
 }
 
 /**
@@ -24,7 +25,7 @@ export function useMessageOps({ sender, session, features, titleOf, fill }: Args
     ops: MessageOps | undefined
     dialog: ReactNode
 } {
-    const [pending, setPending] = useState<{ target: string; text: string } | undefined>()
+    const [pending, setPending] = useState<Parameters<NonNullable<MessageOps['rewind']>>[0]>()
     const scopes = features.rewind
     const canFork = features.fork === true
     const beforeFirst = features.rewindFirst
@@ -48,7 +49,7 @@ export function useMessageOps({ sender, session, features, titleOf, fill }: Args
                 onRewind={(scope, dryRun) => sender.rewind(pending.target, scope, dryRun)}
                 onDone={scope => {
                     // The conversation went back: the message is yours to edit and send again.
-                    if (scope !== 'files') fill(pending.text)
+                    if (scope !== 'files') fill(pending.text, pending.again)
                     setPending(undefined)
                 }}
                 onClose={() => setPending(undefined)}

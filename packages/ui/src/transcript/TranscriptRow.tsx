@@ -1,5 +1,7 @@
+import { againOf, type Again, type UserItem } from '../state/sent-parts'
 import { Check } from 'lucide-react'
-import { memo, type ComponentProps } from 'react'
+import { memo, useContext, type ComponentProps } from 'react'
+import { DocumentsContext } from '../composer/documents-context'
 import { MessageDocuments } from './MessageDocuments'
 import type { ToolCallView, TranscriptItem } from '../state/types'
 import { AgentMessage } from './AgentMessage'
@@ -21,11 +23,11 @@ type Props = {
     onShowActivity?: () => void
     onShowChange?: (path: string) => void
     /** Your message back into the composer; given only while the chat is idle. */
-    onEdit?: (text: string) => void
+    onEdit?: (text: string, again?: Again) => void
     /** Resend the prompt before the last reply; given only while the chat is idle. */
-    onRetry?: (prompt: string) => void
-    /** The prompt the last reply answered, on that reply's row only. */
-    retryPrompt?: string
+    onRetry?: (prompt: string, again?: Again) => void
+    /** The message the last reply answered, on that reply's row only. */
+    retryOf?: UserItem
     /** Rewind and fork, given only while the chat is idle. */
     ops?: MessageOps
     /** On the failed turn's error only. */
@@ -48,12 +50,21 @@ export const TranscriptRow = memo(function TranscriptRow({
     onShowChange,
     onEdit,
     onRetry,
-    retryPrompt,
+    retryOf,
     ops,
     rewindTarget,
     onRetryFailed,
     onContinue,
 }: Props) {
+    const kept = useContext(DocumentsContext)
+    const sent = (of: UserItem) =>
+        againOf(of, of.origin === 'engine' && of.messageId ? kept?.lost(of.messageId) : undefined)
+    /** Hands a message on with what it was sent with, when that was more than its text. */
+    const hand = (to: (text: string, again?: Again) => void, of: UserItem) => {
+        const again = sent(of)
+        if (again) to(of.text, again)
+        else to(of.text)
+    }
     switch (item.kind) {
         case 'user':
             return (
@@ -69,10 +80,15 @@ export const TranscriptRow = memo(function TranscriptRow({
                     <MessageActions
                         own
                         text={item.text}
-                        onEdit={onEdit}
+                        onEdit={onEdit && (() => hand(onEdit, item))}
                         onRewind={
                             ops?.rewind && rewindTarget
-                                ? () => ops.rewind?.({ target: rewindTarget, text: item.text })
+                                ? () =>
+                                      ops.rewind?.({
+                                          target: rewindTarget,
+                                          text: item.text,
+                                          again: sent(item),
+                                      })
                                 : undefined
                         }
                         onFork={forkOf(ops, item.messageId)}
@@ -85,11 +101,7 @@ export const TranscriptRow = memo(function TranscriptRow({
                 <AgentMessage
                     text={item.text}
                     onOpenLink={onOpenLink}
-                    onRetry={
-                        onRetry && retryPrompt !== undefined
-                            ? () => onRetry(retryPrompt)
-                            : undefined
-                    }
+                    onRetry={onRetry && retryOf ? () => hand(onRetry, retryOf) : undefined}
                     onFork={forkOf(ops, item.messageId)}
                 />
             )

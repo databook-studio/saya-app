@@ -126,7 +126,7 @@ describe('ChatShell: PDFs', () => {
         const frame = s.engine.received.find(f => f.method === 'session/prompt')!
         const message = 'report.pdf: this PDF is password protected'
         s.engine.send({ id: frame.id, error: { code: -32602, message } })
-        expect(await screen.findByText(message)).toBeInTheDocument()
+        expect(await screen.findByText(new RegExp(`^${message}\\. Remove it`))).toBeVisible()
         expect(await chips()).toHaveTextContent('report.pdf')
         expect(box()).toHaveValue('what does it say?')
     })

@@ -1,3 +1,4 @@
+import type { Again } from '../state/sent-parts'
 import type { FindSignal } from './FindBar'
 import { ArrowDown, Loader2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
@@ -23,9 +24,9 @@ type Props = {
     /** Opens a file in the Changes pane. Absent: nothing links to it. */
     onShowChange?: (path: string) => void
     /** Edit and resend: your message goes back to the composer. Absent: no such button. */
-    onEdit?: (text: string) => void
+    onEdit?: (text: string, again?: Again) => void
     /** Retry: resend the prompt before the last reply. Absent: no such button. */
-    onRetry?: (prompt: string) => void
+    onRetry?: (prompt: string, again?: Again) => void
     /** Rewind and fork on named messages. Absent: no such buttons. */
     history?: MessageOps
     /** Sends the failed turn's message again. */

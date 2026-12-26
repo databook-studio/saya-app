@@ -5,6 +5,7 @@ import { blockText } from './content'
 import { endedText } from './ended'
 import { applyPhaseUpdate } from './phases'
 import { trimPictures } from './kept-pictures'
+import { trimParts } from './sent-parts'
 import { guardStop, STOP_NOTICES } from './engine-words'
 import { pausedTurn } from './paused-turn'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
@@ -59,10 +60,11 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 ...(action.images?.length ? { images: action.images } : {}),
                 ...(action.pictures?.length ? { pictures: action.pictures } : {}),
                 ...(action.documents?.length ? { documents: action.documents } : {}),
+                ...(action.parts ? { parts: action.parts } : {}),
             })
             return {
                 ...next,
-                items: action.pictures?.length ? trimPictures(next.items) : next.items,
+                items: trimParts(action.pictures?.length ? trimPictures(next.items) : next.items),
                 turn: { status: 'running' },
                 failedPrompt: undefined,
                 ...(view.busy ? { busy: { ...view.busy, active: false } } : {}),
@@ -121,6 +123,7 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 text: action.text,
                 seq: (view.failedPrompt?.seq ?? 0) + 1,
                 ...(action.handBack ? { handBack: true } : {}),
+                ...(action.hopeless ? { hopeless: true } : {}),
             }
             return { ...next, turn: { status: 'idle' }, retry: undefined, failedPrompt }
         }

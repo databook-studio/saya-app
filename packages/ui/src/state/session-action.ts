@@ -12,6 +12,7 @@ import type {
     WorkspaceAccess,
 } from '@saya/acp-client'
 import type { MessageDocument } from './message-documents'
+import type { SentParts } from './sent-parts'
 import type { TurnReason } from './turn-error'
 import type { UnreadKind } from './types'
 
@@ -35,6 +36,7 @@ export type SessionAction =
           images?: string[]
           pictures?: string[]
           documents?: MessageDocument[]
+          parts?: SentParts
       }
     | {
           type: 'prompt_done'
@@ -53,6 +55,8 @@ export type SessionAction =
           type: 'prompt_failed'
           /** Refused for what it carries: the whole message goes back to its box. */
           handBack?: boolean
+          /** The same message would be refused again. */
+          hopeless?: boolean
           text: string
           message: string
           reason?: TurnReason | undefined

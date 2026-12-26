@@ -89,6 +89,45 @@ describe('ChatShell: what of a document was read', () => {
         expect(within(group).getAllByRole('listitem')).toHaveLength(5)
     })
 
+    it('says nothing of the only part of a file', async () => {
+        await mount([
+            {
+                name: 'letter.docx',
+                unit: 'part',
+                pages: 1,
+                firstPage: 1,
+                lastPage: 1,
+                notes: ['part 1: 1 picture was not read'],
+            },
+        ])
+        await pick(file('letter.docx'))
+        await chips()
+        await sendIt()
+        const group = await screen.findByRole('group', { name: 'Not read in full' })
+        expect(within(group).getByRole('listitem')).toHaveTextContent(/^1 picture was not read$/)
+        expect(await shown()).toHaveTextContent(/^letter\.docx1 KB$/)
+    })
+
+    it('keeps a warning about order apart from text that was not read', async () => {
+        const order =
+            'page 1: right-to-left text, where the order of words, numbers and table cells may be wrong; check the document'
+        await mount([
+            { name: 'a.pdf', unit: 'page', pages: 1, notes: [order] },
+            { name: 'b.pdf', unit: 'page', pages: 2, notes: [order, 'page 2: 3 letters'] },
+        ])
+        await pick(file('a.pdf'), file('b.pdf'))
+        await waitFor(async () => expect(await chips()).toHaveTextContent('b.pdf'))
+        await sendIt()
+        const group = await screen.findByRole('group', { name: 'Check this document: a.pdf' })
+        expect(group).toHaveTextContent('may be wrong')
+        expect(screen.queryByRole('group', { name: 'Not read in full: a.pdf' })).toBeNull()
+        expect(screen.getByRole('group', { name: 'Check this document: b.pdf' })).toBeVisible()
+        const missing = screen.getByRole('group', { name: 'Not read in full: b.pdf' })
+        expect(within(missing).getAllByRole('listitem')).toHaveLength(1)
+        // One block, so that every heading starts at the same edge.
+        expect(missing.parentElement).toBe(group.parentElement)
+    })
+
     it('shows notes as plain text, with hidden characters written out', async () => {
         const bad = '<img src=x onerror=alert(1)> \u202epage'
         await mount([{ name: 'a.pdf', pages: 1, notes: [bad] }])

@@ -36,10 +36,10 @@ describe('textAttachment', () => {
             'b.txt is not a text file.'
         )
         expect(error(add('doc.pdf', 'text'))).toBe(
-            'doc was not attached: this engine cannot read PDF files.'
+            'doc.pdf was not attached: this engine cannot read PDF files.'
         )
         expect(error(add('doc', '%PDF-1.7 ...'))).toBe(
-            'doc.pdf was not attached: this engine cannot read PDF files.'
+            'doc was not attached: this engine cannot read PDF files.'
         )
         expect(error(add('e.txt', ''))).toBe('e.txt is empty.')
         expect(error(textAttachment('huge.log', 6 * 1024 * 1024, bytes('x'), [], limits))).toBe(
