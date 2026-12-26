@@ -9,9 +9,14 @@ import { visible } from '../utils/visible'
 import { DocumentNotes } from './DocumentNotes'
 
 /** How much of a document was read and sent, with the engine's word for its pages. */
-function amount({ unit, pages, firstPage, lastPage }: DocumentRead): string[] {
+function amount({ unit, pages, firstPage, lastPage, notes }: DocumentRead): string[] {
     // One piece of a file without pages of its own says nothing.
     if (unit === 'part' && pages === 1) return []
+    // Notes that go by sheet and cell say where better than a part of a workbook does.
+    if (unit === 'part' && notes.some(note => note.startsWith('Sheet ')))
+        return firstPage === 1 && lastPage === pages
+            ? []
+            : ['only some of it was sent to the model']
     const all = `${pages} ${pages === 1 ? unit : `${unit}s`}`
     if (firstPage === 1 && lastPage === pages) return [all]
     const some =
