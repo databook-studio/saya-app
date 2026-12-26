@@ -61,7 +61,10 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
             const [statement] = plan.mcp!
             expect(statement).toMatchObject({ found: true, foundAt: expect.any(String) })
             const tried = await mcp.test({ planId: plan.planId, name: 'viax' })
-            expect(tried).toMatchObject({ ok: true, tools: [{ name: 'hello' }] })
+            expect(tried, JSON.stringify(tried)).toMatchObject({
+                ok: true,
+                tools: [{ name: 'hello' }],
+            })
         } finally {
             rmSync(folder, { recursive: true, force: true })
         }

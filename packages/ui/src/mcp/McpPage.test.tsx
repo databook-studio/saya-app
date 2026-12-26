@@ -115,7 +115,10 @@ describe('McpPage list', () => {
     it('tests a saved server and shows what it wrote as text', async () => {
         const { api, user } = await open([SAVED])
         await user.click(screen.getByRole('button', { name: 'Test' }))
-        expect(api.test).toHaveBeenCalledWith({ name: 'docs', digest: 'd1' })
+        expect(api.test).toHaveBeenCalledWith(
+            { name: 'docs', digest: 'd1' },
+            expect.any(AbortSignal)
+        )
         expect(await screen.findByText('<img src=x>')).toBeInTheDocument()
         expect(document.querySelector('img')).toBeNull()
     })
@@ -193,7 +196,10 @@ describe('McpPage adding', () => {
         expect(api.apply).not.toHaveBeenCalled()
         expect(screen.getByText('Nothing has been started or saved yet.')).toBeVisible()
         await user.click(screen.getByRole('button', { name: 'Test' }))
-        expect(api.test).toHaveBeenCalledWith({ planId: 'plan-1', name: 'files' })
+        expect(api.test).toHaveBeenCalledWith(
+            { planId: 'plan-1', name: 'files' },
+            expect.any(AbortSignal)
+        )
         await screen.findByText('It works: 1 tool')
         expect(screen.getByText(/used once for the test. It is not saved yet/)).toBeVisible()
         await user.click(screen.getByRole('button', { name: 'Save' }))
