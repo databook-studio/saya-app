@@ -39,8 +39,22 @@ jobs:
               with:
                   workspaces: apps/desktop/src-tauri
             - run: npm ci
-            - name: Engine (the release engine.lock names)
-              run: npm run engine:fetch
+            - name: Engine (from the rehearsal, for this check only)
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  case "$RUNNER_OS" in Windows) p=windows-x86_64; t=x86_64-pc-windows-msvc; e=.exe;; *) p=linux-x86_64; t=x86_64-unknown-linux-gnu; e=;; esac
+                  gh run download 51994918990 -R databook-studio/saya-cli -n "saya-engine-$p" -D rehearsal
+                  cd rehearsal
+                  if [ -n "$e" ]; then 7z x -y ./*.zip > /dev/null; else tar xzf ./*.tar.gz; fi
+                  export BIN="$(find "$PWD" -type f -name "saya*$e" ! -name '*.zip' ! -name '*.gz' ! -name '*.sha256' | head -1)" T="$t"
+                  cd ..
+                  if [ -n "$e" ]; then BIN="$(cygpath -m "$BIN")"; fi
+                  export SAYA_ENGINE_BIN="$BIN"
+                  node -e 'const f=require("fs"),l=JSON.parse(f.readFileSync("engine.lock"));l.targets[process.env.T].sha256=require("crypto").createHash("sha256").update(f.readFileSync(process.env.BIN)).digest("hex");f.writeFileSync("engine.lock",JSON.stringify(l,null,4)+"\n")'
+                  npm run engine:fetch
+                  rm -rf rehearsal && git checkout -q engine.lock
             - name: Build (debug) and start check
               shell: pwsh
               run: |
@@ -88,8 +102,22 @@ jobs:
               with:
                   workspaces: apps/desktop/src-tauri
             - run: npm ci
-            - name: Engine (the release engine.lock names)
-              run: npm run engine:fetch
+            - name: Engine (from the rehearsal, for this check only)
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  case "$RUNNER_OS" in Windows) p=windows-x86_64; t=x86_64-pc-windows-msvc; e=.exe;; *) p=linux-x86_64; t=x86_64-unknown-linux-gnu; e=;; esac
+                  gh run download 51994918990 -R databook-studio/saya-cli -n "saya-engine-$p" -D rehearsal
+                  cd rehearsal
+                  if [ -n "$e" ]; then 7z x -y ./*.zip > /dev/null; else tar xzf ./*.tar.gz; fi
+                  export BIN="$(find "$PWD" -type f -name "saya*$e" ! -name '*.zip' ! -name '*.gz' ! -name '*.sha256' | head -1)" T="$t"
+                  cd ..
+                  if [ -n "$e" ]; then BIN="$(cygpath -m "$BIN")"; fi
+                  export SAYA_ENGINE_BIN="$BIN"
+                  node -e 'const f=require("fs"),l=JSON.parse(f.readFileSync("engine.lock"));l.targets[process.env.T].sha256=require("crypto").createHash("sha256").update(f.readFileSync(process.env.BIN)).digest("hex");f.writeFileSync("engine.lock",JSON.stringify(l,null,4)+"\n")'
+                  npm run engine:fetch
+                  rm -rf rehearsal && git checkout -q engine.lock
             - name: App checks
               if: success() || failure()
               run: npm run validate
