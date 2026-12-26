@@ -4,6 +4,7 @@ import { useId } from 'react'
 import type { PendingApproval } from '../state/approvals'
 import { visible } from '../utils/visible'
 import { actionOf, ApprovalAction } from './ApprovalAction'
+import { McpFacts } from './McpFacts'
 import { useCard } from './useCard'
 
 type Props = {
@@ -45,7 +46,7 @@ export function ApprovalCard(props: Props) {
     const descId = useId()
     const allows = options.filter(isAllow)
     const reject = options.find(isReject)
-    const action = actionOf(toolCall, servers)
+    const action = actionOf(toolCall, servers, request.mcp)
 
     const deny = () => (reject ? onChoose(id, reject.optionId) : onDeny(id))
 
@@ -89,12 +90,7 @@ export function ApprovalCard(props: Props) {
                         </dd>
                     </>
                 )}
-                {action.mcp && (
-                    <>
-                        <dt>Tool</dt>
-                        <dd className="saya-mono">{action.mcp}</dd>
-                    </>
-                )}
+                {action.mcp && <McpFacts name={action.mcp} target={action.target} />}
             </dl>
             <ApprovalAction action={action} />
             {waiting > 0 && (

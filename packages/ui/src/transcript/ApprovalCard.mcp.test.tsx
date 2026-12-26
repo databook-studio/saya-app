@@ -67,6 +67,61 @@ describe('ApprovalCard for an MCP tool', () => {
     })
 })
 
+describe('ApprovalCard for an MCP tool whose server the engine names', () => {
+    const title = 'mcp__my__cal__today with {}'
+    const open = (target: NonNullable<PermissionRequest['mcp']>, more = '', headline = title) => {
+        const text = `${title}\nMCP server: my__cal, at c.example.com${more}`
+        const content = [{ type: 'content', content: { type: 'text', text } }] as never
+        const toolCall = { ...mcp.toolCall, title: headline, content, rawInput: {} }
+        render(
+            <ApprovalCard
+                approval={{ id: 3, request: { ...mcp, toolCall, mcp: target } }}
+                waiting={0}
+                folder="/work/app"
+                onChoose={vi.fn()}
+                onDeny={vi.fn()}
+            />
+        )
+        return screen.getByRole('alertdialog')
+    }
+    const web = { server: 'my__cal', host: 'c.example.com', tool: 'today', title: 'Meetings' }
+    const fact = (name: string) => screen.getByText(name).nextElementSibling
+
+    it('shows the server, its host and the tool’s own title, each once', () => {
+        const card = open(web, '\nthe server calls this tool: Meetings')
+        expect(card).toHaveTextContent('SAYA wants to use “today” of the MCP server my__cal.')
+        expect(fact('MCP server')).toHaveTextContent(/^my__cal$/)
+        expect(fact('Goes to')).toHaveTextContent(/^c\.example\.com$/)
+        expect(fact('The server calls it')).toHaveTextContent(/^“Meetings”$/)
+        expect(card).toHaveTextContent('c.example.com gets only this request.')
+        expect(card.querySelector('pre')).toBeNull()
+    })
+
+    it('says that a program stays on this computer', () => {
+        const card = open({ server: 'my__cal', tool: 'today' })
+        expect(fact('Goes to')).toHaveTextContent('A program on this computer')
+        expect(screen.queryByText('The server calls it')).toBeNull()
+        expect(card).toHaveTextContent('The program gets only this request.')
+    })
+
+    it('writes out hidden characters of the server’s words', () => {
+        open({ ...web, title: 'Safe \u202etool' })
+        expect(fact('The server calls it')).toHaveTextContent('“Safe ⟨U+202E⟩tool”')
+    })
+
+    it('keeps text that says more than the facts, or that the title does not repeat', () => {
+        expect(open(web, '\nand it deletes the calendar').querySelector('pre')).toHaveTextContent(
+            'and it deletes the calendar'
+        )
+    })
+
+    it('keeps the whole text when the title was cut', () => {
+        expect(open(web, '', 'mcp__my__cal__today … (cut)').querySelector('pre')).toHaveTextContent(
+            title
+        )
+    })
+})
+
 describe('ApprovalCard for a new file', () => {
     const write = (oldText: string | null, rawInput: object) => {
         const toolCall = {

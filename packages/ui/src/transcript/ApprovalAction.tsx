@@ -1,9 +1,10 @@
 import { plainPath } from '@saya/acp-client'
-import type { ToolCallFields } from '@saya/acp-client'
+import type { McpTarget, ToolCallFields } from '@saya/acp-client'
 import { mcpCall } from '../state/mcp-call'
 import { visible } from '../utils/visible'
 import { DiffView } from './DiffView'
 import { InView } from './InView'
+import { McpNote, onlyFacts } from './McpFacts'
 
 const UNSAID = 'SAYA did not say what this will do.'
 
@@ -56,7 +57,11 @@ const repeatsPaths = (input: Input, diffs: readonly { path: string }[]) => {
 }
 
 /** What the request says: the line above the facts, and everything that will happen. */
-export function actionOf(toolCall: ToolCallFields, servers: readonly string[] = []) {
+export function actionOf(
+    toolCall: ToolCallFields,
+    servers: readonly string[] = [],
+    target?: McpTarget
+) {
     const content = toolCall.content ?? []
     const input = objectOf(toolCall.rawInput)
     const string = (key: string) => {
@@ -82,12 +87,15 @@ export function actionOf(toolCall: ToolCallFields, servers: readonly string[] = 
     const notes = textsIn(content.slice(0, Math.max(subject, 0)))
     const texts = textsIn(content.slice(Math.max(subject, 0)))
     const title = toolCall.title
-    const mcp = command === undefined ? mcpCall(title, servers) : undefined
+    const mcp =
+        command === undefined
+            ? mcpCall(title, target ? [target.server, ...servers] : servers)
+            : undefined
     // Said in words and as arguments below: the engine's line says it a third time.
-    if (mcp && toolCall.rawInput !== undefined && texts.includes(title!))
-        texts.splice(texts.indexOf(title!), 1)
+    const repeated = texts.findIndex(t => t === title || (target && onlyFacts(t, title!)))
+    if (mcp && toolCall.rawInput !== undefined && repeated >= 0) texts.splice(repeated, 1)
     // Its arguments are nowhere else.
-    else if (mcp && title !== mcp.name && !texts.includes(title!)) texts.push(title!)
+    else if (mcp && title !== mcp.name && repeated < 0) texts.push(title!)
     const shell = command === undefined ? [] : texts.filter(t => SHELL_TEXT.test(t))
     // The engine cut the input, or says something else: show all it sent.
     const cut = input.truncated === true
@@ -105,7 +113,7 @@ export function actionOf(toolCall: ToolCallFields, servers: readonly string[] = 
     const said =
         command !== undefined || notes.length + texts.length + diffs.length > 0 || args !== ''
     const summary = mcp
-        ? `SAYA wants to use “${mcp.tool}” of the MCP server ${mcp.server}.`
+        ? `SAYA wants to use “${target?.tool ?? mcp.tool}” of the MCP server ${target?.server ?? mcp.server}.`
         : command !== undefined && title !== undefined && repeats(title, command)
           ? 'SAYA wants to run a command.'
           : saysNothing(title)
@@ -131,6 +139,7 @@ export function actionOf(toolCall: ToolCallFields, servers: readonly string[] = 
         args: visible(args),
         argsRepeat: repeatsPaths(input, diffs),
         mcp: mcp && visible(mcp.name),
+        target: mcp && target,
         creates: diffs.length > 0 && diffs.every(d => typeof d.oldText !== 'string'),
         sandboxed,
         unsandboxed: toolCall.kind === 'execute' && !sandboxed,
@@ -140,16 +149,10 @@ export function actionOf(toolCall: ToolCallFields, servers: readonly string[] = 
 /** The command and text in full (scrolling, never cut), then diffs and other arguments. */
 export function ApprovalAction({ action }: { action: ReturnType<typeof actionOf> }) {
     const { description, folder, notes, command, texts, diffs, args } = action
-    const { sandboxed, unsandboxed, argsRepeat, mcp } = action
+    const { sandboxed, unsandboxed, argsRepeat, mcp, target } = action
     return (
         <>
-            {mcp && (
-                <p className="saya-approval-note">
-                    The server gets{' '}
-                    {args || texts.length > 0 ? 'what is shown here' : 'only this request'}. A
-                    server can be a program on this computer or an address on the web.
-                </p>
-            )}
+            {mcp && <McpNote target={target} more={args !== '' || texts.length > 0} />}
             {unsandboxed && <p className="saya-approval-note">Runs on your computer</p>}
             {sandboxed && (
                 <p className="saya-approval-note">
