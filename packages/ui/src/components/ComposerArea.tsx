@@ -212,6 +212,11 @@ export function ComposerArea({
                 }
                 phaseChips={noFolder ? undefined : phase.review}
                 context={context}
+                onReadSpending={
+                    session && state.features.spending
+                        ? () => store.readSpending(session.sessionId)
+                        : undefined
+                }
                 onCompact={() => void store.send('/compact')}
             />
         </div>

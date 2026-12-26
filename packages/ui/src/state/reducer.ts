@@ -89,7 +89,7 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
             const read = action.documents ? stampDocuments(view, action.documents) : view
             const named = action.messageId ? stampTurn(read, action.messageId) : read
             const told = text ? pushItem(named, { kind: 'notice', level: 'info', text }) : named
-            const next = action.stopped ? pausedTurn(told, action.stopped) : told
+            const next = action.stopped ? pausedTurn(told, action.stopped, action.spending) : told
             const totals = addUsage(view.totals, action.usage)
             return {
                 ...next,
@@ -206,7 +206,8 @@ function applyInfo(view: SessionView, update: InfoUpdate): SessionView {
 function applyEnded(view: SessionView, ended: TurnEnded): SessionView {
     const named = ended.messageId ? stampTurn(view, ended.messageId) : view
     const level = ended.how === 'failed' ? 'error' : 'info'
-    return pushItem(named, { kind: 'notice', level, text: endedText(ended) })
+    const limit = ended.stopped === 'cost' ? { limit: 'unknown' as const } : {}
+    return pushItem(named, { kind: 'notice', level, text: endedText(ended), ...limit })
 }
 
 function withMode(view: SessionView, modeId: string): SessionView {

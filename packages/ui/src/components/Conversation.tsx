@@ -1,5 +1,6 @@
 import { GO_AHEAD } from '../transcript/PlanApprovalCard'
 import type { FindSignal } from '../transcript/FindBar'
+import type { SpendingNotice } from '@saya/acp-client'
 import { useCallback, useState } from 'react'
 import type { ChatActions } from '../state/chat-actions'
 import type { SayaStore } from '../state/store'
@@ -24,6 +25,7 @@ import { WorkspaceNotice } from './WorkspaceNotice'
 import { StartScreen } from './StartScreen'
 import { StartChoices } from './StartChoices'
 import { Asks } from './Asks'
+import { SpendingNotes } from '../spending/SpendingNotes'
 import { StartSuggestions } from '../start/StartSuggestions'
 import type { SessionAsks } from './useAttention'
 
@@ -56,6 +58,8 @@ type Props = {
     /** Offers things to start with on an empty chat. */
     suggest?: boolean | undefined
 }
+
+const NO_NOTES: readonly SpendingNotice[] = []
 
 /** Under the title row: engine status, a failed-action notice, the transcript and the composer. */
 export function Conversation({
@@ -247,6 +251,13 @@ export function Conversation({
             ) : gone && session.turn.status === 'idle' ? null : (
                 <>
                     <WorkspaceNotice workspace={session?.workspace} />
+                    {session && state.features.spending && (
+                        <SpendingNotes
+                            key={session.sessionId}
+                            notes={state.spending?.[session.sessionId] ?? NO_NOTES}
+                            onDismiss={key => store.dismissSpending(session.sessionId, key)}
+                        />
+                    )}
                     <ComposerArea
                         folderCommands={folderCommands}
                         store={actions ?? store}

@@ -2,6 +2,7 @@ import {
     Activity,
     Boxes,
     Brain,
+    CircleDollarSign,
     FileText,
     Info,
     Keyboard,
@@ -22,6 +23,7 @@ export type Section =
     | 'Shortcuts'
     | 'Providers'
     | 'Models'
+    | 'Spending'
     | 'Instructions'
     | 'Memory'
     | 'Permissions'
@@ -37,6 +39,7 @@ export const ICONS: Record<Section, LucideIcon> = {
     Shortcuts: Keyboard,
     Providers: Plug,
     Models: Boxes,
+    Spending: CircleDollarSign,
     Instructions: FileText,
     Memory: Brain,
     Permissions: ShieldCheck,
@@ -59,15 +62,23 @@ type Offered = {
     bypass: boolean
     servers?: boolean
     search?: boolean
+    spending?: boolean
 }
 
 /** The pages in groups; the per-chat ones exist only when the engine offers them. */
 export function sectionGroups(offered: Offered): SectionGroup[] {
-    const { pages, providers, models, bypass, servers, search } = offered
+    const { pages, providers, models, bypass, servers, search, spending } = offered
     const only = (condition: unknown, name: Section): Section[] => (condition ? [name] : [])
     const groups: SectionGroup[] = [
         { title: 'App', sections: ['General', 'Chats', 'Shortcuts'] },
-        { title: 'AI', sections: [...only(providers, 'Providers'), ...only(models, 'Models')] },
+        {
+            title: 'AI',
+            sections: [
+                ...only(providers, 'Providers'),
+                ...only(models, 'Models'),
+                ...only(spending, 'Spending'),
+            ],
+        },
         {
             title: 'Agent',
             sections: [

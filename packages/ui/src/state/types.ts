@@ -18,11 +18,13 @@ import type {
     ReplayedStep,
     SavedLine,
     DocumentLimits,
+    SpendingStop,
 } from '@saya/acp-client'
 import type { MessageDocument } from './message-documents'
 import type { TurnLog } from './turn-log'
 import type { ChildMap } from './children'
 import type { TalkMap } from './team-talk'
+import type { SpendingNotes } from '../spending/notes'
 import type { UsageTotals } from './totals'
 
 export type TranscriptItem =
@@ -59,6 +61,8 @@ export type TranscriptItem =
           reason?: TurnReason
           /** The turn paused and can be carried on. */
           resume?: boolean
+          /** A spending limit paused it: which one, or `unknown` in a chat read back. */
+          limit?: SpendingStop | 'unknown'
       }
 
 /** One tool call as the engine reported it, merged across its updates. Keyed by id. */
@@ -197,6 +201,8 @@ export interface StoreState {
     children: ChildMap
     /** What each chat's team said (engine version 2), by chat id. */
     talk: TalkMap
+    /** What the engine said about spending, by chat id. */
+    spending?: SpendingNotes
     /** A failure of an action that is not part of a transcript (open, load, close). */
     notice: string | undefined
     /** The settings chosen for the chat that has no session yet. */
@@ -243,6 +249,8 @@ export interface EngineFeatures {
     phaseModels?: true
     /** A review model, fallback models and escalation (`phaseModels` version 2). */
     reviewEscalate?: true
+    /** What was spent, limits and prices (`_saya/spending/get`). */
+    spending?: true
     /** Background workers (version 1: cards from announcements; 2: list, messages, controls). */
     team?: { version: number; maxMessageBytes: number }
 }

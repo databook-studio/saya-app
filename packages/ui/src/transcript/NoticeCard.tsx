@@ -2,8 +2,9 @@ import { AlertCircle, Info, X } from 'lucide-react'
 import { useContext } from 'react'
 import { IconButton } from '../primitives'
 import { ReportButton } from '../report/context'
+import type { SpendingStop } from '@saya/acp-client'
 import { needsProviderSettings, type TurnReason } from '../state/turn-error'
-import { ProviderSettingsContext } from './provider-settings'
+import { ProviderSettingsContext, SpendingSettingsContext } from './provider-settings'
 
 type Props = {
     level: 'info' | 'error'
@@ -15,11 +16,18 @@ type Props = {
     onContinue?: () => void
     /** Why the turn failed; some reasons also need the provider settings. */
     reason?: TurnReason | undefined
+    /** A spending limit paused the turn: it goes on once the person has raised it. */
+    limit?: SpendingStop | 'unknown' | undefined
 }
 
 /** The engine's end-of-turn state (stopped, cancelled, failed) as a card the user can dismiss. */
-export function NoticeCard({ level, text, onDismiss, onRetry, onContinue, reason }: Props) {
+export function NoticeCard(props: Props) {
+    const { level, text, onDismiss, onRetry, onContinue, reason, limit } = props
     const openSettings = useContext(ProviderSettingsContext)
+    const openSpending = useContext(SpendingSettingsContext)
+    // Without the page to raise it on, going on would only stop again.
+    const resumes = limit === undefined || openSpending !== undefined
+    const raise = limit && onContinue && openSpending
     const error = level === 'error'
     const Icon = error ? AlertCircle : Info
     return (
@@ -28,7 +36,16 @@ export function NoticeCard({ level, text, onDismiss, onRetry, onContinue, reason
                 <Icon size={16} aria-hidden="true" />
                 <span>{text}</span>
             </p>
-            {onContinue && (
+            {raise && (
+                <button
+                    type="button"
+                    className="saya-btn"
+                    onClick={() => raise(limit === 'unknown' ? undefined : { limit: limit.limit })}
+                >
+                    Raise the limit
+                </button>
+            )}
+            {onContinue && resumes && (
                 <button type="button" className="saya-btn" onClick={onContinue}>
                     Continue
                 </button>

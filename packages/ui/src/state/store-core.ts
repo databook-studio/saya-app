@@ -1,13 +1,16 @@
 import {
     CHILD_SESSION_METHOD,
     parseChildSession,
+    parseSpendingNotice,
+    SPENDING_NOTICE_METHOD,
     type AcpClient,
     type AcpEvent,
 } from '@saya/acp-client'
-import { cancelChildrenOf, withChild } from './children'
+import { cancelChildrenOf, withChild, type ChildMap } from './children'
 import { engineKind, LOAD_KIND, turnKind } from '../report/report'
 import { classifyEngineError, errorMessage, isEngineFailure } from './engine-status'
 import { Observable } from './observable'
+import { withNote } from '../spending/notes'
 import { withWorker } from './team'
 import { withMessage } from './team-talk'
 import { sessionReducer, type SessionAction } from './reducer'
@@ -174,6 +177,15 @@ export class StoreCore extends Observable<StoreState> {
         }
     }
 
+    /** A worker failed just now: a subclass may know more about why. */
+    protected workerFailed(_id: string): void {}
+
+    private setChildren(children: ChildMap, id: string): void {
+        const before = this.snapshot.children[id]?.status
+        this.patch({ children })
+        if (children[id]?.status === 'failed' && before !== 'failed') this.workerFailed(id)
+    }
+
     private onEvent(event: AcpEvent): void {
         if (event.type === 'session_update') {
             this.dispatch(event.sessionId, { type: 'update', update: event.update })
@@ -181,9 +193,10 @@ export class StoreCore extends Observable<StoreState> {
             if (update.sessionUpdate === 'session_info_update' && update.team) {
                 const { team } = update
                 if ('worker' in team)
-                    this.patch({
-                        children: withWorker(this.snapshot.children, event.sessionId, team.worker),
-                    })
+                    this.setChildren(
+                        withWorker(this.snapshot.children, event.sessionId, team.worker),
+                        team.worker.id
+                    )
                 else if ((this.snapshot.features.team?.version ?? 0) >= 2)
                     this.patch({
                         talk: withMessage(this.snapshot.talk, event.sessionId, team.message),
@@ -191,7 +204,12 @@ export class StoreCore extends Observable<StoreState> {
             }
         } else if (event.type === 'notification' && event.method === CHILD_SESSION_METHOD) {
             const notice = parseChildSession(event.params)
-            if (notice) this.patch({ children: withChild(this.snapshot.children, notice) })
+            if (notice)
+                this.setChildren(withChild(this.snapshot.children, notice), notice.childSessionId)
+        } else if (event.type === 'notification' && event.method === SPENDING_NOTICE_METHOD) {
+            const notice = parseSpendingNotice(event.params)
+            if (notice && this.snapshot.features.spending && !this.gone.has(notice.sessionId))
+                this.patch({ spending: withNote(this.snapshot.spending ?? {}, notice) })
         } else if (event.type === 'protocol_error') {
             console.warn('saya ui: protocol error from the engine:', event.error.message)
         }

@@ -18,6 +18,8 @@ type Props = ContentProps & {
 export function SettingsDialog(props: Props) {
     const { initialSection, pages, providers, onClose } = props
     const container = useRoot()
+    /** What had the focus when Settings opened: it is given back. */
+    const [opener] = useState(() => document.activeElement)
     const [section, setSection] = useState<Section>(initialSection ?? 'General')
     /** Only a narrow window shows the list and the page one at a time. */
     const [view, setView] = useState<'nav' | 'page'>(initialSection ? 'page' : 'nav')
@@ -30,6 +32,7 @@ export function SettingsDialog(props: Props) {
         bypass: providers !== undefined && isV2(providers.api),
         servers: props.servers !== undefined,
         search: props.search !== undefined,
+        spending: props.spending !== undefined,
     })
     const body = useRef<HTMLDivElement>(null)
     const select = (name: Section, open: boolean) => {
@@ -55,7 +58,15 @@ export function SettingsDialog(props: Props) {
         <Dialog.Root open onOpenChange={open => !open && onClose()}>
             <Dialog.Portal container={container}>
                 <Dialog.Overlay className="saya-overlay" />
-                <Dialog.Content className="saya-dialog saya-settings" aria-describedby={undefined}>
+                <Dialog.Content
+                    className="saya-dialog saya-settings"
+                    aria-describedby={undefined}
+                    onCloseAutoFocus={event => {
+                        if (!(opener instanceof HTMLElement) || !opener.isConnected) return
+                        event.preventDefault()
+                        opener.focus()
+                    }}
+                >
                     <div ref={body} className="saya-settings-body" data-view={view}>
                         <div className="saya-settings-nav">
                             <Dialog.Title className="saya-settings-title">Settings</Dialog.Title>

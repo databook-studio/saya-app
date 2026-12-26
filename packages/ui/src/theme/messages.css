@@ -125,8 +125,16 @@
     color: var(--saya-text-secondary);
 }
 
+.saya-card-body > svg {
+    flex: none;
+}
+
 .saya-card[data-level='error'] .saya-card-body {
     color: var(--saya-error);
+}
+
+.saya-card > .saya-btn {
+    margin: var(--saya-space-sm) var(--saya-space-sm) 0 0;
 }
 
 .saya-card-close {

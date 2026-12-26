@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AcpClient } from '@saya/acp-client'
-import { mcpConfig, webSearchConfig } from './tool-pages'
+import { mcpConfig, spendingConfig, webSearchConfig } from './tool-pages'
 import type { ChatHost } from './types'
 
 const client = (saya: object) => ({ capabilities: { saya }, saya: {} }) as unknown as AcpClient
@@ -26,5 +26,33 @@ describe('the MCP and web search pages', () => {
         const keyless = { openExternal: vi.fn() } as ChatHost
         expect(mcpConfig(client(NEW), keyless)).toBeUndefined()
         expect(webSearchConfig(client(NEW), keyless)).toBeUndefined()
+    })
+})
+
+describe('the spending page', () => {
+    const store = (offers: object) => {
+        const setup = {
+            plan: vi.fn(async () => ({ planId: 'p1' })),
+            apply: vi.fn(async () => ({ written: [] })),
+        }
+        return {
+            client: { capabilities: { saya: offers }, saya: { setup } } as unknown as AcpClient,
+            setup,
+            readSpending: vi.fn(),
+            refreshSpending: vi.fn(async () => undefined),
+        }
+    }
+
+    it('is offered only by an engine that counts spending', () => {
+        expect(spendingConfig(store(NEW), 's1')).toBeUndefined()
+        expect(spendingConfig(store({ ...NEW, spending: {} }), 's1')).toBeDefined()
+    })
+
+    it('writes exactly the planned change, and then looks at the lines in the chats again', async () => {
+        const own = store({ ...NEW, spending: {} })
+        await spendingConfig(own, 's1')!.change({ limits: { day: 5 } })
+        expect(own.setup.plan).toHaveBeenCalledExactlyOnceWith({ spending: { limits: { day: 5 } } })
+        expect(own.setup.apply).toHaveBeenCalledExactlyOnceWith('p1')
+        expect(own.refreshSpending).toHaveBeenCalledTimes(1)
     })
 })

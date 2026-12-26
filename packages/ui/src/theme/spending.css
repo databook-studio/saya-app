@@ -1,0 +1,64 @@
+/* Spending: the limits in Settings, and the quiet lines above the message box. */
+.saya-spending-notes {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--saya-column) + 2 * var(--saya-space-xl));
+    margin: 0 auto;
+    padding: 0 var(--saya-space-xl);
+}
+.saya-spending-notes .saya-banner {
+    margin: 0 0 var(--saya-space-sm);
+}
+.saya-spending-notes .saya-banner > span {
+    flex: 1;
+}
+.saya-spending-about {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--saya-space-xs);
+    align-self: stretch;
+}
+.saya-spending-about .saya-help {
+    margin: 0;
+}
+.saya-spending-meter {
+    align-self: stretch;
+    max-width: 20rem;
+    font: var(--saya-type-help);
+}
+.saya-spending-meter[data-state='near'] .saya-meter-fill {
+    background: var(--saya-warning);
+}
+.saya-spending-meter[data-state='reached'] .saya-meter-fill {
+    background: var(--saya-error);
+}
+.saya-spending-box {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--saya-space-xs);
+}
+.saya-spending-box .saya-input {
+    width: 7rem;
+}
+.saya-spending-problem {
+    flex-basis: 100%;
+}
+.saya-spending-price {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-md);
+    padding: 0 var(--saya-space-lg) var(--saya-space-lg);
+}
+.saya-spending-price .saya-help {
+    margin: 0;
+}
+.saya-spending-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--saya-space-md) var(--saya-space-lg);
+}
+.saya-settings-rows > div + div > .saya-settings-row {
+    border-top: 1px solid var(--saya-border-row);
+}

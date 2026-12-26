@@ -125,7 +125,8 @@ export const TranscriptRow = memo(function TranscriptRow({
                         onDismiss={() => onDismiss(item.id)}
                         onRetry={item.level === 'error' ? onRetryFailed : undefined}
                         reason={item.reason}
-                        onContinue={item.resume ? onContinue : undefined}
+                        onContinue={item.resume || item.limit ? onContinue : undefined}
+                        limit={item.limit}
                     />
                 </div>
             )

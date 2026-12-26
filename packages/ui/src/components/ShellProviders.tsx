@@ -12,6 +12,8 @@ import {
     McpSettingsContext,
     ProviderNeededContext,
     ProviderSettingsContext,
+    SpendingSettingsContext,
+    type SpendingTarget,
 } from '../transcript/provider-settings'
 import { SaveTable } from '../transcript/save-table'
 import type { ChatHost } from './types'
@@ -24,6 +26,7 @@ export function ShellProviders({
     onProviderSettings,
     providerMissing,
     onMcpSettings,
+    onSpending,
     host,
     scale,
     extras,
@@ -35,6 +38,8 @@ export function ShellProviders({
     /** No model provider is set up yet. */
     providerMissing: boolean
     onMcpSettings: () => void
+    /** Absent where the engine has no spending limits. */
+    onSpending: ((target?: SpendingTarget) => void) | undefined
     /** The text size as a factor. */
     scale: number
     /** Saves a table or a diagram from an answer, when it can. */
@@ -60,7 +65,11 @@ export function ShellProviders({
                                                     <DocumentsContext.Provider
                                                         value={extras.documents}
                                                     >
-                                                        {children}
+                                                        <SpendingSettingsContext.Provider
+                                                            value={onSpending}
+                                                        >
+                                                            {children}
+                                                        </SpendingSettingsContext.Provider>
                                                     </DocumentsContext.Provider>
                                                 </ReportContext.Provider>
                                             </PromptsContext.Provider>

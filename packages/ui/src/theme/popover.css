@@ -120,3 +120,9 @@ p.saya-popover-row {
     margin: 0;
     text-align: right;
 }
+
+.saya-usage .saya-usage-note {
+    grid-column: 1 / -1;
+    color: var(--saya-text-secondary);
+    text-align: left;
+}

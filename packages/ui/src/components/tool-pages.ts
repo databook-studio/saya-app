@@ -1,6 +1,9 @@
 import type { AcpClient } from '@saya/acp-client'
 import type { McpConfig } from '../mcp/types'
 import type { WebSearchConfig } from '../websearch/types'
+import type { SpendingConfig } from '../spending/types'
+import type { SayaStore } from '../state/store'
+import type { SpendingTarget } from '../transcript/provider-settings'
 import type { ChatHost } from './types'
 
 /** The MCP page's means: only where the engine lets servers be configured and the host keeps keys. */
@@ -45,5 +48,24 @@ export function webSearchConfig(client: AcpClient, host: ChatHost): WebSearchCon
         plan: webSearch => saya.setup.plan({ webSearch }),
         apply: planId => saya.setup.apply(planId),
         test: planId => saya.setup.testWebSearch(planId),
+    }
+}
+
+/** The Spending page's means, where the engine counts what model calls cost. */
+export function spendingConfig(
+    store: Pick<SayaStore, 'client' | 'readSpending' | 'refreshSpending'>,
+    sessionId: string | undefined,
+    target?: SpendingTarget
+): SpendingConfig | undefined {
+    const { saya, capabilities } = store.client
+    if (!capabilities?.saya.spending || !capabilities.saya.setup) return undefined
+    return {
+        ...(target ? { target } : {}),
+        read: () => store.readSpending(sessionId),
+        change: async spending => {
+            const { planId } = await saya.setup.plan({ spending })
+            await saya.setup.apply(planId)
+            void store.refreshSpending()
+        },
     }
 }

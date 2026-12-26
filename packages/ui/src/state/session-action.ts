@@ -5,6 +5,7 @@ import type {
     SessionDetails,
     SessionModes,
     SessionUpdate,
+    SpendingStop,
     StopGuard,
     StopReason,
     TurnUsage,
@@ -39,6 +40,8 @@ export type SessionAction =
           type: 'prompt_done'
           stopReason: StopReason
           stopped?: StopGuard
+          /** The spending limit it stopped at. */
+          spending?: SpendingStop
           usage?: TurnUsage
           messageId?: string
           documents?: DocumentRead[]

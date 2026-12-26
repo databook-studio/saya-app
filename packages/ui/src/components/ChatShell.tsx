@@ -118,6 +118,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
             settings={local.settings}
             providerMissing={providerMissing}
             onMcpSettings={() => openSettings('MCP servers')}
+            onSpending={state.features.spending ? dialogs.openSpending : undefined}
             onProviderSettings={
                 hasProviderPage(client, host) ? () => openSettings('Providers') : undefined
             }
@@ -177,6 +178,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     onPrefs={patch => local.settings.update(patch)}
                     settingsOpen={dialogs.settingsOpen}
                     settingsSection={dialogs.settingsSection}
+                    spendingTarget={dialogs.spendingTarget}
                     onCloseSettings={dialogs.closeSettings}
                     skillsOpen={dialogs.skillsOpen}
                     onCloseSkills={dialogs.closeSkills}

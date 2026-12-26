@@ -98,6 +98,7 @@ export function createChatClient({
     const reminder = reminders && reminderAnswers(reminders.host, reminders.enabled, log)
     const client = new AcpClient({
         ...options,
+        spendingNotices: true,
         handlers: { askUser: broker.handler, ...(reminder ? { reminder } : {}) },
     })
     setRemindersLog(client, log)

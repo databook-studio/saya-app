@@ -2,10 +2,10 @@ import type { RewindResult, RewindScope } from '@saya/acp-client'
 import { errorMessage } from './engine-status'
 import type { SessionView } from './types'
 import { ChatsBusyError } from './slots'
-import { StoreSlots } from './store-slots'
+import { StoreSpending } from './store-spending'
 
 /** Taking a chat back to an earlier message, or branching a new chat from it. */
-export abstract class StoreHistory extends StoreSlots {
+export abstract class StoreHistory extends StoreSpending {
     abstract refreshDetails(sessionId?: string): Promise<void>
 
     /**

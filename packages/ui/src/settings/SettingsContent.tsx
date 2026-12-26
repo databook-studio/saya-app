@@ -5,6 +5,8 @@ import type { McpConfig } from '../mcp/types'
 import { ModelsSection } from '../models/ModelsSection'
 import type { WebSearchConfig } from '../websearch/types'
 import { WebSearchPage } from '../websearch/WebSearchPage'
+import { SpendingPage } from '../spending/SpendingPage'
+import type { SpendingConfig } from '../spending/types'
 import type { ReachHost } from './ReachSettings'
 import type { ProfileDraft } from '../providers/types'
 import { isV2 } from '../setup/types'
@@ -49,6 +51,8 @@ export type ContentProps = {
     servers?: McpConfig | undefined
     /** Present when the engine lets web search be set up. */
     search?: WebSearchConfig | undefined
+    /** Present when the engine counts what model calls cost. */
+    spending?: SpendingConfig | undefined
     onClose: () => void
     /** Leaves for an empty chat. */
     onStartChat?: (() => void) | undefined
@@ -103,6 +107,7 @@ export function SettingsContent(props: Props) {
                     onOpenProvider={props.onOpenProviders}
                 />
             )}
+            {section === 'Spending' && props.spending && <SpendingPage api={props.spending} />}
             {section === 'Chats' && (
                 <ChatsSection
                     settings={settings}

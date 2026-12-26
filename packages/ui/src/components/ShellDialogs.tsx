@@ -10,9 +10,11 @@ import { TrayBridge } from './TrayBridge'
 import { useChatPages } from './useChatPages'
 import { useCopies } from './useCopies'
 import { hasProviderPage } from './provider-page'
-import { mcpConfig, webSearchConfig } from './tool-pages'
+import { mcpConfig, spendingConfig, webSearchConfig } from './tool-pages'
 import { SHORTCUT_GROUPS } from './shortcut-groups'
 import type { ChatHost } from './types'
+import type { OpenOn } from './useShellDialogState'
+import type { SpendingTarget } from '../transcript/provider-settings'
 
 type Props = {
     store: SayaStore
@@ -25,7 +27,9 @@ type Props = {
     onPrefs: (patch: Partial<AppSettings>) => void
     settingsOpen: boolean
     /** Open settings on this page instead of General. */
-    settingsSection: 'Providers' | 'About' | 'MCP servers' | undefined
+    settingsSection: OpenOn | undefined
+    /** What the Spending page opens on. */
+    spendingTarget: SpendingTarget | undefined
     onCloseSettings: () => void
     skillsOpen: boolean
     onCloseSkills: () => void
@@ -51,6 +55,7 @@ export function ShellDialogs({
     onPrefs,
     settingsOpen,
     settingsSection,
+    spendingTarget,
     onCloseSettings,
     skillsOpen,
     onCloseSkills,
@@ -104,6 +109,11 @@ export function ShellDialogs({
         () => (ready ? webSearchConfig(store.client, host) : undefined),
         [ready, store, host]
     )
+    const { sessionId } = chatPages
+    const spending = useMemo(
+        () => (ready ? spendingConfig(store, sessionId, spendingTarget) : undefined),
+        [ready, store, sessionId, spendingTarget]
+    )
     return (
         <>
             <TrayBridge
@@ -135,6 +145,7 @@ export function ShellDialogs({
                     providers={providers}
                     servers={servers}
                     search={search}
+                    spending={spending}
                     onClose={onCloseSettings}
                     onStartChat={() => store.newChat()}
                 />

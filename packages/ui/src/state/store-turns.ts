@@ -85,17 +85,19 @@ export abstract class StoreTurns extends StoreHistory {
         try {
             const { content, context } = promptRequest(trimmed, extra, sendable, attached)
             const answer = await this.client.prompt(id, content, context ? { context } : undefined)
-            const { stopReason, stopped, usage, messageId, documents: read } = answer
+            const { stopReason, stopped, spending, usage, messageId, documents: read } = answer
             this.dispatch(id, {
                 type: 'prompt_done',
                 stopReason,
                 ...(stopped ? { stopped } : {}),
+                ...(spending ? { spending } : {}),
                 ...(usage ? { usage } : {}),
                 ...(messageId ? { messageId } : {}),
                 ...(read ? { documents: read } : {}),
             })
             if (stopReason === 'cancelled') this.cancelHelpers(id)
             void this.refreshDetails(id)
+            void this.refreshSpending(id)
             this.finished(id, stopReason === 'cancelled' ? 'stopped' : 'done')
             void this.refreshList()
         } catch (error) {

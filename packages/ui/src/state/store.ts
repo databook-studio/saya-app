@@ -226,6 +226,7 @@ export class SayaStore extends StoreSessions {
                               },
                           }
                         : {}),
+                    ...(caps.saya.spending ? { spending: true as const } : {}),
                     jobs: caps.saya.jobs !== undefined,
                     mcp: caps.saya.mcp !== undefined,
                     grants: caps.saya.grants !== undefined,

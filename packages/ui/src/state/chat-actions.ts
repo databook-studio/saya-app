@@ -5,6 +5,7 @@ import type {
     RewindResult,
     RewindScope,
     SetupModels,
+    SpendingReport,
 } from '@saya/acp-client'
 import type { Outbox } from './outbox'
 import type { SayaStore } from './store'
@@ -31,6 +32,8 @@ export interface ChatActions {
     setProviderModel(provider: string, model: string): Promise<void>
     /** A provider's models with their facts; absent when the engine cannot say. */
     modelFacts(provider?: string): Promise<SetupModels | undefined>
+    /** What a chat, today and this month cost, and the limits. */
+    readSpending(sessionId?: string): Promise<SpendingReport>
     /** Keeps choices for a chat that has no session yet (nothing is sent until its first message). */
     setDraft(change: DraftSettings): void
     /** What a new chat starts from: the engine's profiles and its default provider and model. */
@@ -64,6 +67,7 @@ export function actionsFor(store: SayaStore, sessionId: string): ChatActions {
         setProfile: value => store.setProfile(value, sessionId),
         setProviderModel: (provider, model) => store.setProviderModel(provider, model, sessionId),
         modelFacts: provider => store.modelFacts(provider),
+        readSpending: () => store.readSpending(sessionId),
         setDraft: change => store.setDraft(change),
         draftBase: () => store.draftBase(),
         loadPhases: () => store.loadPhases(sessionId),

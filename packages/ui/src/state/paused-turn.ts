@@ -1,4 +1,5 @@
-import type { StopGuard } from '@saya/acp-client'
+import type { SpendingStop, StopGuard } from '@saya/acp-client'
+import { stopText } from '../spending/words'
 import { PAUSED } from './engine-words'
 import { pushItem } from './session-view'
 import type { SessionView } from './types'
@@ -7,7 +8,11 @@ import type { SessionView } from './types'
  * The engine writes why it paused into the reply, as its last piece of text, and names the
  * reason on the answer. That piece is taken out again and the app says the reason itself.
  */
-export function pausedTurn(view: SessionView, guard: StopGuard): SessionView {
+export function pausedTurn(
+    view: SessionView,
+    guard: StopGuard,
+    spending?: SpendingStop
+): SessionView {
     const said = view.lastSaid
     let at = view.items.length - 1
     while (at >= 0 && view.items[at]!.kind !== 'agent') at -= 1
@@ -21,6 +26,8 @@ export function pausedTurn(view: SessionView, guard: StopGuard): SessionView {
     }
     return pushItem(
         { ...view, items, lastSaid: undefined },
-        { kind: 'notice', level: 'info', ...PAUSED[guard] }
+        spending
+            ? { kind: 'notice', level: 'info', text: stopText(spending), limit: spending }
+            : { kind: 'notice', level: 'info', ...PAUSED[guard] }
     )
 }
