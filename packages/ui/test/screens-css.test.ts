@@ -86,3 +86,11 @@ describe('a banner’s button', () => {
         expect(rules).toContain('white-space: nowrap')
     })
 })
+
+describe('the card of changed files', () => {
+    it('is as wide as the answer above it', () => {
+        const rule = declarations(read('../src/theme/tools.css'), '.saya-turn-changes')
+        expect(rule).toMatch(/max-width: var\(--saya-column\);/)
+        expect(rule).toMatch(/margin: \S+ auto;/)
+    })
+})

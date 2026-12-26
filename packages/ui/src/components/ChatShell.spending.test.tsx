@@ -131,6 +131,18 @@ describe('at a spending limit', () => {
         await waitFor(() => expect(engine.count('session/prompt')).toBe(2))
     })
 
+    it('is said once when the engine’s own words come after its answer', async () => {
+        const { stop, engine } = await chat()
+        await stop()
+        await screen.findByText(/^SAYA paused: the spending limit for today/)
+        await act(async () =>
+            engine.chunk('s1', 'Paused: the spending limit for today is reached.')
+        )
+        expect(screen.queryByText(/^Paused:/)).toBeNull()
+        expect(screen.getByRole('button', { name: 'Raise the limit' })).toBeVisible()
+        expect(screen.getByRole('button', { name: 'Continue' })).toBeVisible()
+    })
+
     it('still says so when the engine names no limit it can read', async () => {
         const { stop, user } = await chat()
         await stop('odd')

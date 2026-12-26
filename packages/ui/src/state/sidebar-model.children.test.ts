@@ -43,6 +43,15 @@ describe('sidebar: helper chats', () => {
         expect(other!.children).toBeUndefined()
     })
 
+    it('shows one that a spending limit stopped as paused, not as failed', () => {
+        const children: ChildMap = {
+            c1: { ...live.c1!, status: 'failed', limit: 'chat' },
+            c2: { ...live.c2!, status: 'failed' },
+        }
+        const rows = buildSidebar(input({ children })).groups[0]!.sessions[0]!.children!
+        expect(rows.map(row => row.status)).toEqual(['paused', 'failed'])
+    })
+
     it('does not list a helper as a chat of its own', () => {
         const withList: SidebarInput['list'] = {
             status: 'ready',

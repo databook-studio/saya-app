@@ -7,7 +7,7 @@ import { applyPhaseUpdate } from './phases'
 import { trimPictures } from './kept-pictures'
 import { trimParts } from './sent-parts'
 import { guardStop, STOP_NOTICES } from './engine-words'
-import { pausedTurn } from './paused-turn'
+import { pausedTurn, repeatsPause } from './paused-turn'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
 import { REVIEW_STARTED } from './review-turn'
 import { PLAN_APPROVED, userChunk } from './user-chunk'
@@ -155,6 +155,7 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
 function applyUpdate(view: SessionView, update: SessionUpdate): SessionView {
     switch (update.sessionUpdate) {
         case 'agent_message_chunk': {
+            if (repeatsPause(view, blockText(update.content))) return view
             const stop = guardStop(blockText(update.content))
             if (stop) return pushItem(view, { kind: 'notice', level: 'info', ...stop })
             return appendText(

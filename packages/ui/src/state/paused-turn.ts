@@ -4,6 +4,13 @@ import { PAUSED } from './engine-words'
 import { pushItem } from './session-view'
 import type { SessionView } from './types'
 
+/** The engine's words for a pause, which can come after its answer said the same. */
+export function repeatsPause(view: SessionView, text: string): boolean {
+    const last = view.items.at(-1)
+    const paused = last?.kind === 'notice' && Boolean(last.limit ?? last.resume)
+    return paused && view.turn.status === 'idle' && !view.load && /^(Paused|stopped): /.test(text)
+}
+
 /**
  * The engine writes why it paused into the reply, as its last piece of text, and names the
  * reason on the answer. That piece is taken out again and the app says the reason itself.
