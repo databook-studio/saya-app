@@ -118,6 +118,15 @@ export function RightPanel({
                             <ChangesPane
                                 files={changedFiles(session)}
                                 request={changeRequest}
+                                from={
+                                    root
+                                        ? {
+                                              folder: root,
+                                              files: host?.files,
+                                              onOpenInEditor: host?.openInEditor,
+                                          }
+                                        : undefined
+                                }
                                 ship={host?.ship}
                                 lastCommit={host?.git?.write?.lastCommit}
                                 git={

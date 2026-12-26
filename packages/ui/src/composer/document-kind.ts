@@ -5,6 +5,10 @@ import { DOCUMENT_FORMS, type DocumentLimits } from '@saya/acp-client'
  * kinds the engine reads. The page looks no further into it: the engine reads what is inside.
  */
 
+/** What a person calls the document a file is, by its name. */
+export const documentKind = (path: string): string | undefined =>
+    DOCUMENT_FORMS.find(form => form.ending === endingOf(path))?.kind
+
 /** Where a file of each kind keeps its text, by the names of the parts its packing starts with. */
 const PARTS = [
     { folder: 'word/', ending: 'docx' },

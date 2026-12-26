@@ -10,6 +10,10 @@ const QUOTE_MAX = 160
 /** What git writes before the first hunk that names the file again. */
 const HEADER = /^(diff --git |index |--- |\+\+\+ |new file mode |deleted file mode )/
 
+/** Whether git says only that a file that is not text differs. */
+export const isBinaryPatch = (text: string): boolean =>
+    /^(Binary files .* differ|GIT binary patch)$/m.test(text) && !/^@@ /m.test(text)
+
 /**
  * A unified diff as lines with their numbers: context and added lines by the new file,
  * removed lines by the old. Headers, hunk lines and "\ No newline" notes carry no number.

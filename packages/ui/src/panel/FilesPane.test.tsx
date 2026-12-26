@@ -82,14 +82,14 @@ describe('FilesPane', () => {
         expect(await screen.findByRole('list', { name: 'Files' })).toBeInTheDocument()
     })
 
-    it('says "binary file", reports oversize and shows read errors as text', async () => {
+    it('says what is not text, reports oversize and shows read errors as text', async () => {
         const answers: Record<string, FileContent | Error> = {
             'a.md': { kind: 'binary', size: 3 },
         }
         const files = host(path => answers[path] ?? new Error('could not read the file'))
         render(<FilesPane files={files} folder="/w" />)
         await userEvent.click(await screen.findByRole('button', { name: /a\.md/ }))
-        expect(await screen.findByText('binary file')).toBeInTheDocument()
+        expect(await screen.findByText('Not a text file · 1 KB')).toBeInTheDocument()
         answers['a.md'] = { kind: 'too_large', size: 3 * 1024 * 1024 }
         await userEvent.click(screen.getByRole('button', { name: 'Back to files' }))
         await userEvent.click(await screen.findByRole('button', { name: /a\.md/ }))

@@ -6,7 +6,9 @@ import { GitChangeRow } from './GitChangeRow'
 import { GitCommitBox } from './GitCommitBox'
 import { GitTrust } from './GitTrust'
 import type { GitChange, GitHost } from './host-types'
+import { isBinaryPatch } from './patch-lines'
 import { PatchView } from './PatchView'
+import { UnshownInFolder, type FolderFiles } from './UnshownFile'
 import { useGitAction } from './useGitAction'
 import { useLoad } from './useLoad'
 
@@ -15,6 +17,8 @@ type Props = {
     folder: string
     /** Bumps when something outside (a finished turn) wants the list read again. */
     refreshKey: number
+    /** Reads and opens a file that is not text. Absent: git's own line is shown. */
+    from?: FolderFiles | undefined
     /** Receives a finished comment on a diff line (the shell puts it in the composer). */
     onComment?: ((text: string) => void) | undefined
     /** More that only a readable repository can do (publishing), under the commit box. */
@@ -25,7 +29,7 @@ type Props = {
  * "Working tree": the folder's real git changes against HEAD. With a host that can write, each
  * file has a stage box and a discard button, and the pane commits and starts branches.
  */
-export function GitChanges({ git, folder, refreshKey, onComment, footer }: Props) {
+export function GitChanges({ git, folder, refreshKey, from, onComment, footer }: Props) {
     const [bump, setBump] = useState(0)
     const key = refreshKey + bump
     const status = useLoad(() => git.status(folder), folder, key)
@@ -114,6 +118,7 @@ export function GitChanges({ git, folder, refreshKey, onComment, footer }: Props
                                     folder={folder}
                                     change={change}
                                     refreshKey={key}
+                                    from={from}
                                     onComment={onComment}
                                 />
                             )}
@@ -140,7 +145,9 @@ export function GitChanges({ git, folder, refreshKey, onComment, footer }: Props
     )
 }
 
-function ChangeDiff({ git, folder, change, refreshKey, onComment }: Props & { change: GitChange }) {
+type DiffProps = Omit<Props, 'footer'> & { change: GitChange }
+
+function ChangeDiff({ git, folder, change, refreshKey, from, onComment }: DiffProps) {
     const diff = useLoad(
         () => git.diff(folder, change.path, change.status === 'U'),
         `${folder}\0${change.path}`,
@@ -148,6 +155,8 @@ function ChangeDiff({ git, folder, change, refreshKey, onComment }: Props & { ch
     )
     if (diff.state === 'loading') return <p className="saya-empty">Loading…</p>
     if (diff.state === 'error') return <p className="saya-empty">{diff.message}</p>
+    if (from && isBinaryPatch(diff.data.text))
+        return <UnshownInFolder path={change.path} from={from} refreshKey={refreshKey} />
     return (
         <PatchView
             path={change.path}
