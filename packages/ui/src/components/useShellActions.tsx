@@ -72,7 +72,10 @@ export function useShellActions(
         }),
         [recent, startIn, host, chooseFolder, startInWorktree, store, folders.parts]
     )
-    useEffect(() => store.setCopies(worktrees.map), [store, worktrees.map])
+    useEffect(() => {
+        store.setCopies(worktrees.map)
+        memory.setCopies(worktrees.map)
+    }, [store, memory, worktrees.map])
     const worktreeSource = host.worktrees
     const refreshWorktrees = worktrees.refresh
     useEffect(() => {

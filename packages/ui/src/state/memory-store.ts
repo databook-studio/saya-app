@@ -1,3 +1,4 @@
+import type { WorktreeMap } from './worktrees'
 import { PersistedStore, type Persistence } from './persisted'
 
 export const MAX_RECENT = 10
@@ -32,6 +33,20 @@ export class ShellMemoryStore extends PersistedStore<ShellMemory> {
         super({ recent: [], lastSessionId: undefined }, host)
     }
 
+    /** The copies of projects chats work in: the project is remembered in their place. */
+    private copies: WorktreeMap = new Map()
+
+    setCopies(copies: WorktreeMap): void {
+        this.copies = copies
+        const { recent } = this.snapshot
+        if (recent.some(folder => copies.has(folder)))
+            this.change({ ...this.snapshot, recent: this.projects(recent) })
+    }
+
+    private projects(list: readonly string[]): string[] {
+        return folders(list.map(folder => this.copies.get(folder)?.repo ?? folder))
+    }
+
     protected clean(raw: unknown): ShellMemory {
         const value = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<
             string,
@@ -47,14 +62,15 @@ export class ShellMemoryStore extends PersistedStore<ShellMemory> {
 
     protected combine(loaded: ShellMemory, current: ShellMemory): ShellMemory {
         return {
-            recent: folders([...current.recent, ...loaded.recent]),
+            recent: this.projects([...current.recent, ...loaded.recent]),
             lastSessionId: current.lastSessionId ?? loaded.lastSessionId,
             ...kept([...(loaded.cleanupKept ?? []), ...(current.cleanupKept ?? [])]),
         }
     }
 
     /** A folder the user started or opened a chat in: moves to the front. */
-    visit(folder: string): void {
+    visit(visited: string): void {
+        const folder = this.copies.get(visited)?.repo ?? visited
         if (!folder || this.snapshot.recent[0] === folder) return
         this.change({ ...this.snapshot, recent: folders([folder, ...this.snapshot.recent]) })
     }

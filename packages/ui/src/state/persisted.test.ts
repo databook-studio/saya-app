@@ -97,6 +97,23 @@ describe('ChatMetaStore', () => {
 })
 
 describe('ShellMemoryStore', () => {
+    it('remembers the project of a copy a chat works in, never the copy', async () => {
+        const copy = { path: '/copies/a/fix', branch: 'saya/fix', repo: '/work/a' }
+        const store = new ShellMemoryStore(adapter())
+        store.visit('/work/b')
+        store.visit(copy.path)
+        store.setCopies(new Map([[copy.path, copy]]))
+        expect(store.getSnapshot().recent).toEqual(['/work/a', '/work/b'])
+        store.visit('/work/b')
+        store.visit(copy.path)
+        expect(store.getSnapshot().recent).toEqual(['/work/a', '/work/b'])
+        // Saved by an earlier version, read after the copies are known.
+        const next = new ShellMemoryStore(adapter({ recent: [copy.path] }))
+        next.setCopies(new Map([[copy.path, copy]]))
+        await next.hydrate()
+        expect(next.getSnapshot().recent).toEqual(['/work/a'])
+    })
+
     it('keeps the ten most recent folders, newest first, without duplicates', async () => {
         const store = new ShellMemoryStore(adapter())
         for (let i = 0; i < 12; i++) store.visit(`/w/${i}`)

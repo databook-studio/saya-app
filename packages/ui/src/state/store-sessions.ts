@@ -120,7 +120,9 @@ export abstract class StoreSessions extends StoreTurns {
      * what is running and gives up changes not applied.
      */
     async deleteSession(sessionId: string, force = false): Promise<DeleteOutcome> {
-        const wasActive = this.snapshot.activeId === sessionId
+        const helpers = this.helpersOf(sessionId)
+        const active = this.snapshot.activeId
+        const wasActive = active === sessionId || helpers.includes(active ?? '')
         const listed = this.listed(sessionId)
         // The engine will not delete a working chat, forced or not: closing it stops the work.
         if (force && !(await this.closeSession(sessionId))) {
@@ -154,16 +156,35 @@ export abstract class StoreSessions extends StoreTurns {
             return outcome
         }
         this.unfinished.delete(sessionId)
-        this.gone.add(sessionId)
-        const { list } = this.snapshot
+        // Its helpers' records went with it.
+        const gone = [sessionId, ...helpers]
+        for (const id of gone) this.gone.add(id)
+        const { list, children } = this.snapshot
         // Deleting the chat in view leaves an empty one, not whichever chat is next.
         if (wasActive) this.newChat()
-        if (this.snapshot.sessions[sessionId]) this.forget(sessionId)
+        for (const id of gone) if (this.snapshot.sessions[id]) this.forget(id)
+        this.patch({
+            children: Object.fromEntries(
+                Object.entries(children).filter(([id]) => !gone.includes(id))
+            ),
+        })
         if (list.status === 'ready')
             this.patch({
-                list: { ...list, items: list.items.filter(i => i.sessionId !== sessionId) },
+                list: { ...list, items: list.items.filter(i => !gone.includes(i.sessionId)) },
             })
         return 'deleted'
+    }
+
+    /** The helpers a chat started, as the engine announced or lists them. */
+    private helpersOf(sessionId: string): string[] {
+        const { list, children } = this.snapshot
+        const recorded = list.status === 'ready' ? list.items : []
+        return [
+            ...Object.values(children)
+                .filter(child => child.parentId === sessionId)
+                .map(child => child.id),
+            ...recorded.filter(i => i.parentSessionId === sessionId).map(i => i.sessionId),
+        ]
     }
 
     private listed(sessionId: string): SessionSummary | undefined {

@@ -11,10 +11,12 @@ const REPO = '/work/notes'
 const COPY = '/copies/notes/fix-1a2b'
 const CLEAN = { changedFiles: 0, unmergedCommits: 0 }
 
-async function mount(holds: CopyHolds, others = false) {
+async function mount(holds: CopyHolds, others: boolean | 'helper' = false) {
     const records = saved(3)
     records[1] = { ...records[1]!, cwd: COPY }
     if (others) records[2] = { ...records[2]!, cwd: COPY }
+    if (others === 'helper')
+        Object.assign(records[2]!, { _meta: { saya: { parentSessionId: 'c2' } } })
     const made = historyEngine(records)
     const worktrees = {
         create: vi.fn(),
@@ -73,6 +75,18 @@ describe('deleting a chat that worked in its own copy', () => {
             'Removing its copy also deletes files Git ignores in it: secrets.env, data/ and 4 more.'
         )
         expect(within(s.dialog).getByRole('checkbox')).not.toBeChecked()
+    })
+
+    it('does not count its own helpers, which go with it', async () => {
+        const s = await mount(CLEAN, 'helper')
+        expect(within(s.dialog).getByRole('checkbox')).not.toBeChecked()
+        expect(s.dialog).not.toHaveTextContent('Another chat')
+        await s.remove()
+        await waitFor(() => expect(s.engine.count('session/delete')).toBe(1))
+        const nav = within(screen.getByRole('navigation', { name: 'Sessions' }))
+        await waitFor(() => expect(nav.queryByRole('button', { name: /^Chat 2/ })).toBeNull())
+        expect(nav.queryByRole('button', { name: /^Chat 3/ })).toBeNull()
+        expect(nav.getByRole('button', { name: /^Chat 1/ })).toBeInTheDocument()
     })
 
     it('offers nothing while another chat uses the copy', async () => {
