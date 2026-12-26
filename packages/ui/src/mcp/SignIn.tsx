@@ -43,7 +43,7 @@ function Shown({
     const step = useSyncExternalStore(all.subscribe, () => all.step(server.name))
     const { name, signInState } = server
     const at = step?.at
-    const waiting = at === 'waiting'
+    const waiting = at === 'looking' || at === 'waiting'
     const unlisted = (step?.at === 'in' || step?.at === 'out') && !step.listed
     const signedIn = unlisted ? at === 'in' : signInState === 'signed-in'
     const main = useRef<HTMLButtonElement>(null)
@@ -73,7 +73,9 @@ function Shown({
     return (
         <div className="saya-mcp-sign-in">
             <div role="status">
-                {step?.at === 'waiting' ? (
+                {step?.at === 'looking' ? (
+                    <StatusText>Asking the server where to sign in.</StatusText>
+                ) : step?.at === 'waiting' ? (
                     <>
                         <StatusText>Finish signing in in your browser.</StatusText>
                         <p className="saya-help">
@@ -109,7 +111,7 @@ function Shown({
                 />
             )}
             <div className="saya-actions">
-                {step?.at === 'waiting' ? (
+                {waiting ? (
                     <>
                         <button
                             key="cancel"
@@ -121,7 +123,7 @@ function Shown({
                         >
                             Cancel
                         </button>
-                        {!step.address && (
+                        {step?.at === 'waiting' && !step.address && (
                             <button
                                 type="button"
                                 className="saya-btn"

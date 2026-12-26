@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { McpServerRow, McpSignInResult, McpSignInState } from '@saya/acp-client'
@@ -24,15 +24,18 @@ const team = (signInState: McpSignInState | undefined, layer = 'user'): McpServe
 })
 
 /** An engine where a sign-in ends when the test says how. */
-function engine(first: McpServerRow, offered = true) {
+function engine(first: McpServerRow, offered = true, quick = true) {
     let row = first
     let end: ((r: McpSignInResult) => void) | undefined
     let refuse: ((e: unknown) => void) | undefined
+    let lookedUp: (() => void) | undefined
     const signIn = {
         seconds: 300,
         start: vi.fn(
-            (_: { name: string; digest: string }) =>
+            (_: { name: string; digest: string }, onLookedUp?: () => void) =>
                 new Promise<McpSignInResult>((yes, no) => {
+                    lookedUp = onLookedUp
+                    if (quick) onLookedUp?.()
                     end = yes
                     refuse = no
                 })
@@ -69,12 +72,13 @@ function engine(first: McpServerRow, offered = true) {
             if (result.ok) row = team('signed-in')
             end?.(result)
         },
+        lookedUp: () => lookedUp?.(),
         refuse: (why: unknown) => refuse?.(why),
     }
 }
 
-async function open(first: McpServerRow, offered = true) {
-    const ctx = engine(first, offered)
+async function open(first: McpServerRow, offered = true, quick = true) {
+    const ctx = engine(first, offered, quick)
     const view = render(<McpPage api={ctx.api} cwd="/w" />)
     await screen.findByRole('listitem', { name: 'team' })
     return { ...ctx, ...view, user: userEvent.setup() }
@@ -89,7 +93,10 @@ describe('signing in to a server', () => {
         expect(screen.getByText('Needs sign-in')).toBeInTheDocument()
         button('Sign in to team').focus()
         await user.keyboard('{Enter}')
-        expect(signIn.start).toHaveBeenCalledExactlyOnceWith({ name: 'team', digest: 'd1' })
+        expect(signIn.start).toHaveBeenCalledExactlyOnceWith(
+            { name: 'team', digest: 'd1' },
+            expect.any(Function)
+        )
         expect(screen.getByText(/Finish signing in in your browser/)).toBeInTheDocument()
         expect(screen.getByText(/after 5 minutes/)).toBeInTheDocument()
         none('Sign in to team')
@@ -118,6 +125,21 @@ describe('signing in to a server', () => {
         expect(button('Sign in to team')).toBeEnabled()
     })
 
+    it('says that it asks the server first, and can be cancelled then too', async () => {
+        const { user, signIn, lookedUp } = await open(team('needed'), true, false)
+        await user.click(button('Sign in to team'))
+        const said = screen.getByText('Asking the server where to sign in.')
+        expect(said.closest('[role="status"]')).not.toBeNull()
+        expect(screen.queryByText(/in your browser/)).toBeNull()
+        none('Browser did not open?')
+        expect(button('Cancel signing in to team')).toHaveFocus()
+        act(lookedUp)
+        expect(screen.getByText(/Finish signing in in your browser/)).toBeInTheDocument()
+        expect(button('Cancel signing in to team')).toHaveFocus()
+        await user.click(button('Cancel signing in to team'))
+        expect(signIn.cancel).toHaveBeenCalledExactlyOnceWith('team')
+    })
+
     it('can be cancelled, which is no error', async () => {
         const { user, signIn } = await open(team('needed'))
         await user.click(button('Sign in to team'))
@@ -134,7 +156,7 @@ describe('signing in to a server', () => {
         finish({ ok: false, reason: 'timed-out', error: 'the sign-in took too long' })
         expect(await screen.findByText(/took too long/)).toBeInTheDocument()
         await user.click(button('Sign in to team'))
-        refuse({ message: 'You did not allow it, so nothing was sent, started or saved.' })
+        refuse({ message: 'You did not allow it, so SAYA did not sign in.' })
         expect(await screen.findByText(/You did not allow it/)).toBeInTheDocument()
     })
 

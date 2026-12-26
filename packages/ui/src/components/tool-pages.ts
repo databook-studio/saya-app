@@ -24,7 +24,7 @@ export function mcpConfig(client: AcpClient, host: ChatHost): McpConfig | undefi
             ? {
                   signIn: {
                       seconds: signIn.seconds,
-                      start: server => saya.mcp.signIn.start(server),
+                      start: (server, onLookedUp) => saya.mcp.signIn.start(server, onLookedUp),
                       cancel: name => saya.mcp.signIn.cancel(name),
                       address: name => saya.mcp.signIn.address(name),
                       out: name => saya.mcp.signIn.out(name),

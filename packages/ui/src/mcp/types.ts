@@ -22,7 +22,11 @@ export interface McpConfig {
     signIn?: {
         /** One sign-in ends by itself after this. */
         seconds: number
-        start(server: { name: string; digest: string }): Promise<McpSignInResult>
+        /** `onLookedUp`: it is known where to sign in, and the person is asked next. */
+        start(
+            server: { name: string; digest: string },
+            onLookedUp?: () => void
+        ): Promise<McpSignInResult>
         cancel(name: string): Promise<boolean>
         address(name: string): Promise<string>
         out(name: string): Promise<boolean>

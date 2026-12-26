@@ -64,6 +64,7 @@ export class ToolsScript {
                 ],
                 dropped: [],
             }
+        if (method === '_saya/mcp/lookUpSignIn') return { ok: true, lookUpId: 'look-1' }
         if (method === '_saya/mcp/signIn')
             return new Promise(resolve => {
                 this.ends = ok => {

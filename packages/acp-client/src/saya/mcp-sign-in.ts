@@ -20,13 +20,25 @@ export class SayaMcpSignIn {
     }
 
     /**
-     * Answers when the sign-in has ended: the person has minutes in the browser, and the engine
-     * keeps the time.
+     * Has the engine look up where the server signs people in, then sign in just there. Answers
+     * when that has ended: the person is asked, has minutes in the browser, and the engine keeps
+     * the time. `onLookedUp` is told in between.
      */
-    async start(server: { name: string; digest: string }): Promise<McpSignInResult> {
-        const method = '_saya/mcp/signIn'
+    async start(
+        server: { name: string; digest: string },
+        onLookedUp?: () => void
+    ): Promise<McpSignInResult> {
         const { name, digest } = server
-        return parseSignIn(method, await this.call(method, { name, digest }, UNTIMED))
+        const lookUp = '_saya/mcp/lookUpSignIn'
+        const answer = await this.call(lookUp, { name, digest }, UNTIMED)
+        const looked = parseSignIn(lookUp, answer)
+        if (!looked.ok) return looked
+        const r = new Reader(lookUp)
+        const lookUpId = r.str(r.obj(answer, 'result'), 'lookUpId', 'result')
+        onLookedUp?.()
+        const method = '_saya/mcp/signIn'
+        const ended = await this.call(method, { name, digest, lookUpId }, UNTIMED)
+        return parseSignIn(method, ended)
     }
 
     /** False when it had already ended. */

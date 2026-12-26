@@ -4,6 +4,8 @@ import type { McpConfig } from './types'
 
 /** What was last done about one server's sign-in. */
 export type SignInStep =
+    /** The engine looks up where to sign in. */
+    | { at: 'looking' }
     | { at: 'waiting'; address?: string }
     /** `listed`: the engine's list has been read since, and says how it stands. */
     | { at: 'in' | 'out'; listed?: true }
@@ -55,9 +57,11 @@ export class SignIns {
     }
 
     async start(api: Api, { name, digest }: McpServerRow): Promise<void> {
-        if (this.steps.get(name)?.at === 'waiting') return
-        this.put(name, { at: 'waiting' })
-        const step = await api.start({ name, digest }).then(
+        const at = this.steps.get(name)?.at
+        if (at === 'looking' || at === 'waiting') return
+        this.put(name, { at: 'looking' })
+        const lookedUp = () => this.put(name, { at: 'waiting' })
+        const step = await api.start({ name, digest }, lookedUp).then(
             result => ended(name, result),
             (e: unknown): SignInStep => ({
                 at: 'failed',

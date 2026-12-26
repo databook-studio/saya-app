@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CapabilityError } from './protocol/errors'
 import { INIT_RESULT } from '../test/support/test-agent'
 import { sent, setup } from '../test/support/client-setup'
@@ -18,6 +18,7 @@ async function ready(signIn: unknown = { version: 1, seconds: 300 }) {
             _meta: { saya: { mcp: { ...MCP, signIn } } },
         },
     }))
+    ctx.agent.on('_saya/mcp/lookUpSignIn', () => ({ ok: true, lookUpId: 'look-1' }))
     await ctx.client.initialize()
     return { ...ctx, signIn: ctx.client.saya.mcp.signIn }
 }
@@ -38,15 +39,32 @@ describe('signing in to an MCP server', () => {
         }
     })
 
-    it('asks by name and digest, and reads how it ended', async () => {
+    it('looks up first, signs in to what was found, and reads how it ended', async () => {
         const { agent, signIn } = await ready()
         agent.on('_saya/mcp/signIn', () => ({ ok: true }))
-        expect(await signIn.start(SERVER)).toEqual({ ok: true })
-        expect(sent(agent, '_saya/mcp/signIn')[0]?.params).toEqual(SERVER)
+        const lookedUp = vi.fn(() => expect(sent(agent, '_saya/mcp/signIn')).toEqual([]))
+        expect(await signIn.start(SERVER, lookedUp)).toEqual({ ok: true })
+        expect(lookedUp).toHaveBeenCalledOnce()
+        expect(sent(agent, '_saya/mcp/lookUpSignIn')[0]?.params).toEqual(SERVER)
+        const params = { ...SERVER, lookUpId: 'look-1' }
+        expect(sent(agent, '_saya/mcp/signIn')[0]?.params).toEqual(params)
         for (const reason of ['cancelled', 'timed-out', 'failed']) {
             agent.on('_saya/mcp/signIn', () => ({ ok: false, reason, error: 'why' }))
             expect(await signIn.start(SERVER)).toEqual({ ok: false, reason, error: 'why' })
         }
+    })
+
+    it('does not sign in where the look-up found nothing', async () => {
+        const { agent, signIn } = await ready()
+        const lookedUp = vi.fn()
+        agent.on('_saya/mcp/lookUpSignIn', () => ({ ok: false, error: 'x', needs: 'client-id' }))
+        expect(await signIn.start(SERVER, lookedUp)).toMatchObject({ needs: 'client-id' })
+        agent.on('_saya/mcp/lookUpSignIn', () => ({ ok: false, reason: 'cancelled', error: '' }))
+        expect(await signIn.start(SERVER, lookedUp)).toMatchObject({ reason: 'cancelled' })
+        agent.on('_saya/mcp/lookUpSignIn', () => ({ ok: true }))
+        await expect(signIn.start(SERVER, lookedUp)).rejects.toThrow()
+        expect(lookedUp).not.toHaveBeenCalled()
+        expect(sent(agent, '_saya/mcp/signIn')).toEqual([])
     })
 
     it('takes anything but a plain yes as not signed in', async () => {
