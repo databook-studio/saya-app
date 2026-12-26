@@ -23,6 +23,8 @@ type Props = {
     onShowActivity?: () => void
     /** Opens a file in the Changes pane. Absent: nothing links to it. */
     onShowChange?: (path: string) => void
+    /** Opens a file (relative to the folder) in the Files pane. */
+    onShowFile?: ((path: string) => void) | undefined
     /** Edit and resend: your message goes back to the composer. Absent: no such button. */
     onEdit?: (text: string, again?: Again) => void
     /** Retry: resend the prompt before the last reply. Absent: no such button. */
@@ -65,6 +67,7 @@ export function Transcript({
     onOpenLink,
     onShowActivity,
     onShowChange,
+    onShowFile,
     onEdit,
     onRetry,
     history,
@@ -116,6 +119,7 @@ export function Transcript({
                                 onShowActivity={onShowActivity}
                                 folder={folder}
                                 onShowChange={onShowChange}
+                                onShowFile={onShowFile}
                                 onEdit={onEdit}
                                 onRetry={onRetry}
                                 onRetryFailed={onRetryFailed}

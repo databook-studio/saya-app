@@ -33,6 +33,8 @@ type Props = {
     folder?: string
     /** Show this file when the Files pane opens (see `FilesPane`). */
     fileRequest?: { path: string; seq: number } | undefined
+    /** Counts the times files were put back (see `FilesPane.refresh`). */
+    filesPutBack?: number | undefined
     /** Bring this edited file into view when Changes opens. */
     changeRequest?: ChangeRequest | undefined
     /** A comment on a diff line, for the composer. */
@@ -69,6 +71,7 @@ export function RightPanel({
     jobs,
     folder,
     fileRequest,
+    filesPutBack = 0,
     changeRequest,
     onComment,
     onOpenPane,
@@ -78,7 +81,7 @@ export function RightPanel({
     resizer,
 }: Props) {
     const meta = pane ? PANE_META[pane] : undefined
-    const turnsEnded = useTurnsEnded(session)
+    const touched = useTurnsEnded(session) + filesPutBack
     const sessions = useTerminals(host?.terminal)
     // Keep a terminal alive once opened, even while another pane is showing.
     const [terminalOpened, setTerminalOpened] = useState(false)
@@ -134,7 +137,7 @@ export function RightPanel({
                                         ? {
                                               host: host.git,
                                               folder: root,
-                                              refreshKey: turnsEnded,
+                                              refreshKey: touched,
                                               onComment,
                                           }
                                         : undefined
@@ -165,6 +168,7 @@ export function RightPanel({
                                 onReveal={reveal}
                                 onOpenInEditor={host.openInEditor}
                                 request={fileRequest}
+                                refresh={touched}
                                 onSave={
                                     saveFiles && isChatFolder(root)
                                         ? () => saveFiles(root)

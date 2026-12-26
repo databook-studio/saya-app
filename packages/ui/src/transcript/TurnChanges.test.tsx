@@ -25,6 +25,22 @@ describe('TurnChanges', () => {
         expect(onOpen).toHaveBeenCalledWith('/w/src/a.md')
     })
 
+    it('opens a document, or anything without a Changes pane, as the file it is', async () => {
+        const onOpen = vi.fn()
+        const onOpenFile = vi.fn()
+        const made = [...files, { path: 'plans/letter.docx', added: 9, removed: 0 }]
+        const on = { files: made, folder: '/w', onOpenFile }
+        const { rerender } = render(<TurnChanges {...on} onOpen={onOpen} />)
+        await userEvent.click(screen.getByRole('button', { name: /letter\.docx/ }))
+        expect(onOpenFile).toHaveBeenLastCalledWith('plans/letter.docx')
+        expect(onOpen).not.toHaveBeenCalled()
+        rerender(<TurnChanges {...on} />)
+        await userEvent.click(screen.getByRole('button', { name: /src\/a\.md/ }))
+        expect(onOpenFile).toHaveBeenLastCalledWith('src/a.md')
+        // Outside the folder there is nothing to show it in.
+        expect(screen.queryByRole('button', { name: /other\/b\.md/ })).toBeNull()
+    })
+
     it('says one file in the singular and renders nothing for none', () => {
         const { rerender, container } = render(
             <TurnChanges files={files.slice(0, 1)} folder="/w" onOpen={vi.fn()} />

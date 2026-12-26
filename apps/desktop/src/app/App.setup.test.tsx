@@ -86,7 +86,7 @@ describe('App: first-run setup', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
         await screen.findByRole('button', { name: 'Show the exact change' })
         await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-        expect(await screen.findByText('Reached Alpha.')).toBeInTheDocument()
+        expect(await screen.findByText('Alpha AI answered.')).toBeInTheDocument()
         expect(providerKeys.store).toHaveBeenCalledWith('alpha', FAKE_KEY)
         expect(port.started).toBe(2)
         const methods = methodsOf(port)

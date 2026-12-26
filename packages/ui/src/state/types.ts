@@ -200,6 +200,8 @@ export interface StoreState {
     gone?: Readonly<Record<string, true>>
     /** A word on something that was done, such as a copy of files. */
     note?: string | undefined
+    /** Counts the times files were put back, so that what lists them reads them again. */
+    filesPutBack?: number
     /** A session is being opened for the first send. */
     opening: boolean
     /** The last new chat could not be created: it can be tried again. */

@@ -73,6 +73,7 @@ export function ChatMain(props: Props) {
                         onOpenLink={onOpenLink}
                         onShowActivity={() => dispatch({ type: 'open_pane', pane: 'activity' })}
                         onShowChange={own.git ? review.showChange : undefined}
+                        onShowFile={contexts.showFile}
                         titleOf={titleOf}
                         place={place}
                         insertion={review.insertion}

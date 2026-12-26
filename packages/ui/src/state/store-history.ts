@@ -93,6 +93,8 @@ export abstract class StoreHistory extends StoreSpending {
             this.noteFailure(error)
             throw new Error(errorMessage(error))
         }
+        if (!dryRun && scope !== 'conversation')
+            this.patch({ filesPutBack: (this.snapshot.filesPutBack ?? 0) + 1 })
         if (!dryRun && scope !== 'files' && result.turnsRemoved > 0) await this.reopen(view)
         return result
     }

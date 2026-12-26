@@ -44,6 +44,8 @@ type Props = {
     onShowActivity: () => void
     /** Opens a file in the Changes pane. Absent where the chat has no such pane. */
     onShowChange?: ((path: string) => void) | undefined
+    /** Opens a file (relative to the folder) in the Files pane, where the chat has one. */
+    onShowFile?: ((path: string) => void) | undefined
     /** Text to add to this chat's composer (a comment from the Changes pane). */
     insertion?: Insertion | undefined
     /** Wraps the composer's ring with this chat's context popover. */
@@ -74,6 +76,7 @@ export function Conversation({
     onOpenLink,
     onShowActivity,
     onShowChange,
+    onShowFile,
     insertion,
     context,
     onChooseFolder,
@@ -104,6 +107,7 @@ export function Conversation({
         features: state.features,
         titleOf,
         fill: onEdit,
+        onDone: note => store.showNote(note),
     })
     const forget = useForgetRemembered(
         store,
@@ -216,6 +220,7 @@ export function Conversation({
                     onOpenLink={onOpenLink}
                     onShowActivity={onShowActivity}
                     onShowChange={onShowChange}
+                    onShowFile={onShowFile}
                     onEdit={onEdit}
                     onRetry={onRetry}
                     opening={state.opening && !session}

@@ -19,6 +19,8 @@ type Props = {
     folder?: string
     /** Opens a file in the Changes pane (from the diff cut-off and the turn's change card). */
     onShowChange?: (path: string) => void
+    /** Opens a file (relative to the folder) in the Files pane. */
+    onShowFile?: ((path: string) => void) | undefined
     onEdit?: (text: string, again?: Again) => void
     onRetry?: (prompt: string, again?: Again) => void
     /** Sends the failed turn's message again; offered on the error that ends the chat. */
@@ -36,6 +38,7 @@ export function RowList({
     onShowActivity,
     folder,
     onShowChange,
+    onShowFile,
     onEdit,
     onRetry,
     onRetryFailed,
@@ -96,6 +99,7 @@ export function RowList({
                         files={turnChanges(items, tools, footer.afterId)}
                         folder={folder ?? session.cwd}
                         onOpen={onShowChange}
+                        onOpenFile={onShowFile}
                     />
                 )}
                 {footer && <TurnFooter turn={footer} />}

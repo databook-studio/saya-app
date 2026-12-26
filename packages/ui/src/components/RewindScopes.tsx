@@ -11,13 +11,17 @@ type Props = {
     scope: RewindScope
     onScope: (scope: RewindScope) => void
     preview: RewindResult | undefined
+    /** Those of its files that did not exist before, so they go away. */
+    created: ReadonlySet<string>
     /** Why the engine will not restore files for this message, when it said. */
     filesRefused: string | undefined
 }
 
 /** The scope choice and, under it, what the engine's dry run says would change. */
-export function RewindScopes({ scopes, scope, onScope, preview, filesRefused }: Props) {
+export function RewindScopes({ scopes, scope, onScope, preview, created, filesRefused }: Props) {
     const touchesFiles = scope !== 'conversation'
+    const gone = preview?.files.filter(path => created.has(path)) ?? []
+    const changed = preview?.files.filter(path => !created.has(path)) ?? []
     const turns = preview?.turnsRemoved ?? 0
     return (
         <>
@@ -56,12 +60,8 @@ export function RewindScopes({ scopes, scope, onScope, preview, filesRefused }: 
                         <p className="saya-rewind-note">No files would change.</p>
                     ) : (
                         <>
-                            <p className="saya-rewind-note">These files would change:</p>
-                            <ul className="saya-mono">
-                                {preview.files.map(path => (
-                                    <li key={path}>{path}</li>
-                                ))}
-                            </ul>
+                            <Files title="These files will be put back:" paths={changed} />
+                            <Files title="These files will be removed:" paths={gone} />
                         </>
                     )}
                     {preview.commandsRan && (
@@ -76,6 +76,20 @@ export function RewindScopes({ scopes, scope, onScope, preview, filesRefused }: 
                     )}
                 </div>
             )}
+        </>
+    )
+}
+
+function Files({ title, paths }: { title: string; paths: readonly string[] }) {
+    if (paths.length === 0) return null
+    return (
+        <>
+            <p className="saya-rewind-note">{title}</p>
+            <ul className="saya-mono">
+                {paths.map(path => (
+                    <li key={path}>{path}</li>
+                ))}
+            </ul>
         </>
     )
 }

@@ -158,6 +158,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     jobs={jobs}
                     folder={folder}
                     fileRequest={contexts.fileRequest}
+                    filesPutBack={state.filesPutBack}
                     changeRequest={review.changeRequest}
                     onComment={review.addComment}
                     onOpenPane={pane => dispatch({ type: 'open_pane', pane })}

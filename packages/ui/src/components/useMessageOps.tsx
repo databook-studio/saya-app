@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import type { ChatActions } from '../state/chat-actions'
+import { createdAfter, rewoundNote } from '../state/created-files'
 import { sessionTitle } from '../state/selectors'
 import type { EngineFeatures, SessionView } from '../state/types'
 import type { Again } from '../state/sent-parts'
@@ -15,13 +16,15 @@ type Args = {
     titleOf?: ((id: string | undefined) => string) | undefined
     /** Puts text in this chat's composer for editing. */
     fill: (text: string, again?: Again) => void
+    /** Says that something was done. */
+    onDone: (note: string) => void
 }
 
 /**
  * Rewind and fork for the messages of one chat, and the dialog that confirms a rewind. Each
  * operation exists only when the engine advertised it.
  */
-export function useMessageOps({ sender, session, features, titleOf, fill }: Args): {
+export function useMessageOps({ sender, session, features, titleOf, fill, onDone }: Args): {
     ops: MessageOps | undefined
     dialog: ReactNode
 } {
@@ -41,13 +44,22 @@ export function useMessageOps({ sender, session, features, titleOf, fill }: Args
                 : {}),
         }
     }, [scopes, beforeFirst, canFork, sender, parent])
+    // Read while the later messages are still there.
+    const created = useMemo(
+        () => (pending && session ? createdAfter(session, pending.target) : undefined),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [pending]
+    )
     const dialog =
         pending && scopes ? (
             <RewindDialog
                 key={pending.target}
                 scopes={scopes}
+                created={created}
                 onRewind={(scope, dryRun) => sender.rewind(pending.target, scope, dryRun)}
-                onDone={scope => {
+                onDone={(scope, result) => {
+                    if (scope !== 'conversation')
+                        onDone(rewoundNote(result.files, created ?? new Set()))
                     // The conversation went back: the message is yours to edit and send again.
                     if (scope !== 'files') fill(pending.text, pending.again)
                     setPending(undefined)
