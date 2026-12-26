@@ -1,7 +1,14 @@
 import { emptyDraft, row, type Draft } from './model'
 
 export type Snippet =
-    { draft: Draft; values: Map<number, string>; others: number } | { error: string }
+    | {
+          draft: Draft
+          values: Map<number, string>
+          others: number
+          /** What the form has no box for, in words. */
+          left?: string
+      }
+    | { error: string }
 
 const isMap = (v: unknown): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -11,6 +18,26 @@ const isServer = (v: unknown): v is Record<string, unknown> =>
 /** The ways a description says that people sign in to the server. */
 const signsIn = ({ auth, oauth }: Record<string, unknown>) =>
     auth === 'oauth' || (isMap(auth) && auth.type === 'oauth') || oauth === true || isMap(oauth)
+
+/** The names descriptions use for what an app registered at the provider signs in with. */
+const CLIENT_ID = /^(oauth_?)?client_?id$/i
+const CLIENT_SECRET = /^(oauth_?)?client_?secret$/i
+
+/** Says what is left out of the form, never its value: a secret may be on the clipboard. */
+function leftOut(server: Record<string, unknown>, name: string): string | undefined {
+    const places = [server, server.oauth, server.auth].filter(isMap)
+    const has = (key: RegExp) =>
+        places.some(place =>
+            Object.entries(place).some(([k, v]) => key.test(k) && typeof v === 'string' && v !== '')
+        )
+    const id = has(CLIENT_ID)
+    const secret = has(CLIENT_SECRET)
+    if (!id && !secret) return undefined
+    const what = id && secret ? 'client ID and client secret' : id ? 'client ID' : 'client secret'
+    const were = id && secret ? 'were' : 'was'
+    const keys = [id && 'oauth_client_id', secret && 'oauth_client_secret'].filter(Boolean)
+    return `Its ${what} ${were} left out: this form has no box for that. If signing in needs it, save the server, then add ${keys.join(' and ')} under [mcp_servers.${name || 'its name'}] in your settings file.`
+}
 
 const UNREADABLE = 'This is not a server description SAYA can read. It needs a command or a url.'
 
@@ -46,7 +73,9 @@ export function parseSnippet(text: string): Snippet {
         values.set(added.id, String(v))
         return added
     })
+    const left = leftOut(server, name)
     return {
+        ...(left ? { left } : {}),
         draft: {
             ...emptyDraft(),
             name,

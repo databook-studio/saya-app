@@ -13,11 +13,11 @@ export function PasteSnippet({ onFill }: { onFill(read: Read): void }) {
         if ('error' in read) return setNote(read.error)
         // It may hold keys: the box is emptied as soon as the form has what it needs.
         if (area.current) area.current.value = ''
-        setNote(
+        const filled =
             read.others > 0
                 ? 'The form is filled with the first server. Add the others one at a time.'
                 : 'The form is filled. Check it below.'
-        )
+        setNote(read.left ? `${filled} ${read.left}` : filled)
         onFill(read)
     }
     return (
