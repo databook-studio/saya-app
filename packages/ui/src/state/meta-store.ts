@@ -1,3 +1,5 @@
+import type { DocumentRead } from '@saya/acp-client'
+import { boundRead, cleanDocuments, type KeptDocuments } from './kept-documents'
 import { PersistedStore, type Persistence } from './persisted'
 
 /** What the app itself remembers about a chat: the engine has no rename, pin or archive. */
@@ -7,33 +9,17 @@ export interface ChatMeta {
     archived?: boolean
     /** Deleted here: it stays among the archived, but no longer holds its folder's files. */
     deleted?: boolean
-    /** The names of PDFs sent with a message; the files themselves are never kept. */
-    documents?: { message: string; names: string[] }[]
+    /** The documents sent with a message, by name; the files and their text are never kept. */
+    documents?: KeptDocuments[]
 }
 
 export type ChatMetaMap = Record<string, ChatMeta>
 
 export const MAX_TITLE = 120
 export const MAX_META = 2000
-const MAX_DOCUMENT_MESSAGES = 50
-const MAX_DOCUMENT_NAMES = 8
-const MAX_NAME = 200
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
-
-function cleanDocuments(raw: unknown): ChatMeta['documents'] {
-    if (!Array.isArray(raw)) return undefined
-    const out = raw.flatMap(entry => {
-        if (!isRecord(entry) || typeof entry['message'] !== 'string') return []
-        const names = (Array.isArray(entry['names']) ? entry['names'] : [])
-            .filter((n): n is string => typeof n === 'string' && n !== '')
-            .slice(0, MAX_DOCUMENT_NAMES)
-            .map(n => n.slice(0, MAX_NAME))
-        return names.length > 0 ? [{ message: entry['message'], names }] : []
-    })
-    return out.length > 0 ? out.slice(-MAX_DOCUMENT_MESSAGES) : undefined
-}
 
 function cleanEntry(raw: unknown): ChatMeta | undefined {
     if (!isRecord(raw)) return undefined
@@ -87,13 +73,21 @@ export class ChatMetaStore extends PersistedStore<ChatMetaMap> {
     }
 
     /** What went with one message; an empty list forgets it (a rewound id is used again). */
-    setDocuments(id: string, message: string, names: readonly string[]): void {
+    setDocuments(
+        id: string,
+        message: string,
+        names: readonly string[],
+        read: readonly DocumentRead[] = []
+    ): void {
         const kept = this.snapshot[id]?.documents ?? []
-        const before = kept.find(entry => entry.message === message)?.names ?? []
-        if (before.join('\n') === names.join('\n')) return
+        const before = kept.find(entry => entry.message === message)
+        if (!before && names.length === 0) return
+        const now = names.length
+            ? cleanDocuments([{ message, names, ...(read.length && { read }) }])
+            : undefined
+        if (now && JSON.stringify(now[0]) === JSON.stringify(before)) return
         const others = kept.filter(entry => entry.message !== message)
-        const next = names.length ? [...others, { message, names: [...names] }] : others
-        this.edit(id, { documents: next })
+        this.edit(id, { documents: [...others, ...(now ?? [])] })
     }
 
     /** Everything kept about a chat that no longer exists. */
@@ -108,7 +102,7 @@ export class ChatMetaStore extends PersistedStore<ChatMetaMap> {
         const { [id]: _old, ...rest } = this.snapshot
         if (next) {
             if (!(id in this.snapshot) && Object.keys(rest).length >= MAX_META) return
-            this.change({ ...rest, [id]: next })
+            this.change(boundRead({ ...rest, [id]: next }))
         } else if (id in this.snapshot) this.change(rest)
     }
 }

@@ -16,7 +16,7 @@ import {
     promptRequest,
     TOO_LARGE_TEXT,
     TOO_LARGE_TO_SEND,
-    TOO_LARGE_WITH_PDF,
+    TOO_LARGE_WITH_DOCUMENT,
 } from './request-size'
 import type { SayaStore } from './store'
 import type { SessionView } from './types'
@@ -65,7 +65,7 @@ export class Outbox {
             return this.refuse(
                 key,
                 files.some(isDocument)
-                    ? TOO_LARGE_WITH_PDF
+                    ? TOO_LARGE_WITH_DOCUMENT
                     : images.length
                       ? TOO_LARGE_TO_SEND
                       : TOO_LARGE_TEXT

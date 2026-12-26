@@ -39,7 +39,7 @@ export abstract class StoreTurns extends StoreHistory {
         const sendable = this.snapshot.features.image ? images.slice(0, MAX_IMAGES) : []
         const { attach, documents } = this.snapshot.features
         const attached = files.filter(file => (isDocument(file) ? documents : attach))
-        const pdfs = attached.filter(isDocument)
+        const sentDocuments = attached.filter(isDocument)
         if (
             (!trimmed && sendable.length === 0 && extra.length === 0 && attached.length === 0) ||
             new TextEncoder().encode(trimmed).length > MAX_PROMPT_BYTES
@@ -80,7 +80,7 @@ export abstract class StoreTurns extends StoreHistory {
                 ...sendable.map(image => image.name),
                 ...attached.filter(file => !isDocument(file)).map(file => file.name),
             ],
-            documents: pdfs.map(({ name, size }) => ({ name, size })),
+            documents: sentDocuments.map(({ name, size }) => ({ name, size })),
         })
         try {
             const { content, context } = promptRequest(trimmed, extra, sendable, attached)
@@ -106,9 +106,11 @@ export abstract class StoreTurns extends StoreHistory {
                 return true
             }
             const tooLarge = isTooLarge(error)
-            // A PDF the engine will not read is said in its own words, and comes back.
+            // A document the engine will not read is said in its own words, and comes back.
             const refused =
-                pdfs.length > 0 && error instanceof RpcError && error.code === INVALID_PARAMS
+                sentDocuments.length > 0 &&
+                error instanceof RpcError &&
+                error.code === INVALID_PARAMS
             const message = tooLarge
                 ? TOO_LARGE_TO_SEND
                 : refused

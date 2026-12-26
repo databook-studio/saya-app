@@ -1,4 +1,4 @@
-/* The PDFs of a sent message, and the note when a reopened chat no longer has them. */
+/* The documents of a sent message, and the note when a reopened chat no longer has them. */
 .saya-user-documents {
     justify-content: flex-end;
     max-width: 100%;
@@ -25,6 +25,24 @@
 
 .saya-documents-lost .saya-link {
     margin-left: var(--saya-space-xs);
+}
+
+/* What could not be read: beside the message, quieter than its words. */
+.saya-document-notes {
+    max-width: 80%;
+    color: var(--saya-text-secondary);
+    font-size: var(--saya-text-sm);
+    overflow-wrap: anywhere;
+}
+
+.saya-document-notes p {
+    margin: 0;
+    font-weight: 600;
+}
+
+.saya-document-notes ul {
+    margin: 0;
+    padding-left: var(--saya-space-lg);
 }
 
 /* Something done by a button, shown on the person's side. */

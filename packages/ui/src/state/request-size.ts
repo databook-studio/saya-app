@@ -21,8 +21,8 @@ const PER_IMAGE = 100
 const ANY_SESSION = 'x'.repeat(64)
 
 export const TOO_LARGE_TO_SEND = 'This message is too large to send. Remove an image or some text.'
-export const TOO_LARGE_WITH_PDF =
-    'This message is too large to send. Remove a picture, a PDF or some text.'
+export const TOO_LARGE_WITH_DOCUMENT =
+    'This message is too large to send. Remove a picture, a document or some text.'
 export const TOO_LARGE_TEXT = 'This message is too large to send. Shorten it or remove a file.'
 
 /** The blocks a message's mentioned files and pasted texts become. */
@@ -42,7 +42,7 @@ export function promptRequest(
     images: readonly ImageAttachment[],
     files: readonly TextAttachment[]
 ) {
-    const documents = files.filter(isDocument).map(f => documentBlock(f.name, f.data!))
+    const documents = files.filter(isDocument).map(f => documentBlock(f.name, f.type!, f.data!))
     const texts = files.filter(f => !isDocument(f))
     // The engine refuses a prompt with no blocks, so files alone are named in one.
     const said =

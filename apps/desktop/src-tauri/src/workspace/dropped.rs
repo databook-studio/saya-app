@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use super::commands::{Ws, blocking};
-use super::dropped_pdf::{MAX_DROP_BYTES, named_pdf, read_whole};
+use super::dropped_document::{Documents, MAX_DROP_BYTES, read_whole};
 use crate::chats::Chats;
 use crate::error::AppError;
 use serde::Serialize;
@@ -52,7 +52,7 @@ pub struct DroppedFile {
     pub name: String,
     pub size: u64,
     pub head: Vec<u8>,
-    /// The whole of a PDF in base64, when the page takes documents and it is small enough.
+    /// The whole of a document in base64, when the page takes documents and it is small enough.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub data: Option<String>,
 }
@@ -69,12 +69,12 @@ pub struct Dropped {
 
 /// Sorts dropped absolute paths into those inside `root` (canonical) and the rest, reading
 /// the files among the rest that are in `granted`. Without a `root` nothing is inside.
-/// `pdf` is the largest PDF the page can attach: one is then attached even from inside.
+/// `documents` are those the page can attach: one is then attached even from inside.
 pub fn classify(
     root: Option<&Path>,
     paths: &[String],
     granted: &HashSet<String>,
-    pdf: Option<u64>,
+    documents: Option<&Documents>,
 ) -> Dropped {
     let mut dropped = Dropped::default();
     let mut left = MAX_DROP_BYTES;
@@ -83,8 +83,7 @@ pub fn classify(
             Inside::Root => continue,
             // The engine refuses a mention of a path with whitespace: send such a file's text.
             Inside::Yes(rel) if !rel.contains(char::is_whitespace) => {
-                let attach = pdf.is_some()
-                    && named_pdf(Path::new(raw))
+                let attach = documents.is_some_and(|d| d.named(Path::new(raw)))
                     && granted.contains(raw)
                     && Path::new(raw).is_file();
                 if !attach {
@@ -98,10 +97,10 @@ pub fn classify(
         match (room && granted.contains(raw)).then(|| read_head(raw)) {
             Some(Some(mut file)) => {
                 let path = Path::new(raw);
-                if let Some(max) = pdf
-                    && (named_pdf(path) || file.head.starts_with(b"%PDF-"))
+                if let Some(documents) = documents
+                    && (documents.named(path) || documents.begins(&file.head))
                 {
-                    file.data = read_whole(path, max, &mut left);
+                    file.data = read_whole(path, documents.max_bytes, &mut left);
                 }
                 dropped.files.push(file);
             }
@@ -118,10 +117,10 @@ fn sort(
     chats: Option<&Path>,
     paths: &[String],
     granted: &HashSet<String>,
-    pdf: Option<u64>,
+    documents: Option<&Documents>,
 ) -> Dropped {
     let has_folder = chats != Some(root);
-    classify(has_folder.then_some(root), paths, granted, pdf)
+    classify(has_folder.then_some(root), paths, granted, documents)
 }
 
 /// The first bytes of a regular file; nothing for folders, pipes, devices or failures.
@@ -176,14 +175,18 @@ fn relative_inside(root: &Path, raw: &str) -> Inside {
 pub async fn drop_resolve(
     cwd: String,
     paths: Vec<String>,
-    documents: Option<u64>,
+    documents: Option<Documents>,
     ws: Ws<'_>,
     chats: State<'_, Arc<Chats>>,
 ) -> Result<Dropped, AppError> {
     let root = ws.roots.workspace(&cwd)?;
     let granted = ws.drops.claim(&paths);
     let chats = chats.root().ok();
-    blocking(move || Ok(sort(&root, chats.as_deref(), &paths, &granted, documents))).await
+    blocking(move || {
+        let documents = documents.as_ref();
+        Ok(sort(&root, chats.as_deref(), &paths, &granted, documents))
+    })
+    .await
 }
 
 #[cfg(test)]

@@ -37,7 +37,7 @@ export type TranscriptItem =
           images?: string[]
           /** Those images as data URLs, kept while the app runs so a saved copy can show them. */
           pictures?: string[]
-          /** PDFs sent with a local prompt; their bytes are not kept. */
+          /** Documents sent with a local prompt; their bytes are not kept. */
           documents?: MessageDocument[]
           /** The turn this message belongs to (`msg-<n>`), once the engine has named it. */
           messageId?: string
@@ -221,7 +221,7 @@ export interface EngineFeatures {
     image: boolean
     /** Text files can ride a prompt as context, within these limits. */
     attach?: AttachLimits
-    /** PDFs can ride a prompt; the engine reads their text. */
+    /** Documents can ride a prompt; the engine reads their text. */
     documents?: DocumentLimits
     /** `_saya/forkSession` is advertised (and a fork can be opened and read back). */
     fork?: true

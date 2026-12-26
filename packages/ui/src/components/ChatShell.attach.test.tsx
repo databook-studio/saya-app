@@ -93,7 +93,7 @@ describe('ChatShell: attached files', () => {
         fireEvent.paste(box(), { clipboardData: { files: [notes()], getData: () => '' } })
         await waitFor(() => expect(files()).toHaveTextContent('notes.log'))
         await userEvent.upload(picker(), new File(['%PDF-1.4'], 'report.pdf'))
-        await screen.findByText('PDF files cannot be attached yet.')
+        await screen.findByText('This engine cannot read PDF files.')
         await userEvent.upload(picker(), new File([new Uint8Array([0, 1])], 'blob.dat'))
         await screen.findByText('blob.dat is not a text file.')
     })

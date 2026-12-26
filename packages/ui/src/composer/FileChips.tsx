@@ -8,7 +8,6 @@ type Props = { files: readonly TextAttachment[]; onRemove: (id: string) => void 
 /** Files whose text goes with the next prompt, with their size and whether it is all there. */
 export function FileChips({ files, onRemove }: Props) {
     if (files.length === 0) return null
-    const pdf = files.some(isDocument)
     const list = (
         <ul className="saya-chips" aria-label="Attached files">
             {files.map(file => (
@@ -30,11 +29,13 @@ export function FileChips({ files, onRemove }: Props) {
             ))}
         </ul>
     )
-    if (!pdf) return list
+    if (!files.some(isDocument)) return list
     return (
         <>
             {list}
-            <p className="saya-composer-hint">The text of a PDF is sent to your model provider.</p>
+            <p className="saya-composer-hint">
+                The text of a document is sent to your model provider.
+            </p>
         </>
     )
 }

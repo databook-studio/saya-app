@@ -103,8 +103,11 @@ export interface ChatHost {
     resolveDropped?(
         cwd: string,
         paths: string[],
-        /** The largest PDF that can be attached: one is then returned whole, as `data`. */
-        documents?: number
+        /**
+         * The documents that can be attached, by how their names end, and the largest one: such a
+         * file is then returned whole, as `data`. The host knows the kinds itself; this picks some.
+         */
+        documents?: { maxBytes: number; endings: string[] }
     ): Promise<{ inside: string[]; outside: number; files?: ReadFile[] }>
     /** Sets the app's badge to the number of chats that need the user. */
     setBadge?(count: number): void

@@ -12,10 +12,11 @@ import { MAX_IMAGES } from '../state/limits'
 import { IMAGE_TYPES, readImage } from './attachments'
 import type { Codec } from './image-fit'
 import { applyFit, fitAll, inTurn, sentLength } from './image-room'
-import { documentAttachment, documentRefusal, looksLikePdf, readDocument } from './document-attach'
+import { documentAttachment, documentRefusal, pickedType, readDocument } from './document-attach'
+import { documentType, olderFormHint } from './document-kind'
 import { readTextFile, textAttachment, type AttachLimits } from './file-attach'
 
-/** A dropped file the host read: its first bytes, or for a PDF the whole of it. */
+/** A dropped file the host read: its first bytes, or for a document the whole of it. */
 export interface ReadFile {
     name: string
     size: number
@@ -27,7 +28,7 @@ export interface ReadFile {
 export interface Accepts {
     images: boolean
     files?: AttachLimits
-    /** PDFs, when the engine reads them. */
+    /** Documents, when the engine reads some. */
     documents?: DocumentLimits
     /** Base64 characters the images may take beside the rest of the message, asked when used. */
     room?: () => number
@@ -76,7 +77,9 @@ export function useAttachments(
             const refuse = (why: string) =>
                 book.update(key, d => ({ ...d, refusal: d.refusal ?? why }))
             for (const file of picked) {
-                if ((IMAGE_TYPES as readonly string[]).includes(file.type)) {
+                const image = (IMAGE_TYPES as readonly string[]).includes(file.type)
+                const type = documents && !image ? await pickedType(file, documents) : undefined
+                if (image) {
                     if (!images) {
                         refuse('This model does not take images.')
                         continue
@@ -100,11 +103,12 @@ export function useAttachments(
                             attachments: [...d.attachments, added].slice(0, MAX_IMAGES),
                         }))
                     })
-                } else if (documents && (await looksLikePdf(file))) {
+                } else if (documents && type) {
                     // In turn, so sending waits for the read.
                     await inTurn(book, key, async () => {
                         const result = await readDocument(
                             file,
+                            type,
                             book.get(key).files,
                             documents,
                             room.current?.()
@@ -113,10 +117,14 @@ export function useAttachments(
                         book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
                     })
                 } else if (!limits) {
-                    refuse('This engine cannot take attached files.')
+                    refuse(
+                        olderFormHint(file.name, documents) ??
+                            'This engine cannot take attached files.'
+                    )
                 } else {
                     const result = await readTextFile(file, book.get(key).files, limits)
-                    if ('error' in result) refuse(result.error)
+                    if ('error' in result)
+                        refuse(olderFormHint(file.name, documents) ?? result.error)
                     else book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
                 }
             }
@@ -128,25 +136,23 @@ export function useAttachments(
         (read: readonly ReadFile[]) => {
             for (const file of read) {
                 const kept = book.get(key).files
-                const pdf = documents && (file.data !== undefined || /\.pdf$/i.test(file.name))
+                const head = new Uint8Array(file.head)
+                const type = documents && documentType(file, head, documents)
                 const why =
-                    pdf &&
+                    documents &&
+                    type &&
                     (documentRefusal(file.name, file.size, kept, documents, room.current?.()) ??
                         (file.data === undefined ? `${file.name} could not be read.` : undefined))
-                const result = pdf
+                const result = type
                     ? why
                         ? { error: why }
-                        : { ok: documentAttachment(file.name, file.size, file.data!) }
+                        : { ok: documentAttachment(file.name, type, file.size, file.data!) }
                     : limits
-                      ? textAttachment(
-                            file.name,
-                            file.size,
-                            new Uint8Array(file.head),
-                            kept,
-                            limits
-                        )
+                      ? textAttachment(file.name, file.size, head, kept, limits)
                       : { error: 'This engine cannot take attached files.' }
-                if ('error' in result) book.update(key, d => ({ ...d, refusal: result.error }))
+                const hint = 'error' in result && !type && olderFormHint(file.name, documents)
+                if ('error' in result)
+                    book.update(key, d => ({ ...d, refusal: hint || result.error }))
                 else book.update(key, d => ({ ...d, files: [...d.files, result.ok] }))
             }
         },

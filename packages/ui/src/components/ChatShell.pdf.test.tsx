@@ -12,6 +12,15 @@ const documents = {
     maxDocuments: 2,
 }
 
+const READ = {
+    name: 'report.pdf',
+    unit: 'page',
+    pages: 40,
+    firstPage: 1,
+    lastPage: 9,
+    notes: [],
+}
+
 type Said = { type: string; text?: string; resource?: Record<string, string> }
 
 async function mount(
@@ -72,7 +81,7 @@ describe('ChatShell: PDFs', () => {
         const s = await mount()
         await pick(pdf())
         expect(await chips()).toHaveTextContent('report.pdf1 KB')
-        expect(screen.getByText(/text of a PDF is sent to your model provider/)).toBeVisible()
+        expect(screen.getByText(/text of a document is sent to your model provider/)).toBeVisible()
         await sendIt()
         await waitFor(() => expect(s.prompts).toHaveLength(1))
         expect(s.prompts[0]).toEqual([
@@ -86,7 +95,7 @@ describe('ChatShell: PDFs', () => {
                 },
             },
         ])
-        const shown = await screen.findByRole('list', { name: 'PDFs in this message' })
+        const shown = await screen.findByRole('list', { name: 'Documents in this message' })
         await waitFor(() =>
             expect(shown).toHaveTextContent('40 pages · only pages 1-9 were sent to the model')
         )
@@ -101,7 +110,7 @@ describe('ChatShell: PDFs', () => {
         await sendIt()
         await waitFor(() =>
             expect(save).toHaveBeenLastCalledWith({
-                s1: { documents: [{ message: 'msg-1', names: ['report.pdf'] }] },
+                s1: { documents: [{ message: 'msg-1', names: ['report.pdf'], read: [READ] }] },
             })
         )
         expect(JSON.stringify(save.mock.calls)).not.toContain(btoa('%PDF-1.7 hello'))
@@ -129,7 +138,7 @@ describe('ChatShell: PDFs', () => {
             await screen.findByText('big.pdf is too large to attach (over 98 KB).')
         ).toBeVisible()
         await pick(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'))
-        expect(await screen.findByText('You can attach up to 2 PDFs.')).toBeVisible()
+        expect(await screen.findByText('You can attach up to 2 documents.')).toBeVisible()
         expect(s.prompts).toHaveLength(0)
     })
 
@@ -159,7 +168,10 @@ describe('ChatShell: PDFs', () => {
         })
         drop({ paths: ['/work/notes/in.pdf'], x: 0, y: 0 })
         expect(await chips()).toHaveTextContent('in.pdf')
-        expect(resolveDropped).toHaveBeenCalledWith('/work/notes', ['/work/notes/in.pdf'], 100_000)
+        expect(resolveDropped).toHaveBeenCalledWith('/work/notes', ['/work/notes/in.pdf'], {
+            maxBytes: 100_000,
+            endings: ['pdf'],
+        })
     })
 
     it('counts pictures with the file, and says so before sending', async () => {
@@ -175,7 +187,7 @@ describe('ChatShell: PDFs', () => {
             await userEvent.type(box(), '{Enter}')
             expect(
                 screen.getByText(
-                    'This message is too large to send. Remove a picture, a PDF or some text.'
+                    'This message is too large to send. Remove a picture, a document or some text.'
                 )
             ).toBeVisible()
         })
@@ -197,10 +209,10 @@ describe('ChatShell: PDFs', () => {
             return { modes: MODES, configOptions: [] }
         })
         await userEvent.click((await screen.findAllByRole('button', { name: /Old chat/ }))[0]!)
-        const note = await screen.findByText(/report\.pdf is no longer with the engine/)
+        const note = await screen.findByText(/no longer has this document/)
         const again = within(note.closest('div')!).getByRole('button', { name: 'Attach again' })
         await userEvent.click(again)
-        await userEvent.upload(screen.getByLabelText('Choose a PDF'), pdf())
+        await userEvent.upload(screen.getByLabelText('Choose a document'), pdf())
         expect(await chips()).toHaveTextContent('report.pdf')
     })
 })

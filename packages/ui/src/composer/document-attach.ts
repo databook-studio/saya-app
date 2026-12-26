@@ -1,28 +1,29 @@
 import type { DocumentLimits } from '@saya/acp-client'
-import { nextFileId, sizeLabel, type TextAttachment, type TextResult } from './file-attach'
+import { documentType } from './document-kind'
+import {
+    nextFileId,
+    readHead,
+    sizeLabel,
+    type TextAttachment,
+    type TextResult,
+} from './file-attach'
 
 /**
- * PDFs waiting to go with a prompt. The page never reads inside one: the engine does. Here they
+ * Documents waiting to go with a prompt. The page never reads inside one: the engine does. Here they
  * are only bytes, held as the base64 they travel as, and measured before they are read.
  */
 
 export const isDocument = (file: TextAttachment): boolean => file.data !== undefined
 
-/** Whether a picked file is a PDF, by its type, name or first bytes. */
-export async function looksLikePdf(file: File): Promise<boolean> {
-    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return true
-    return (
-        (await file
-            .slice(0, 5)
-            .text()
-            .catch(() => '')) === '%PDF-'
-    )
+/** The type to send a picked file as, or undefined when the engine does not read its kind. */
+export async function pickedType(file: File, limits: DocumentLimits): Promise<string | undefined> {
+    return documentType(file, await readHead(file).catch(() => new Uint8Array()), limits)
 }
 
 const base64Length = (bytes: number) => Math.ceil(bytes / 3) * 4
 
 /**
- * Why a PDF of this size cannot be added, if it cannot. `room` is the base64 the message still
+ * Why a document of this size cannot be added, if it cannot. `room` is the base64 the message still
  * has space for, when that is known.
  */
 export function documentRefusal(
@@ -33,7 +34,7 @@ export function documentRefusal(
     room: number | undefined
 ): string | undefined {
     if (kept.filter(isDocument).length >= limits.maxDocuments)
-        return `You can attach up to ${limits.maxDocuments} PDFs.`
+        return `You can attach up to ${limits.maxDocuments} documents.`
     if (size === 0) return `${name} is empty.`
     if (size > limits.maxBytes)
         return `${name} is too large to attach (over ${sizeLabel(limits.maxBytes)}).`
@@ -41,18 +42,25 @@ export function documentRefusal(
         return `${name} does not fit in one message: with what is already in it, this engine takes a file of up to ${sizeLabel((room * 3) / 4)}.`
 }
 
-export const documentAttachment = (name: string, size: number, data: string): TextAttachment => ({
+export const documentAttachment = (
+    name: string,
+    type: string,
+    size: number,
+    data: string
+): TextAttachment => ({
     id: nextFileId(),
     name,
     size,
     text: '',
+    type,
     data,
     cut: false,
 })
 
-/** Reads one picked PDF. The browser encodes it away from the page, so typing carries on. */
+/** Reads one picked document. The browser encodes it away from the page, so typing carries on. */
 export async function readDocument(
     file: File,
+    type: string,
     kept: readonly TextAttachment[],
     limits: DocumentLimits,
     room: number | undefined
@@ -67,5 +75,5 @@ export async function readDocument(
     }).catch(() => undefined)
     const data = url?.split(',')[1]
     if (!data) return { error: `${file.name} could not be read.` }
-    return { ok: documentAttachment(file.name, file.size, data) }
+    return { ok: documentAttachment(file.name, type, file.size, data) }
 }

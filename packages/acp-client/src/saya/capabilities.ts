@@ -9,7 +9,7 @@ export interface SayaAgentCapabilities {
     /** The longest request line the engine reads, in bytes. Absent: 1 MiB. */
     maxRequestBytes?: number
     contextAttach?: { maxItems: number; maxItemBytes: number; maxTotalBytes: number }
-    /** PDFs as attachments: the engine reads their text. */
+    /** Documents as attachments: the engine reads their text. */
     documents?: DocumentLimits
     insertText?: { targets: string[]; maxBytes: number }
     sessionDetails?: { maxInstructionFiles: number; maxSkills: number; maxDescriptionChars: number }

@@ -1,14 +1,16 @@
 import { useEffect, useMemo } from 'react'
 import type { ChatMetaMap, ChatMetaStore } from '../state/meta-store'
+import { pairRead } from '../state/message-documents'
 import { NEW_CHAT } from '../state/draft-book'
 import type { SayaStore } from '../state/store'
 import type { StoreState } from '../state/types'
 import type { DocumentsValue } from './documents-context'
+import { acceptDocuments } from './document-kind'
 import { useAttachments } from './useAttachments'
 
 /**
- * The engine keeps a document's text only while the chat is open. The app notes which names
- * went with which message, so a reopened chat can say so and offer to attach them again.
+ * The engine keeps a document's text only while the chat is open. The app notes which
+ * went with which message, by name and with what was read, so a reopened chat can say so and offer to attach them again.
  */
 export function useShellDocuments(
     store: SayaStore,
@@ -24,7 +26,8 @@ export function useShellDocuments(
                     meta.setDocuments(
                         view.sessionId,
                         item.messageId,
-                        item.documents?.map(d => d.name) ?? []
+                        item.documents?.map(d => d.name) ?? [],
+                        item.documents?.flatMap(d => d.read ?? [])
                     )
     }, [sessions, meta])
     const key = activeId ?? NEW_CHAT
@@ -35,12 +38,16 @@ export function useShellDocuments(
         room: () => store.outbox.imageRoom(key),
     })
     const sent = activeId ? metaMap[activeId]?.documents : undefined
-    const takes = features.documents !== undefined
+    const accept = features.documents && acceptDocuments(features.documents)
     return useMemo(
         () => ({
-            lost: id => sent?.find(entry => entry.message === id)?.names ?? [],
-            ...(takes ? { attach: files => void add(files) } : {}),
+            lost: id => {
+                const kept = sent?.find(entry => entry.message === id)
+                const names = kept?.names.map(name => ({ name })) ?? []
+                return pairRead(names, kept?.read ?? []).documents
+            },
+            ...(accept ? { accept, attach: files => void add(files) } : {}),
         }),
-        [sent, takes, add]
+        [sent, accept, add]
     )
 }

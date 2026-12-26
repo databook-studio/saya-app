@@ -1,4 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import type { DocumentLimits } from '@saya/acp-client'
+import { documentEndings } from '../composer/document-kind'
 import { hostError } from '../state/worktrees'
 import type { ReadFile } from '../composer/useAttachments'
 import type { ChatHost } from './types'
@@ -20,8 +22,8 @@ export function useFileDrop(args: {
     host: ChatHost | undefined
     area: RefObject<HTMLElement | null>
     cwd: string
-    /** Set when PDFs can be attached: the largest one. */
-    documents?: number | undefined
+    /** Set when documents can be attached: which, and how large. */
+    documents?: DocumentLimits | undefined
     onMention: (path: string) => void
     onFiles: (files: ReadFile[]) => void
     onNotice: (message: string) => void
@@ -40,7 +42,12 @@ export function useFileDrop(args: {
             if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return
             const { onMention, onFiles, onNotice } = latest.current
             const { documents } = latest.current
-            const asked = documents ? resolve(cwd, paths, documents) : resolve(cwd, paths)
+            const asked = documents
+                ? resolve(cwd, paths, {
+                      maxBytes: documents.maxBytes,
+                      endings: documentEndings(documents),
+                  })
+                : resolve(cwd, paths)
             void asked.then(
                 ({ inside, outside, files }) => {
                     inside.forEach(onMention)
