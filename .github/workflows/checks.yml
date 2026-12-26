@@ -47,7 +47,7 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   case "$RUNNER_OS" in Windows) p=windows-x86_64; t=x86_64-pc-windows-msvc; e=.exe;; *) p=linux-x86_64; t=x86_64-unknown-linux-gnu; e=;; esac
-                  gh run download 52011991747 -R databook-studio/saya-cli -n "saya-engine-$p" -D rehearsal
+                  gh run download 52018207097 -R databook-studio/saya-cli -n "saya-engine-$p" -D rehearsal
                   cd rehearsal
                   if [ -n "$e" ]; then 7z x -y ./*.zip > /dev/null; else tar xzf ./*.tar.gz; fi
                   export BIN="$(find "$PWD" -type f -name "saya*$e" ! -name '*.zip' ! -name '*.gz' ! -name '*.sha256' | head -1)" T="$t"

@@ -69,8 +69,9 @@ mod tests {
     #[test]
     fn the_systems_clocks_move_forward() {
         let (wall, awake) = (System.now_ms(), System.awake_ms());
-        std::thread::sleep(std::time::Duration::from_millis(30));
+        // Longer than the steps of about 16 ms in which Windows counts.
+        std::thread::sleep(std::time::Duration::from_millis(100));
         assert!(System.now_ms() > wall);
-        assert!(System.awake_ms() >= awake + 20);
+        assert!(System.awake_ms() >= awake + 50);
     }
 }

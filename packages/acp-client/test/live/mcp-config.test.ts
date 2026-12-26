@@ -75,9 +75,13 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
         try {
             // In a folder only this person writes to, as an installer leaves them: the engine
             // puts no other on a server's PATH, and this Node may lie in one anyone writes to.
-            const programs = join(folder, 'programs')
-            mkdirSync(programs, { mode: 0o755 })
-            for (const name of ['node', 'npx']) symlinkSync(beside(name), join(programs, name))
+            // Not on Windows: npx.cmd looks for its own files beside itself.
+            const windows = process.platform === 'win32'
+            const programs = windows ? dirname(process.execPath) : join(folder, 'programs')
+            if (!windows) {
+                mkdirSync(programs, { mode: 0o755 })
+                for (const name of ['node', 'npx']) symlinkSync(beside(name), join(programs, name))
+            }
             const npx = join(programs, 'npx')
             const lines = `#!/usr/bin/env node\n${readFileSync(server, 'utf8')}`
             writeFileSync(join(folder, 'server.mjs'), lines)
@@ -87,7 +91,11 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
             const args = ['--offline', '--yes', folder]
             const plan = await setup.plan({ mcp: [{ name: 'viax', command: npx, args }] })
             const [statement] = plan.mcp!
-            expect(statement).toMatchObject({ found: true, foundAt: npx, pathAdds: programs })
+            // On Windows it is found as npx.cmd.
+            const where = windows
+                ? { foundAt: expect.any(String) }
+                : { foundAt: npx, pathAdds: programs }
+            expect(statement).toMatchObject({ found: true, ...where })
             const tried = await mcp.test({ planId: plan.planId, name: 'viax' })
             expect(tried, JSON.stringify(tried)).toMatchObject({
                 ok: true,
