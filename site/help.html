@@ -55,6 +55,7 @@
                     <li><a href="#modes">Permission modes</a></li>
                     <li><a href="#approve">Approving a command</a></li>
                     <li><a href="#worktrees">Chats in their own copy of a project</a></li>
+                    <li><a href="#documents">Attaching documents</a></li>
                     <li><a href="#pictures">Pictures, diagrams, tables and saving as PDF</a></li>
                     <li><a href="#suggestions">Starting a chat</a></li>
                     <li><a href="#prompts">Saved prompts</a></li>
@@ -289,6 +290,48 @@
                     build would not make again. Copies without a chat are listed under Settings,
                     <strong>Chats</strong>, with <strong>Show in folder</strong> and
                     <strong>Remove…</strong>.
+                </li>
+            </ul>
+
+            <h2 id="documents">Attaching documents</h2>
+            <p>
+                Attach PDF, Word, Excel and PowerPoint files with "Attach files" in the "+" menu, by
+                pasting, or by dropping them on the message box: up to 4 with a message, each up to
+                10 MB and 300 pages. SAYA reads their text on your computer. The first pages go to
+                your model with the message, and it can ask for the rest while the chat is open.
+            </p>
+            <ul>
+                <li>
+                    Under your message you see how much was read, which pages went with it, and what
+                    could not be read. A presentation is counted in slides. Word and Excel files do
+                    not say where their pages end, so they are counted in parts: about a page of
+                    text, or some rows of one sheet.
+                </li>
+                <li>
+                    <strong>Scans.</strong> A page that is only a picture is not read, and SAYA says
+                    which. A document of nothing but such pages is refused. Pictures, charts and
+                    drawings are not read either.
+                </li>
+                <li>
+                    <strong>Passwords.</strong> A file that needs a password to open is refused.
+                    Save a copy without one and attach that.
+                </li>
+                <li>
+                    <strong>Damaged files.</strong> What can be read is read, and SAYA says that
+                    some is missing. Not every kind of damage can be noticed.
+                </li>
+                <li>
+                    <strong>Order of the text.</strong> Pages written from right to left, pages with
+                    three or more columns and some tables can come out in another order. Check the
+                    document itself when a detail matters.
+                </li>
+                <li>
+                    <strong>Older Office files</strong> (.doc, .xls, .ppt) are not read. Save them
+                    as .docx, .xlsx or .pptx first. Macros are never run.
+                </li>
+                <li>
+                    When you open a chat again, it still names its documents, but their text is no
+                    longer there. <strong>Attach again</strong> adds one to your next message.
                 </li>
             </ul>
 

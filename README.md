@@ -60,6 +60,8 @@ what to type, are on [the website](https://saya.databookstudio.com/examples.html
 - Pictures you attach (large ones are made smaller, and location data is removed from JPEG, PNG
   and WebP), formulas drawn as formulas, tables saved as CSV and
   chats saved as PDF.
+- PDF, Word, Excel and PowerPoint files you attach: their text is read, and the chat says what
+  could not be.
 - Timers and reminders, set on their own page or asked for in a chat. They go off while SAYA is
   running.
 - Saved prompts, and a few suggestions in an empty chat.

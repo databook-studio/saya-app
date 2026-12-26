@@ -68,15 +68,21 @@
             </p>
             <p>
                 <strong>What:</strong> your messages and the chat so far; images you attach; the
-                contents of files SAYA reads; the output of commands it runs; web pages it fetches;
-                instruction files in the folder, such as <code>AGENTS.md</code>; your skills, when
-                used; what SAYA remembers for you; the folder's path; and the list of tools it can
-                use. Treat anything in a folder you open as something that may be sent.
+                text of documents you attach; the contents of files SAYA reads; the output of
+                commands it runs; web pages it fetches; instruction files in the folder, such as
+                <code>AGENTS.md</code>; your skills, when used; what SAYA remembers for you; the
+                folder's path; and the list of tools it can use. Treat anything in a folder you open
+                as something that may be sent.
             </p>
             <p>
                 A picture you attach is made smaller first if it is too large to send. Location data
                 and notes are taken off the JPEG, PNG and WebP pictures you attach. This does not
                 apply to GIF pictures, or to pictures SAYA opens itself from a folder.
+            </p>
+            <p>
+                A PDF, Word, Excel or PowerPoint file you attach is read on your computer, and its
+                text is sent, not the file: the first pages with your message, more when the model
+                asks for them.
             </p>
             <p>SAYA also makes extra requests to your provider for jobs such as:</p>
             <ul>
@@ -194,6 +200,13 @@
                 Keychain (Mac) or Credential Manager (Windows). SAYA itself sends a provider key
                 only to that provider, or to the address you gave for it, and it asks you before a
                 saved key goes to a new address.
+            </p>
+
+            <p>
+                Of a document you attach, SAYA keeps its name, how many pages it has, which of them
+                went with your message, and notes such as "page 7: this page is a picture". Neither
+                the file nor its text is saved, but what an answer quotes from it is saved with the
+                chat.
             </p>
 
             <p>
