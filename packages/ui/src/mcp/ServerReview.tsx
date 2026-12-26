@@ -57,7 +57,11 @@ export function ServerReview(props: Props) {
     return (
         <SettingsPage
             title={`Check ${name}`}
-            description="Nothing has been started or saved yet."
+            description={
+                result
+                    ? 'It was used once for the test. It is not saved yet.'
+                    : 'Nothing has been started or saved yet.'
+            }
             back={{ to: 'Details', onBack }}
             takesFocus
             footer={

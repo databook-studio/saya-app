@@ -191,9 +191,11 @@ describe('McpPage adding', () => {
         expect(screen.getByText(/has characters that cannot be seen/)).toBeInTheDocument()
         expect(screen.getByText('Used as written')).toBeInTheDocument()
         expect(api.apply).not.toHaveBeenCalled()
+        expect(screen.getByText('Nothing has been started or saved yet.')).toBeVisible()
         await user.click(screen.getByRole('button', { name: 'Test' }))
         expect(api.test).toHaveBeenCalledWith({ planId: 'plan-1', name: 'files' })
         await screen.findByText('It works: 1 tool')
+        expect(screen.getByText(/used once for the test. It is not saved yet/)).toBeVisible()
         await user.click(screen.getByRole('button', { name: 'Save' }))
         expect(
             await screen.findByText(/files is saved\. It starts in new chats/)

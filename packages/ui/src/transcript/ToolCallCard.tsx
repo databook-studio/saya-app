@@ -11,6 +11,7 @@ import {
 import { memo, useId, useState } from 'react'
 import type { ToolStatus } from '@saya/acp-client'
 import { IconButton } from '../primitives'
+import { toolTitle } from '../state/mcp-call'
 import { commandEnding } from '../state/command-ending'
 import { toolOutputText } from '../state/content'
 import { buildDiff } from '../utils/diff-lines'
@@ -49,6 +50,7 @@ type Props = {
  * its files, diff, output and arguments. It shows only what the engine said happened.
  */
 const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowChange }: Props) {
+    const title = toolTitle(tool.title)
     const [open, setOpen] = useState(false)
     const detailId = useId()
     const running = tool.status === 'pending' || tool.status === 'in_progress'
@@ -69,11 +71,7 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
     )
     const Chevron = open ? ChevronDown : ChevronRight
     return (
-        <article
-            className="saya-tool"
-            aria-label={`Tool call: ${tool.title}`}
-            data-status={tool.status}
-        >
+        <article className="saya-tool" aria-label={`Tool call: ${title}`} data-status={tool.status}>
             <button
                 type="button"
                 className="saya-tool-head"
@@ -91,7 +89,7 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
                     />
                     <span className="saya-sr-only">{status.label}</span>
                 </span>
-                <span className="saya-tool-title">{tool.title}</span>
+                <span className="saya-tool-title">{title}</span>
                 {ended && <span className="saya-tool-ended">{ended}</span>}
                 {diffs.length > 0 && (
                     <span className="saya-counts">
@@ -134,7 +132,7 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
                                 ))}
                             </ul>
                         )}
-                        {output && <ToolOutput text={output} label={`Output of ${tool.title}`} />}
+                        {output && <ToolOutput text={output} label={`Output of ${title}`} />}
                         {args && (
                             <details className="saya-tool-args">
                                 <summary>Arguments</summary>
