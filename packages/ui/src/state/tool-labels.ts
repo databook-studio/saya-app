@@ -21,6 +21,13 @@ export function rememberedLine(tool: ToolCallView): Remembered | undefined {
     return found ? { line: found[1]!, everywhere: found[2] === 'everywhere' } : undefined
 }
 
+/** Shown for a call the person refused. */
+export const SAID_NO = 'You said no'
+
+/** How a call stands, for a chat that is written out. */
+export const outcomeOf = ({ rejected, status }: ToolCallView): string =>
+    rejected ? SAID_NO.toLowerCase() : status
+
 /** The engine titles these calls with the tool's name alone. */
 export const NAMED_TOOLS: readonly string[] = ['remember', 'ask_user']
 

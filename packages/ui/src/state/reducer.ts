@@ -249,6 +249,7 @@ function applyTool(view: SessionView, update: ToolUpdate): SessionView {
     if ('rawOutput' in update) merged.rawOutput = update.rawOutput
     if (update.title !== undefined && NAMED_TOOLS.includes(update.title)) merged.name = update.title
     if (merged.name) merged.title = titleOfNamed(merged)
+    if (update.rejected) merged.rejected = true
     if (update.saved) merged.saved = update.saved
     if (update.replayed) {
         merged.replayed = update.replayed

@@ -1,3 +1,4 @@
+import { outcomeOf } from './tool-labels'
 import type { SessionView } from './types'
 
 const MAX_NAME = 80
@@ -23,7 +24,7 @@ export function chatMarkdown(title: string, session: SessionView): string {
             if (item.kind === 'agent') parts.push(item.text)
             else {
                 const call = session.tools[item.toolCallId]
-                if (call) parts.push(`- Tool: ${oneLine(call.title)} (${call.status})`)
+                if (call) parts.push(`- Tool: ${oneLine(call.title)} (${outcomeOf(call)})`)
             }
         }
     }

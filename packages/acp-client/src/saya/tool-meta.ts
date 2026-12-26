@@ -18,13 +18,21 @@ export interface SavedLine {
     added: boolean
 }
 
+export interface ToolMeta {
+    replayed?: ReplayedStep
+    saved?: SavedLine
+    /** The person said no to it when they were asked. */
+    rejected?: true
+}
+
 const count = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0)
 
 /** Display aids on a tool call: what this app cannot read is dropped, never a failed load. */
-export function parseToolMeta(meta: unknown): { replayed?: ReplayedStep; saved?: SavedLine } {
+export function parseToolMeta(meta: unknown): ToolMeta {
     if (!isObj(meta) || !isObj(meta.saya)) return {}
     const saya = meta.saya
-    const out: { replayed?: ReplayedStep; saved?: SavedLine } = {}
+    const out: ToolMeta = {}
+    if (saya.rejected === true) out.rejected = true
     if (saya.replayed === true) {
         out.replayed = {
             linesAdded: count(saya.linesAdded),

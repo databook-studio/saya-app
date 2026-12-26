@@ -12,7 +12,7 @@ import {
 } from './content'
 import { messageIdOf } from './results'
 import { parseTurnEnded, type TurnEnded } from '../saya/ended'
-import { parseToolMeta, type ReplayedStep, type SavedLine } from '../saya/tool-meta'
+import { parseToolMeta, type ToolMeta } from '../saya/tool-meta'
 import { parsePhaseModelUpdate } from '../saya/phase-parse'
 import type { PhaseModelUpdate } from '../saya/phase-types'
 import { parseTeamUpdate, type TeamUpdate } from '../saya/team'
@@ -22,11 +22,8 @@ import { isObj, Reader, type Obj } from './guards'
 
 export const SESSION_UPDATE = 'session/update'
 
-export interface ToolCallFields {
-    /** Present on a step of a reopened chat. */
-    replayed?: ReplayedStep
-    /** What a `remember` call saved. */
-    saved?: SavedLine
+/** With what the engine says of the call in `_meta.saya`: a replayed step, a saved line, a no. */
+export interface ToolCallFields extends ToolMeta {
     toolCallId: string
     title?: string
     kind?: ToolKind

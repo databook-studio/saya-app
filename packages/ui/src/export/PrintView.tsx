@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { createPortal } from 'react-dom'
+import { outcomeOf } from '../state/tool-labels'
 import type { SessionView, TranscriptItem } from '../state/types'
 import { Markdown } from '../transcript/Markdown'
 import { SaveTable } from '../transcript/save-table'
@@ -69,7 +70,7 @@ export function PrintDocument({ title, session }: { title: string; session: Sess
                                             const call = session.tools[step.toolCallId]!
                                             return (
                                                 <li key={step.id}>
-                                                    {oneLine(call.title)} ({call.status})
+                                                    {oneLine(call.title)} ({outcomeOf(call)})
                                                 </li>
                                             )
                                         })}

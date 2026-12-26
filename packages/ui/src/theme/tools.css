@@ -52,6 +52,12 @@
     font-size: 0.75rem;
 }
 
+.saya-tool-refused {
+    flex: none;
+    color: var(--saya-text-secondary);
+    font-size: 0.75rem;
+}
+
 .saya-counts {
     display: inline-flex;
     gap: var(--saya-space-xs);

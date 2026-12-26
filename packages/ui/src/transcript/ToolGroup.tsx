@@ -18,7 +18,7 @@ export function ToolGroup({ kind, tools, settled, onShowInPanel }: Props) {
     const listId = useId()
     const working =
         !settled && tools.some(t => t.status === 'pending' || t.status === 'in_progress')
-    const failed = tools.filter(t => t.status === 'failed').length
+    const failed = tools.filter(t => t.status === 'failed' && !t.rejected).length
     const Chevron = open ? ChevronDown : ChevronRight
     return (
         <section className="saya-tool saya-tool-group" aria-label={groupLabel(kind, tools.length)}>

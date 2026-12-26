@@ -76,6 +76,8 @@ export interface ToolCallView {
     replayed?: ReplayedStep
     /** The line a `remember` call saved, when the engine names it. */
     saved?: SavedLine
+    /** The person said no to it: it did not run, and nothing went wrong. */
+    rejected?: true
     /** The tool's name, for the calls the engine titles with nothing else. */
     name?: string
     kind: ToolKind
