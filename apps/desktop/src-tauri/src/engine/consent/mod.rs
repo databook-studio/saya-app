@@ -52,6 +52,7 @@ pub struct Question {
     generation: u64,
     wanted: Vec<String>,
     pairs: Vec<Pair>,
+    refusal: &'static str,
 }
 
 #[derive(Debug)]
@@ -148,10 +149,14 @@ impl Gate {
                     None => return refuse("The app did not see that server. Try again."),
                 }
             }
-            Some("_saya/mcp/signIn") => match seen.server(params) {
-                Some(server) => signing = Some(server.clone()),
-                None => return refuse("The app did not see that server. Try again."),
+            // The engine looked first and keeps what it found under the id: the yes is for
+            // that and nothing else.
+            Some("_saya/mcp/signIn") => match (seen.server(params), seen.found(params)) {
+                (Some(server), Some(found)) => signing = Some((server, found)),
+                _ => return refuse("The app did not see where that server signs in. Try again."),
             },
+            // Looking up asks a server the person saved, and the one it names, where to sign
+            // in. It opens, registers and stores nothing.
             // Stopping a sign-in or signing out sends nothing and starts nothing.
             // `_saya/mcp/setEnabled` is not asked about: it switches one server of an open
             // session off and on again. The session holds only the servers already saved by
@@ -172,8 +177,12 @@ impl Gate {
             return refuse("Answer the question the app is already asking first.");
         }
         let (title, text) = match &signing {
-            Some(server) => words::sign_in(server),
+            Some((server, found)) => words::sign_in(server, &found.says),
             None => words::question(&waiting, &pairs.iter().collect::<Vec<_>>()),
+        };
+        let refusal = match &signing {
+            Some(_) => "You did not allow it, so SAYA did not sign in.",
+            None => "You did not allow it, so nothing was sent, started or saved.",
         };
         let wanted = waiting.iter().map(|s| what(s)).collect();
         *asking = true;
@@ -185,6 +194,7 @@ impl Gate {
             generation,
             wanted,
             pairs,
+            refusal,
         })))
     }
 
@@ -193,10 +203,7 @@ impl Gate {
         let mut state = self.lock();
         state.asking = false;
         if !yes {
-            return Err(refusal(
-                Some(&question.id),
-                "You did not allow it, so nothing was sent, started or saved.",
-            ));
+            return Err(refusal(Some(&question.id), question.refusal));
         }
         if state.seen.generation() != question.generation {
             return Err(refusal(

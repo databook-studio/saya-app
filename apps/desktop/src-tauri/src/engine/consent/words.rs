@@ -87,17 +87,25 @@ fn address_of(out: &mut String, server: &Value) {
     }
 }
 
-/// The question before the browser is opened for `server`.
-pub(super) fn sign_in(server: &Value) -> (&'static str, String) {
+/// The lines the engine says of a sign-in's hosts: few, each wide enough for all of it.
+const MAX_SAID: usize = 6;
+const SAID_WIDTH: usize = 300;
+
+/// The question before the browser is opened for `server`, whose sign-in goes where the engine
+/// `says`.
+pub(super) fn sign_in(server: &Value, says: &[String]) -> (&'static str, String) {
     let mut body = String::new();
     named(&mut body, server);
     address_of(&mut body, server);
     if server["clientSecret"].is_object() {
         key(&mut body, &server["clientSecret"], "Sent to sign in");
     }
+    for line in says.iter().take(MAX_SAID) {
+        body.push_str(&format!("{}\n", shown::text(line, SAID_WIDTH)));
+    }
     body.push_str(
-        "\nSAYA will contact this address, register itself if asked to, and open your browser \
-         at a page this server chooses. Signing in there lets SAYA use your account with it.\n\n\
+        "\nSAYA will register itself there if asked to, and open your browser at the sign-in \
+         page. Signing in lets SAYA use your account with this server.\n\n\
          Allow it only if you know where it comes from.",
     );
     ("Allow SAYA to sign in to this server?", body)

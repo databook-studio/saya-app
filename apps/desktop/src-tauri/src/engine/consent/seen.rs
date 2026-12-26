@@ -16,11 +16,21 @@ pub(super) struct Plan {
     pub uses: Vec<Use>,
 }
 
+/// Where the engine found that a saved server signs people in.
+pub(super) struct Found {
+    id: String,
+    name: Value,
+    digest: Value,
+    /// The engine's own lines about the hosts it goes to.
+    pub says: Vec<String>,
+}
+
 #[derive(Default)]
 pub(super) struct Seen {
     generation: u64,
     pub plans: VecDeque<Plan>,
     pub servers: VecDeque<Value>,
+    found: VecDeque<Found>,
     pub approved: Vec<String>,
     /// Plan requests sent and not answered: the request id and what it would use.
     pub waiting: Vec<(Value, Vec<Use>)>,
@@ -55,11 +65,42 @@ impl Seen {
         latest.find(|s| s["digest"] == digest && s["name"] == params["name"])
     }
 
+    /// What the engine found under the id a sign-in names, for that same server.
+    pub fn found(&self, params: &Value) -> Option<&Found> {
+        let id = params["lookUpId"].as_str()?;
+        let mut latest = self.found.iter().rev();
+        latest.find(|f| f.id == id && f.name == params["name"] && f.digest == params["digest"])
+    }
+
+    fn hear_found(&mut self, result: &Value) {
+        let (Some(id), Some(says)) = (result["lookUpId"].as_str(), result["says"].as_array())
+        else {
+            return;
+        };
+        let says: Vec<String> = says
+            .iter()
+            .filter_map(|line| line.as_str().map(str::to_string))
+            .collect();
+        if says.is_empty() {
+            return;
+        }
+        self.found.push_back(Found {
+            id: id.to_string(),
+            name: result["name"].clone(),
+            digest: result["digest"].clone(),
+            says,
+        });
+        if self.found.len() > MAX_SERVERS {
+            self.found.pop_front();
+        }
+    }
+
     /// Notes one line from the engine. A predecessor's late line is ignored.
     pub fn hear(&mut self, generation: u64, line: &str) {
-        const MARKS: [&str; 6] = [
+        const MARKS: [&str; 7] = [
             "\"planId\"",
             "\"digest\"",
+            "\"lookUpId\"",
             "\"providers\"",
             "\"profiles\"",
             "\"endpointHost\"",
@@ -81,6 +122,7 @@ impl Seen {
         };
         let result = &message["result"];
         self.facts.hear(result);
+        self.hear_found(result);
         let mut planned = result["mcp"].as_array().cloned().unwrap_or_default();
         let listed = result["servers"].as_array().into_iter().flatten();
         for server in planned.iter().chain(listed) {

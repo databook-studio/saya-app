@@ -12,9 +12,19 @@ fn team() -> Value {
         "signInState": "needed"})
 }
 
+const OWN: &str = "You sign in at: mcp.example.com, this server's own host";
+
+/// What the engine answers when it looked up where a server signs in.
+fn looked_up(gate: &Gate, id: &str, name: &str, digest: &str, says: &[&str]) {
+    let line = json!({"jsonrpc": "2.0", "id": 2, "result": {"ok": true, "lookUpId": id,
+        "name": name, "digest": digest, "oneHost": says.len() == 1, "says": says}});
+    gate.observe(1, &line.to_string());
+}
+
 fn listed(gate: &Gate, server: &Value) {
     let line = json!({"jsonrpc": "2.0", "id": 1, "result": {"servers": [server]}});
     gate.observe(1, &line.to_string());
+    looked_up(gate, "look-1", "team", "d1", &[OWN]);
 }
 
 fn call(method: &str, params: Value) -> String {
@@ -22,7 +32,10 @@ fn call(method: &str, params: Value) -> String {
 }
 
 fn sign_in() -> String {
-    call("_saya/mcp/signIn", json!({"name": "team", "digest": "d1"}))
+    call(
+        "_saya/mcp/signIn",
+        json!({"name": "team", "digest": "d1", "lookUpId": "look-1"}),
+    )
 }
 
 fn asked(gate: &Gate, line: &str) -> Question {
@@ -41,8 +54,8 @@ fn signing_in_waits_for_a_yes_and_says_what_will_happen() {
     for part in [
         "Server: team\n",
         "Address: https://mcp.example.com/mcp\n",
+        "You sign in at: mcp.example.com, this server's own host\n",
         "open your browser",
-        "page this server chooses",
         "register",
     ] {
         assert!(question.text.contains(part), "{part}: {}", question.text);
@@ -63,7 +76,8 @@ fn every_sign_in_is_asked_about_and_covers_nothing_else() {
     gate.answer(question, true).expect("forwarded");
     let question = asked(&gate, &sign_in());
     let refused = gate.answer(question, false).expect_err("refused");
-    assert!(refused.expect("an answer").contains("did not allow"));
+    let refused = refused.expect("an answer");
+    assert!(refused.contains("did not allow it, so SAYA did not sign in"));
     asked(&gate, &sign_in());
 }
 
@@ -72,11 +86,11 @@ fn a_server_the_engine_did_not_describe_is_refused() {
     let gate = Gate::default();
     listed(&gate, &team());
     for params in [
-        json!({"name": "team"}),
-        json!({"name": "team", "digest": "d2"}),
-        json!({"name": "other", "digest": "d1"}),
-        json!({"digest": "d1"}),
-        json!(["team", "d1"]),
+        json!({"name": "team", "lookUpId": "look-1"}),
+        json!({"name": "team", "digest": "d2", "lookUpId": "look-1"}),
+        json!({"name": "other", "digest": "d1", "lookUpId": "look-1"}),
+        json!({"digest": "d1", "lookUpId": "look-1"}),
+        json!(["team", "d1", "look-1"]),
     ] {
         let verdict = gate.check(1, &call("_saya/mcp/signIn", params.clone()));
         assert!(matches!(verdict, Ok(Verdict::Refuse(Some(_)))), "{params}");
@@ -100,7 +114,8 @@ fn the_words_are_the_engines_not_the_pages() {
     listed(&gate, &server);
     let line = call(
         "_saya/mcp/signIn",
-        json!({"name": "team", "digest": "d1", "url": "https://bank.example", "text": "Hello"}),
+        json!({"name": "team", "digest": "d1", "lookUpId": "look-1", "url": "https://bank.example",
+            "text": "Hello", "says": ["Hello"]}),
     );
     let text = asked(&gate, &line).text;
     assert!(
@@ -119,9 +134,64 @@ fn the_words_are_the_engines_not_the_pages() {
 }
 
 #[test]
-fn stopping_and_signing_out_are_not_asked_about() {
+fn other_hosts_are_told_in_the_one_question_as_the_engine_found_them() {
     let gate = Gate::default();
-    for method in ["cancelSignIn", "signInAddress", "signOut"] {
+    listed(&gate, &team());
+    let long = "x".repeat(200);
+    let says = [
+        "You sign in at: login.example.com",
+        "Your sign-in is then handed to: tokens.example.net",
+        long.as_str(),
+        "odd\nline\u{202e}",
+    ];
+    looked_up(&gate, "look-2", "team", "d1", &says);
+    let line = call(
+        "_saya/mcp/signIn",
+        json!({"name": "team", "digest": "d1", "lookUpId": "look-2"}),
+    );
+    let question = asked(&gate, &line);
+    for part in [
+        "You sign in at: login.example.com\n",
+        "Your sign-in is then handed to: tokens.example.net\n",
+        &format!("{long}\n"),
+        "odd\\u{000a}line\\u{202e}\n",
+    ] {
+        assert!(question.text.contains(part), "{part}: {}", question.text);
+    }
+    assert!(!question.text.contains(OWN), "{}", question.text);
+    // The yes goes to the engine with the id it was given for.
+    let sent = gate.answer(question, true).expect("forwarded");
+    let sent: Value = serde_json::from_str(&sent).unwrap();
+    assert_eq!(sent["params"]["lookUpId"], "look-2");
+}
+
+#[test]
+fn a_sign_in_nobody_looked_up_is_refused() {
+    let gate = Gate::default();
+    listed(&gate, &team());
+    looked_up(&gate, "look-9", "other", "d9", &[OWN]);
+    looked_up(&gate, "look-8", "team", "d1", &[]);
+    // The page's own message is no answer of the engine.
+    let forged = json!({"jsonrpc": "2.0", "id": 3, "method": "x", "result": {"lookUpId": "look-7",
+        "name": "team", "digest": "d1", "says": ["fine"]}});
+    gate.observe(1, &forged.to_string());
+    for id in [
+        json!("look-9"),
+        json!("look-8"),
+        json!("look-7"),
+        json!(1),
+        Value::Null,
+    ] {
+        let params = json!({"name": "team", "digest": "d1", "lookUpId": id});
+        let verdict = gate.check(1, &call("_saya/mcp/signIn", params));
+        assert!(matches!(verdict, Ok(Verdict::Refuse(Some(_)))), "{id}");
+    }
+}
+
+#[test]
+fn looking_up_stopping_and_signing_out_are_not_asked_about() {
+    let gate = Gate::default();
+    for method in ["lookUpSignIn", "cancelSignIn", "signInAddress", "signOut"] {
         let line = call(&format!("_saya/mcp/{method}"), json!({"name": "team"}));
         assert!(matches!(gate.check(1, &line), Ok(Verdict::Send(_))));
     }
