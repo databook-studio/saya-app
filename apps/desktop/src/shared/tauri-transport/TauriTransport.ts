@@ -1,5 +1,5 @@
 import { TransportBus, type Transport, type Unsubscribe } from '@saya/acp-client'
-import type { EngineEvent, EnginePort, Unlisten } from './engine-port'
+import { EngineCommandError, type EngineEvent, type EnginePort, type Unlisten } from './engine-port'
 
 export interface EngineExit {
     code: number | null
@@ -23,6 +23,20 @@ export function describeExit(exit: EngineExit): string {
     if (exit.code !== null) return `The engine exited (code ${exit.code}).`
     if (exit.signal !== null) return `The engine was stopped (signal ${exit.signal}).`
     return 'The engine exited.'
+}
+
+/**
+ * Starts the engine. One that is running already belongs to a page that is gone (the page was
+ * loaded again): nothing can speak to it any more, so it is stopped first.
+ */
+async function startAfresh(port: EnginePort): Promise<number> {
+    try {
+        return await port.start()
+    } catch (error) {
+        if (!(error instanceof EngineCommandError) || error.kind !== 'already_running') throw error
+        await port.stop()
+        return port.start()
+    }
 }
 
 /**
@@ -52,7 +66,7 @@ export class TauriTransport implements Transport {
         })
         let generation: number
         try {
-            generation = await port.start()
+            generation = await startAfresh(port)
         } catch (error) {
             unlisten()
             throw error
