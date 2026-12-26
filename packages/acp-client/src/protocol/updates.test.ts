@@ -203,4 +203,14 @@ describe('parseSessionUpdate', () => {
             expect((error as ProtocolError).method).toBe('session/update')
         }
     })
+
+    it('reads who refused a call only when the engine says so', () => {
+        const end = { sessionUpdate: 'tool_call_update', toolCallId: 'c', status: 'failed' }
+        const read = (saya: object) =>
+            parseSessionUpdate(wrap({ ...end, _meta: { saya } })).update as { rejected?: true }
+        expect(read({ rejected: true }).rejected).toBe(true)
+        expect(read({ rejected: true, replayed: true })).toMatchObject({ rejected: true })
+        expect(read({ rejected: 'yes' })).not.toHaveProperty('rejected')
+        expect(read({})).not.toHaveProperty('rejected')
+    })
 })

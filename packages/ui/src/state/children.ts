@@ -1,4 +1,4 @@
-import type { ChildSessionNotice, LimitKind, WorkerStatus } from '@saya/acp-client'
+import type { ChildSessionNotice, HelperStop, LimitKind, WorkerStatus } from '@saya/acp-client'
 
 /** A worker the model started: its own chat under the one that started it. */
 export interface ChildSession {
@@ -25,6 +25,8 @@ export interface ChildSession {
     elapsedMs?: number
     hasChanges?: boolean
     tokens?: { input: number; output: number }
+    /** What cut it off, as the engine says. */
+    stopped?: HelperStop
     /** It ended while this spending limit was reached. */
     limit?: LimitKind
     /** The seq of the last worker update applied: an update with a lower one is stale. */
@@ -76,6 +78,7 @@ export function withChild(
     const endedAt = endedAtOf(prev, notice.status, now)
     if (endedAt !== undefined) next.endedAt = endedAt
     if (notice.summary !== undefined) next.summary = notice.summary
+    if (notice.stopped !== undefined) next.stopped = notice.stopped
     if (notice.background !== undefined) next.background = notice.background
     if (notice.allowWrite !== undefined) next.allowWrite = notice.allowWrite
     if (notice.skills !== undefined) next.skills = notice.skills

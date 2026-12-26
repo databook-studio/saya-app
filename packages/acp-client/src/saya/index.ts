@@ -50,6 +50,8 @@ export { TURN_ENDINGS, parseTurnEnded } from './ended'
 export type { TurnEnded, TurnEnding } from './ended'
 export { SKILLS_LIST_METHOD, parseSkillsList } from './skills'
 export type { Skill, SkillsList, SkippedSkill } from './skills'
+export type { HelperFacts, HelperStop } from './helper'
+export type { McpTarget } from './mcp-target'
 export { CHILD_SESSION_METHOD, parseChildSession } from './child'
 export type { ChildSessionNotice, ChildStatus } from './child'
 export {

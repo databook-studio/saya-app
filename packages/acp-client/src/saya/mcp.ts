@@ -1,3 +1,4 @@
+import { isObj } from '../protocol/guards'
 import type { AgentCapabilities } from '../protocol/results'
 import type { ExtensionHost } from './extensions'
 import { SayaMcpSignIn } from './mcp-sign-in'
@@ -6,6 +7,8 @@ import type { McpList, McpTestRequest, McpTestResult } from './mcp-types'
 import { UNTIMED } from './untimed'
 
 export const hasMcpConfig = (c: AgentCapabilities) => c.saya.mcp?.config !== undefined
+
+const canCancel = (c: AgentCapabilities) => c.saya.mcp?.config?.cancelTest === true
 
 /**
  * The configured MCP servers. Adding, changing and removing go through setup's plan and apply;
@@ -36,5 +39,12 @@ export class SayaMcp {
         this.host.require('_meta.saya.mcp.config', hasMcpConfig)
         const method = '_saya/mcp/test'
         return parseMcpTest(method, await this.host.call(method, request, { signal, ...UNTIMED }))
+    }
+
+    /** Stops the test of that server; the next one can start at once. False when none ran. */
+    async cancelTest(name: string): Promise<boolean> {
+        this.host.require('_meta.saya.mcp.config.cancelTest', canCancel)
+        const result = await this.host.call('_saya/mcp/cancelTest', { name }, {})
+        return isObj(result) && result.cancelled === true
     }
 }

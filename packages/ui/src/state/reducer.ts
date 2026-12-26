@@ -8,6 +8,7 @@ import { trimPictures } from './kept-pictures'
 import { trimParts } from './sent-parts'
 import { guardStop, STOP_NOTICES } from './engine-words'
 import { pausedTurn, repeatsPause } from './paused-turn'
+import { serverNews } from './server-news'
 import { appendText, emptySession, newTool, pushItem, stampTurn } from './session-view'
 import { REVIEW_STARTED } from './review-turn'
 import { PLAN_APPROVED, userChunk } from './user-chunk'
@@ -70,6 +71,7 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
                 ...(view.busy ? { busy: { ...view.busy, active: false } } : {}),
                 unread: undefined,
                 retry: undefined,
+                serverNews: undefined,
             }
         }
         case 'prompt_busy': {
@@ -106,7 +108,15 @@ function reduce(view: SessionView, action: SessionAction): SessionView {
         case 'phases':
             return { ...view, phases: action.phases }
         case 'details':
-            return { ...view, details: action.details }
+            return {
+                ...view,
+                details: action.details,
+                serverNews: serverNews(
+                    view.details?.mcpServers,
+                    action.details.mcpServers,
+                    view.serverNews
+                ),
+            }
         case 'prompt_failed': {
             const { message, reason, messageId } = action
             const named = messageId ? stampTurn(view, messageId) : view
@@ -210,7 +220,7 @@ function applyInfo(view: SessionView, update: InfoUpdate): SessionView {
 function applyEnded(view: SessionView, ended: TurnEnded): SessionView {
     const named = ended.messageId ? stampTurn(view, ended.messageId) : view
     const level = ended.how === 'failed' ? 'error' : 'info'
-    const limit = ended.stopped === 'cost' ? { limit: 'unknown' as const } : {}
+    const limit = ended.stopped === 'cost' ? { limit: ended.spending ?? ('unknown' as const) } : {}
     return pushItem(named, { kind: 'notice', level, text: endedText(ended), ...limit })
 }
 
@@ -249,6 +259,7 @@ function applyTool(view: SessionView, update: ToolUpdate): SessionView {
     if ('rawOutput' in update) merged.rawOutput = update.rawOutput
     if (update.title !== undefined && NAMED_TOOLS.includes(update.title)) merged.name = update.title
     if (merged.name) merged.title = titleOfNamed(merged)
+    if (update.rejected) merged.rejected = true
     if (update.saved) merged.saved = update.saved
     if (update.replayed) {
         merged.replayed = update.replayed

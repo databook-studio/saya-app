@@ -1,5 +1,6 @@
 import { stopGuardOf, type StopGuard } from './stop-guard'
 import { parseDocumentsRead, type DocumentRead } from '../saya/documents'
+import { parseHelperFacts, type HelperFacts } from '../saya/helper'
 import { spendingStopOf } from '../saya/spending'
 import type { SpendingStop } from '../saya/spending-types'
 import { plainPath } from './paths'
@@ -46,7 +47,7 @@ export interface SessionOpened {
     modes: SessionModes | undefined
     configOptions: ConfigOption[]
     /** A helper's record: it has no run, so nothing can be sent to it. */
-    readOnly?: { parentSessionId: string | undefined }
+    readOnly?: { parentSessionId: string | undefined; helper?: HelperFacts }
     /** What the chat can do in its folder; absent when the engine does not say. */
     workspace?: WorkspaceAccess
 }
@@ -58,6 +59,8 @@ export interface SessionSummary {
     updatedAt?: string
     /** Set on a helper's row: the session that started it. */
     parentSessionId?: string
+    /** What the engine saved of that helper. */
+    helper?: HelperFacts
 }
 
 export const STOP_REASONS = [
@@ -138,7 +141,11 @@ export function parseSessionOpened(method: string, value: unknown, known?: strin
     const meta = sayaMeta(o)
     if (meta?.readOnly === true) {
         const parent = meta.parentSessionId
-        opened.readOnly = { parentSessionId: typeof parent === 'string' ? parent : undefined }
+        const helper = parseHelperFacts(meta)
+        opened.readOnly = {
+            parentSessionId: typeof parent === 'string' ? parent : undefined,
+            ...(helper ? { helper } : {}),
+        }
     }
     const workspace = parseWorkspaceAccess(o._meta)
     if (workspace) opened.workspace = workspace
@@ -176,8 +183,12 @@ export function parseSessionList(value: unknown): SessionSummary[] {
         const updatedAt = r.optStr(s, 'updatedAt', at)
         if (title !== undefined) summary.title = title
         if (updatedAt !== undefined) summary.updatedAt = updatedAt
-        const parent = sayaMeta(s)?.parentSessionId
-        if (typeof parent === 'string') summary.parentSessionId = parent
+        const saya = sayaMeta(s)
+        if (typeof saya?.parentSessionId === 'string') {
+            summary.parentSessionId = saya.parentSessionId
+            const helper = parseHelperFacts(saya)
+            if (helper) summary.helper = helper
+        }
         return summary
     })
 }

@@ -1,6 +1,6 @@
-import { CheckCircle2, ChevronDown, ChevronRight, XCircle } from 'lucide-react'
+import { Ban, CheckCircle2, ChevronDown, ChevronRight, XCircle } from 'lucide-react'
 import { useId, useState } from 'react'
-import { replayedTitle } from '../state/tool-labels'
+import { replayedTitle, SAID_NO } from '../state/tool-labels'
 import type { ToolCallView } from '../state/types'
 
 /**
@@ -13,15 +13,18 @@ export function ReplayedCard({ tool }: { tool: ToolCallView }) {
     const detailId = useId()
     const { command, linesAdded = 0, linesRemoved = 0 } = tool.replayed ?? {}
     const failed = tool.status === 'failed'
-    const Icon = failed ? XCircle : CheckCircle2
+    const Icon = tool.rejected ? Ban : failed ? XCircle : CheckCircle2
     const Chevron = open ? ChevronDown : ChevronRight
     const line = (
         <>
             <span className="saya-tool-status">
                 <Icon size={14} aria-hidden="true" />
-                <span className="saya-sr-only">{failed ? 'Failed' : 'Done'}</span>
+                {!tool.rejected && (
+                    <span className="saya-sr-only">{failed ? 'Failed' : 'Done'}</span>
+                )}
             </span>
             <span className="saya-tool-title">{title}</span>
+            {tool.rejected && <span className="saya-tool-refused">{SAID_NO}</span>}
             {linesAdded + linesRemoved > 0 && (
                 <span className="saya-counts">
                     <span data-tone="add">{`+${linesAdded}`}</span>
@@ -31,7 +34,11 @@ export function ReplayedCard({ tool }: { tool: ToolCallView }) {
         </>
     )
     return (
-        <article className="saya-tool" aria-label={`Tool call: ${title}`} data-status={tool.status}>
+        <article
+            className="saya-tool"
+            aria-label={`Tool call: ${title}`}
+            data-status={tool.rejected ? 'rejected' : tool.status}
+        >
             {command === undefined ? (
                 <div className="saya-tool-head">{line}</div>
             ) : (

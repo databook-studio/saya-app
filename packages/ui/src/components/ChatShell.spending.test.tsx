@@ -153,7 +153,7 @@ describe('at a spending limit', () => {
 })
 
 describe('a worker at a spending limit', () => {
-    const worker = (status: string) => ({
+    const worker = (status: string, more: object = {}) => ({
         method: '_saya/childSession',
         params: {
             sessionId: 's1',
@@ -162,12 +162,13 @@ describe('a worker at a spending limit', () => {
             title: 'Read the notes',
             background: true,
             status,
+            ...more,
         },
     })
-    const card = async (engine: Awaited<ReturnType<typeof chat>>['engine']) => {
+    const card = async (engine: Awaited<ReturnType<typeof chat>>['engine'], more: object = {}) => {
         await act(async () => engine.send(worker('running')))
         await userEvent.click(screen.getByRole('button', { name: /^Team/ }))
-        await act(async () => engine.send(worker('failed')))
+        await act(async () => engine.send(worker('failed', more)))
         return screen.findByRole('listitem', { name: 'Read the notes' })
     }
 
@@ -182,6 +183,14 @@ describe('a worker at a spending limit', () => {
         expect(shown).not.toHaveTextContent('Failed')
         await user.click(within(shown).getByRole('button', { name: 'Raise the limit' }))
         expect(await screen.findByRole('form', { name: 'Limit for each day' })).toBeVisible()
+    })
+
+    it('is not guessed at when the engine names the limit itself', async () => {
+        const { engine } = await chat()
+        const spending = { limit: 'month', amount: 9, spent: 9 }
+        const shown = await card(engine, { stopped: { reason: 'cost', spending } })
+        expect(shown).toHaveTextContent('The spending limit for this month is reached.')
+        expect(engine.count('_saya/spending/get')).toBe(0)
     })
 
     it('that failed for another reason is still a failure', async () => {

@@ -36,7 +36,7 @@ export interface SayaAgentCapabilities {
         maxServers: number
         maxErrorChars: number
         /** A host may add, change, test and remove servers. */
-        config?: { maxConfigured: number; testSeconds: number }
+        config?: { maxConfigured: number; testSeconds: number; cancelTest?: true }
         /** A host may sign in to a saved server; one sign-in ends by itself after `seconds`. */
         signIn?: { seconds: number }
     }
@@ -174,6 +174,7 @@ export function parseSayaCapabilities(meta: unknown): SayaAgentCapabilities {
             out.mcp.config = {
                 maxConfigured: r.num(m.config, 'maxConfigured', `${at}.mcp.config`),
                 testSeconds: r.num(m.config, 'testSeconds', `${at}.mcp.config`),
+                ...(m.config.cancelTest === true ? { cancelTest: true as const } : {}),
             }
         if (isObj(m.signIn) && m.signIn.version === 1)
             out.mcp.signIn = { seconds: r.num(m.signIn, 'seconds', `${at}.mcp.signIn`) }

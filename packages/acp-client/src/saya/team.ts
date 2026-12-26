@@ -1,4 +1,5 @@
 import { isObj, Reader, type Obj } from '../protocol/guards'
+import { parseHelperStop, type HelperStop } from './helper'
 
 export const WORKER_STATUSES = [
     'queued',
@@ -28,6 +29,8 @@ export interface Worker {
     allowWrite: boolean
     background: boolean
     status: WorkerStatus
+    /** What cut it off, when a guard did. */
+    stopped?: HelperStop
     step?: string
     files: string[]
     elapsedMs?: number
@@ -81,6 +84,8 @@ export function parseWorker(value: unknown): Worker | undefined {
         const v = str(value, key)
         if (v !== undefined) w[key] = v
     }
+    const stopped = parseHelperStop(value.stopped)
+    if (stopped) w.stopped = stopped
     const step = str(value, 'step')
     if (step !== undefined) w.step = step.slice(0, MAX_STEP_CHARS)
     if (typeof value.elapsedMs === 'number' && Number.isFinite(value.elapsedMs))

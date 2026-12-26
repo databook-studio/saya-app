@@ -7,6 +7,7 @@ import { MAX_IMAGES, MAX_PROMPT_BYTES } from './limits'
 import { isTooLarge, promptRequest, TOO_LARGE_TO_SEND } from './request-size'
 import { documentRefusalText, mayWorkAgain } from './document-refusal'
 import { hasParts, type SentParts } from './sent-parts'
+import { ServerWatch } from './server-news'
 import { StoreHistory } from './store-history'
 import { turnMessageId, turnReason } from './turn-error'
 import type { ImageAttachment } from './types'
@@ -17,6 +18,13 @@ const INVALID_PARAMS = -32602
 
 /** A chat's turns: sending a prompt, stopping it, and what the chat loaded. */
 export abstract class StoreTurns extends StoreHistory {
+    private readonly servers = new ServerWatch(id => this.refreshDetails(id))
+
+    override stop(): void {
+        this.servers.stop()
+        super.stop()
+    }
+
     /** Opens a session in the folder and makes it the active one. False when the engine refused. */
     abstract newSession(opened?: (sessionId: string) => void, folder?: string): Promise<boolean>
 
@@ -87,6 +95,7 @@ export abstract class StoreTurns extends StoreHistory {
             documents: sentDocuments.map(({ name, size }) => ({ name, size })),
             ...(parts && hasParts(parts) ? { parts } : {}),
         })
+        if (!view.details && this.snapshot.features.mcp) this.servers.begun(id)
         try {
             const { content, context } = promptRequest(trimmed, extra, sendable, attached)
             const answer = await this.client.prompt(id, content, context ? { context } : undefined)
@@ -150,8 +159,9 @@ export abstract class StoreTurns extends StoreHistory {
         if (!view || !this.client.capabilities?.saya.sessionDetails) return
         try {
             const details = await this.client.sessionDetails(view.sessionId)
-            if (this.snapshot.sessions[view.sessionId])
-                this.dispatch(view.sessionId, { type: 'details', details })
+            if (!this.snapshot.sessions[view.sessionId]) return
+            this.dispatch(view.sessionId, { type: 'details', details })
+            this.servers.saw(view.sessionId, details.mcpServers)
         } catch {
             // Keep the last details.
         }

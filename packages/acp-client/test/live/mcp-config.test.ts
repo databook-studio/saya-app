@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -45,12 +53,32 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
         expect((await mcp.list()).servers).toEqual([])
     })
 
+    it('cancels a running test, so that the next one starts at once', async ({ skip }) => {
+        const { mcp, setup } = engine.client.saya
+        if (!engine.client.capabilities?.saya.mcp?.config?.cancelTest) skip()
+        const slow = { name: 'slow', command: process.execPath, args: [server, '600000'] }
+        const quick = { name: 'quick', command: process.execPath, args: [server] }
+        const first = await setup.plan({ mcp: [slow] })
+        const waiting = mcp.test({ planId: first.planId, name: 'slow' })
+        expect(await mcp.cancelTest('slow')).toBe(true)
+        expect(await mcp.cancelTest('slow')).toBe(false)
+        const second = await setup.plan({ mcp: [quick] })
+        expect(await mcp.test({ planId: second.planId, name: 'quick' })).toMatchObject({ ok: true })
+        expect(await waiting).toMatchObject({ ok: false, cancelled: true })
+    })
+
     it('starts a server through npx, from a folder and with nothing fetched', async ({ skip }) => {
-        // Beside this Node, as an installer leaves it; not every Node comes with one.
-        const npx = join(dirname(process.execPath), 'npx')
-        if (!can || !existsSync(npx)) skip()
+        // Not every Node comes with an npx.
+        const beside = (name: string) => join(dirname(process.execPath), name)
+        if (!can || !existsSync(beside('npx'))) skip()
         const folder = mkdtempSync(join(tmpdir(), 'saya npx '))
         try {
+            // In a folder only this person writes to, as an installer leaves them: the engine
+            // puts no other on a server's PATH, and this Node may lie in one anyone writes to.
+            const programs = join(folder, 'programs')
+            mkdirSync(programs, { mode: 0o755 })
+            for (const name of ['node', 'npx']) symlinkSync(beside(name), join(programs, name))
+            const npx = join(programs, 'npx')
             const lines = `#!/usr/bin/env node\n${readFileSync(server, 'utf8')}`
             writeFileSync(join(folder, 'server.mjs'), lines)
             const bin = { name: 'saya-npx-fixture', version: '1.0.0', bin: 'server.mjs' }
@@ -59,7 +87,7 @@ describe.skipIf(!bin)('live engine: tool servers and web search (needs SAYA_BIN)
             const args = ['--offline', '--yes', folder]
             const plan = await setup.plan({ mcp: [{ name: 'viax', command: npx, args }] })
             const [statement] = plan.mcp!
-            expect(statement).toMatchObject({ found: true, foundAt: expect.any(String) })
+            expect(statement).toMatchObject({ found: true, foundAt: npx, pathAdds: programs })
             const tried = await mcp.test({ planId: plan.planId, name: 'viax' })
             expect(tried, JSON.stringify(tried)).toMatchObject({
                 ok: true,

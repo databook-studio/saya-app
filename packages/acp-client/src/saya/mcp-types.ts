@@ -94,6 +94,10 @@ export interface McpTestResult {
     error?: string
     /** What a server that turned the engine away is waiting for. */
     needs?: 'sign-in' | 'key'
+    /** Somebody stopped it: it says nothing about the server. */
+    cancelled?: true
+    /** The server did not answer in time; it may only be slow to start. */
+    timedOut?: true
     /** Text a server wrote: shown as text only. */
     tools: { name: string; description: string }[]
     /** Tools the server offered that SAYA left out. */

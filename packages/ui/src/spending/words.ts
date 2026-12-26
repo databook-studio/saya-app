@@ -42,10 +42,13 @@ export const callsText = (n: number): string => (n === 1 ? '1 call' : `${n} call
 export const uncounted = (calls: number): string | undefined =>
     calls === 0 ? undefined : `Not counted: ${callsText(calls)} whose cost is not known.`
 
+export const spentOf = ({ amount, spent }: SpendingStop): string =>
+    `${spentText(spent)} of ${moneyText(amount)} is spent.`
+
 /** Why the turn paused, on its card. */
-export const stopText = ({ limit, amount, spent }: SpendingStop): string =>
-    `SAYA paused: the spending limit for ${ABOUT[limit]} is reached. ` +
-    `${spentText(spent)} of ${moneyText(amount)} is spent. Nothing is lost: raise the limit, then continue.`
+export const stopText = (stop: SpendingStop): string =>
+    `SAYA paused: the spending limit for ${ABOUT[stop.limit]} is reached. ` +
+    `${spentOf(stop)} Nothing is lost: raise the limit, then continue.`
 
 /** One quiet line. It names no running total, so it stays true until the limit is reached. */
 export function noteText(notice: SpendingNotice): string {

@@ -1,6 +1,7 @@
 import { parseToolContent, TOOL_KINDS, TOOL_STATUSES } from './content'
 import { isObj, Reader } from './guards'
 import { parseWorkerRef, type WorkerRef } from '../saya/team'
+import { parseMcpTarget, type McpTarget } from '../saya/mcp-target'
 import type { ToolCallFields } from './updates'
 
 export const REQUEST_PERMISSION = 'session/request_permission'
@@ -28,6 +29,8 @@ export interface PermissionRequest {
     escalation?: EscalationAsk
     /** Set when a team worker (not the lead) is asking (`_meta.saya.worker`). */
     worker?: WorkerRef
+    /** Where a call to an MCP tool goes, when the engine says. */
+    mcp?: McpTarget
 }
 
 /** `_meta.saya.escalation`: which model, and the one line of why. */
@@ -83,9 +86,11 @@ export function parsePermissionRequest(params: unknown): PermissionRequest {
     if ('rawInput' in call) toolCall.rawInput = call.rawInput
     const escalation = parseEscalation(p._meta)
     const worker = parseWorkerRef(p._meta)
+    const mcp = parseMcpTarget(p._meta)
     return {
         ...(escalation ? { escalation } : {}),
         ...(worker ? { worker } : {}),
+        ...(mcp ? { mcp } : {}),
         sessionId: r.str(p, 'sessionId', 'params'),
         toolCall,
         options: r.arr(p, 'options', 'params').map((item, i) => {

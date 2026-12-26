@@ -18,6 +18,7 @@ export function mcpConfig(client: AcpClient, host: ChatHost): McpConfig | undefi
         keys,
         list: cwd => saya.mcp.list(cwd),
         test: (request, signal) => saya.mcp.test(request, signal),
+        ...(offered.cancelTest ? { cancelTest: name => saya.mcp.cancelTest(name) } : {}),
         testSeconds: offered.testSeconds,
         plan: mcp => saya.setup.plan({ mcp }),
         apply: planId => saya.setup.apply(planId),

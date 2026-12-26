@@ -108,6 +108,24 @@ describe('ChatShell: what of a document was read', () => {
         expect(await shown()).toHaveTextContent(/^letter\.docx1 KB$/)
     })
 
+    it.each([
+        ['all of it', 2, /^book\.xlsx1 KB$/],
+        ['some of it', 1, /^book\.xlsx1 KB · only some of it was sent to the model$/],
+    ])('names no part of a workbook whose notes name the sheet: %s', async (_, lastPage, chip) => {
+        const notes = [
+            'Sheet Forecast, C6: 1 formula has no result saved in the file',
+            'Sheet Long, rows 90 to 200: not read, there is no room',
+        ]
+        await mount([{ name: 'book.xlsx', unit: 'part', pages: 2, firstPage: 1, lastPage, notes }])
+        await pick(file('book.xlsx'))
+        await chips()
+        await sendIt()
+        const group = await screen.findByRole('group', { name: 'Not read in full' })
+        const said = within(group).getAllByRole('listitem')
+        expect(said.map(item => item.textContent)).toEqual(notes)
+        expect(await shown()).toHaveTextContent(chip)
+    })
+
     it('keeps a warning about order apart from text that was not read', async () => {
         const order =
             'page 1: right-to-left text, where the order of words, numbers and table cells may be wrong; check the document'

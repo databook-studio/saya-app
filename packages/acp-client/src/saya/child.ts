@@ -1,10 +1,10 @@
 import { isObj } from '../protocol/guards'
+import { CHILD_STATUSES, type ChildStatus } from './child-status'
+import { parseHelperStop, type HelperStop } from './helper'
+
+export type { ChildStatus }
 
 export const CHILD_SESSION_METHOD = '_saya/childSession'
-
-export type ChildStatus = 'running' | 'done' | 'failed' | 'cancelled'
-
-const STATUSES: readonly string[] = ['running', 'done', 'failed', 'cancelled']
 
 /** A helper the model started: its own session under the one that started it. */
 export interface ChildSessionNotice {
@@ -14,6 +14,8 @@ export interface ChildSessionNotice {
     status: ChildStatus
     /** What the helper reported, one line; only on a finished helper. */
     summary?: string
+    /** What cut it off, when a guard did. */
+    stopped?: HelperStop
     /** Team engines (version 1+): a background worker, with how it was composed. */
     background?: boolean
     label?: string
@@ -33,14 +35,17 @@ export function parseChildSession(params: unknown): ChildSessionNotice | undefin
     if (!isObj(params)) return undefined
     const { parentSessionId, childSessionId, title, status, summary } = params
     if (typeof parentSessionId !== 'string' || typeof childSessionId !== 'string') return undefined
-    if (typeof status !== 'string' || !STATUSES.includes(status)) return undefined
+    const known = CHILD_STATUSES.find(s => s === status)
+    if (!known) return undefined
     const notice: ChildSessionNotice = {
         parentSessionId,
         childSessionId,
         title: typeof title === 'string' ? title : '',
-        status: status as ChildStatus,
+        status: known,
     }
     if (typeof summary === 'string') notice.summary = summary
+    const stopped = parseHelperStop(params.stopped)
+    if (stopped) notice.stopped = stopped
     if (typeof params.background === 'boolean') notice.background = params.background
     if (typeof params.allowWrite === 'boolean') notice.allowWrite = params.allowWrite
     for (const key of ['label', 'profile', 'provider', 'model', 'agentType'] as const) {

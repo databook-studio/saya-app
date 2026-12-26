@@ -3,7 +3,7 @@ import type { McpTestResult, SetupPlan } from '@saya/acp-client'
 import { describe } from '../panel/useLoad'
 import { SettingsPage, StepFooter } from '../settings/kit'
 import { StatementView } from './StatementView'
-import { CANCELLED, TestWaiting } from './TestWaiting'
+import { cancelledText, TestWaiting } from './TestWaiting'
 import { useServerTest } from './useServerTest'
 import { TestOutcome } from './TestOutcome'
 import type { McpConfig } from './types'
@@ -92,7 +92,7 @@ export function ServerReview(props: Props) {
             )}
             {cancelled && !tester.running && (
                 <p className="saya-help" role="status">
-                    {CANCELLED}
+                    {cancelledText(api.cancelTest !== undefined)}
                 </p>
             )}
             {result && (

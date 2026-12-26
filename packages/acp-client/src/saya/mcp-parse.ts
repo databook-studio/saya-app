@@ -112,6 +112,8 @@ export function parseMcpTest(method: string, value: unknown): McpTestResult {
     const error = r.optStr(o, 'error', 'result')
     if (error !== undefined) out.error = error
     if (!out.ok && (o.needs === 'sign-in' || o.needs === 'key')) out.needs = o.needs
+    if (!out.ok && o.cancelled === true) out.cancelled = true
+    if (!out.ok && o.timedOut === true) out.timedOut = true
     return out
 }
 

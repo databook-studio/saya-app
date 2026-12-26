@@ -121,6 +121,28 @@ describe('mcp configuration', () => {
         })
     })
 
+    it('reads a test that was cancelled, or that ran out of time', async () => {
+        const { client, agent } = await ready()
+        const request = { name: 'docs', digest: 'd1' }
+        agent.on('_saya/mcp/test', () => ({ ok: false, error: 'stopped', cancelled: true }))
+        expect(await client.saya.mcp.test(request)).toMatchObject({ ok: false, cancelled: true })
+        agent.on('_saya/mcp/test', () => ({ ok: false, error: 'no answer', timedOut: true }))
+        const late = await client.saya.mcp.test(request)
+        expect(late).toMatchObject({ ok: false, timedOut: true })
+        expect(late).not.toHaveProperty('cancelled')
+    })
+
+    it('cancels a test only where the engine offers it', async () => {
+        const { client, agent } = await ready()
+        await expect(client.saya.mcp.cancelTest('docs')).rejects.toThrow(/cancelTest/)
+        expect(sent(agent, '_saya/mcp/cancelTest')).toHaveLength(0)
+        const config = { ...NEW.mcp.config, cancelTest: true }
+        const next = await ready({ ...NEW, mcp: { ...NEW.mcp, config } })
+        next.agent.on('_saya/mcp/cancelTest', () => ({ cancelled: true }))
+        expect(await next.client.saya.mcp.cancelTest('docs')).toBe(true)
+        expect(sent(next.agent, '_saya/mcp/cancelTest')[0]?.params).toEqual({ name: 'docs' })
+    })
+
     it('plans servers and web search, and reads what they would be', async () => {
         const { client, agent } = await ready()
         const { layer: _l, editable: _e, used: _u, ...statement } = PROGRAM

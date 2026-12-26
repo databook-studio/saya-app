@@ -1,4 +1,5 @@
 import {
+    Ban,
     CheckCircle2,
     ChevronDown,
     ChevronRight,
@@ -19,6 +20,7 @@ import { bound } from '../utils/format'
 import type { ToolCallView } from '../state/types'
 import { ForgetRemembered } from './ForgetRemembered'
 import { DiffView } from './DiffView'
+import { SAID_NO } from '../state/tool-labels'
 import { ReplayedCard } from './ReplayedCard'
 import { ToolOutput } from './ToolOutput'
 
@@ -55,10 +57,14 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
     const detailId = useId()
     const running = tool.status === 'pending' || tool.status === 'in_progress'
     const stopped = running && settled
-    const status = stopped ? { label: 'Stopped', Icon: XCircle } : STATUS[tool.status]
+    const status = tool.rejected
+        ? { label: undefined, Icon: Ban }
+        : stopped
+          ? { label: 'Stopped', Icon: XCircle }
+          : STATUS[tool.status]
     const diffs = tool.content.flatMap(item => (item.type === 'diff' ? [item] : []))
     const output = toolOutputText(tool.content)
-    const ended = tool.status === 'failed' ? commandEnding(output) : undefined
+    const ended = tool.status === 'failed' && !tool.rejected ? commandEnding(output) : undefined
     const args = describeInput(tool.rawInput)
     const counts = diffs.reduce(
         (sum, d) => {
@@ -71,7 +77,11 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
     )
     const Chevron = open ? ChevronDown : ChevronRight
     return (
-        <article className="saya-tool" aria-label={`Tool call: ${title}`} data-status={tool.status}>
+        <article
+            className="saya-tool"
+            aria-label={`Tool call: ${title}`}
+            data-status={tool.rejected ? 'rejected' : tool.status}
+        >
             <button
                 type="button"
                 className="saya-tool-head"
@@ -87,9 +97,10 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
                             tool.status === 'in_progress' && !stopped ? 'saya-spin' : undefined
                         }
                     />
-                    <span className="saya-sr-only">{status.label}</span>
+                    {status.label && <span className="saya-sr-only">{status.label}</span>}
                 </span>
                 <span className="saya-tool-title">{title}</span>
+                {tool.rejected && <span className="saya-tool-refused">{SAID_NO}</span>}
                 {ended && <span className="saya-tool-ended">{ended}</span>}
                 {diffs.length > 0 && (
                     <span className="saya-counts">
