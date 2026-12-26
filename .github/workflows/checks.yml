@@ -4,7 +4,7 @@ name: checks
 
 on:
     push:
-        branches: ["ci/windows"]
+        branches: ['ci/windows']
     pull_request:
     workflow_dispatch:
 
