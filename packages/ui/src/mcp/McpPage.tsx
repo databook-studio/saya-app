@@ -7,6 +7,9 @@ import { EmptyState, Group, SettingsPage } from '../settings/kit'
 import { draftOf, emptyDraft, entryOf, named, notItsOwn, signingIn, type Draft } from './model'
 import { LendDialog, ServerDialogs, type Asking } from './ServerDialogs'
 import { ServerForm } from './ServerForm'
+import { PageNotes } from './PageNotes'
+import { CANCELLED } from './TestWaiting'
+import { useServerTest } from './useServerTest'
 import { ServerReview } from './ServerReview'
 import { ServerRow } from './ServerRow'
 import { SignIn } from './SignIn'
@@ -57,6 +60,7 @@ export function McpPage({ api, cwd, children }: Props) {
         void load()
     }, [load])
 
+    const tester = useServerTest(api)
     const discard = useCallback(() => {
         for (const name of fresh.current) void api.keys.remove(name).catch(() => undefined)
         fresh.current.clear()
@@ -133,8 +137,10 @@ export function McpPage({ api, cwd, children }: Props) {
     const test = async (server: McpServerRow) => {
         setBusy(server.name)
         setFailure(undefined)
+        setNote(undefined)
         try {
-            const found = await api.test({ name: server.name, digest: server.digest })
+            const found = await tester.run({ name: server.name, digest: server.digest })
+            if (!found) return setNote(CANCELLED)
             results.set(server.digest, found)
         } catch (e) {
             setFailure(describe(e))
@@ -220,21 +226,7 @@ export function McpPage({ api, cwd, children }: Props) {
 
     return (
         <SettingsPage title="MCP servers" description="Extra tools from servers you set up.">
-            {failure && (
-                <p className="saya-banner" role="alert" data-level="error">
-                    {failure}
-                </p>
-            )}
-            {note && (
-                <p className="saya-banner" role="status">
-                    {note}
-                </p>
-            )}
-            {list?.projectProblem && (
-                <p className="saya-banner" role="status" data-level="warning">
-                    {list.projectProblem}
-                </p>
-            )}
+            <PageNotes failure={failure} note={note} problem={list?.projectProblem} />
             {!list && !failure && <p className="saya-help">Loading…</p>}
             {list?.servers.length === 0 && (
                 <EmptyState icon={Server} title="No MCP servers yet.">
@@ -250,7 +242,9 @@ export function McpPage({ api, cwd, children }: Props) {
                                 key={`${server.layer}:${server.name}`}
                                 server={server}
                                 result={results.get(server.digest)}
-                                testing={busy === server.name}
+                                testing={busy === server.name && tester.running}
+                                seconds={api.testSeconds}
+                                onCancelTest={tester.cancel}
                                 busy={busy !== undefined}
                                 onTest={() => void test(server)}
                                 onEdit={() => open(draftOf(server))}

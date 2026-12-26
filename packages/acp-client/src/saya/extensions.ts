@@ -54,7 +54,7 @@ export interface ExtensionHost {
 export const JOB_PAGE_BYTES = 65536
 
 /**
- * Saya's extension requests beyond session details: jobs, permission rules, MCP switches and
+ * SAYA's extension requests beyond session details: jobs, permission rules, MCP switches and
  * memory. Each is called only when the engine advertised it; none decides anything here.
  */
 export class SayaExtensions {

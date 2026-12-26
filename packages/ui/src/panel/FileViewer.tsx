@@ -14,6 +14,8 @@ type Props = {
     /** Absolute path, for copy, reveal and open. */
     absolute: string
     read: () => Promise<FileContent>
+    /** A new number reads the file again. */
+    refresh?: number | undefined
     onReveal?: (absolute: string) => void
     onOpenInEditor?: (absolute: string) => void
 }
@@ -21,8 +23,8 @@ type Props = {
 const kib = (n: number) => `${Math.max(1, Math.round(n / 1024))} KiB`
 
 /** A read-only view of one file: line numbers, monospace, colours by its extension. */
-export function FileViewer({ path, absolute, read, onReveal, onOpenInEditor }: Props) {
-    const content = useLoad(read, path)
+export function FileViewer({ path, absolute, read, refresh, onReveal, onOpenInEditor }: Props) {
+    const content = useLoad(read, path, refresh)
     return (
         <section className="saya-viewer" aria-label={`File ${path}`}>
             <div className="saya-file-head">

@@ -203,7 +203,8 @@
 }
 
 .saya-turn-changes {
-    margin: var(--saya-space-sm) 0;
+    max-width: var(--saya-column);
+    margin: var(--saya-space-sm) auto;
     border: 1px solid var(--saya-border);
     border-radius: var(--saya-radius-block);
     overflow: hidden;

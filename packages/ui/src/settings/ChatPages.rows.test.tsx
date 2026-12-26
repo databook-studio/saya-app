@@ -19,7 +19,7 @@ function open() {
             onChange={vi.fn()}
             choices={{ modes: [], model: undefined }}
             shortcuts={[]}
-            engine={{ state: 'ready', name: 'Saya', version: '1' }}
+            engine={{ state: 'ready', name: 'SAYA', version: '1' }}
             engineHost={undefined}
             canNotify={false}
             canKeepAwake={false}

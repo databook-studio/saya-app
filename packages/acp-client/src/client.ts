@@ -54,7 +54,7 @@ export class AcpClient {
     private readonly promptTimeoutMs: number
     private initialized: InitializeResult | undefined
 
-    /** Jobs, grants, MCP, memory, fork and rewind: the Saya extensions. */
+    /** Jobs, grants, MCP, memory, fork and rewind: the SAYA extensions. */
     readonly saya = new SayaExtensions({
         call: (method, params, options) => this.call(method, params, options),
         require: (name, has) => this.requireCapability(name, has),

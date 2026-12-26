@@ -3,8 +3,8 @@
     --bg: #0f1218;
     --fg: #e6e9ef;
     --muted: #9aa3b2;
-    --accent: #6ea8fe;
-    --accent-fg: #0b1220;
+    --accent: #e6e9ef;
+    --accent-fg: #0f1218;
     --border: #2a3140;
     --surface: #171b24;
     font-family:
@@ -19,7 +19,7 @@
         --bg: #ffffff;
         --fg: #141821;
         --muted: #566070;
-        --accent: #1f5fd1;
+        --accent: #141821;
         --accent-fg: #ffffff;
         --border: #d4d9e2;
         --surface: #f4f6fa;
@@ -76,7 +76,7 @@ body,
     color: var(--fg);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 999px;
     cursor: pointer;
 }
 

@@ -72,6 +72,7 @@ export function Asks({
             approval={approval}
             waiting={waiting}
             folder={folder}
+            servers={session?.details?.mcpServers.map(s => s.name)}
             onChoose={onChoose}
             onDeny={onDeny}
         />

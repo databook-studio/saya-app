@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { McpServerRow, McpTestResult } from '@saya/acp-client'
 import { StatusText } from '../settings/kit'
+import { TestWaiting } from './TestWaiting'
 import { TestOutcome } from './TestOutcome'
 import { keyText, warningText } from './words'
 
@@ -8,8 +9,11 @@ type Props = {
     server: McpServerRow
     result: McpTestResult | undefined
     testing: boolean
+    /** The longest a test takes. */
+    seconds?: number | undefined
     busy: boolean
     onTest(): void
+    onCancelTest(): void
     onEdit(): void
     onRemove(): void
     /** Absent: the engine cannot save it so. */
@@ -31,7 +35,7 @@ function locked(server: McpServerRow): string | undefined {
 const unreadable = (s: McpServerRow) =>
     s.warnings.some(w => w.reason === 'hidden-secret' || w.reason === 'hidden-characters')
 
-export function ServerRow({ server, result, testing, busy, children, ...on }: Props) {
+export function ServerRow({ server, result, testing, seconds, busy, children, ...on }: Props) {
     const keys = server.kind === 'program' ? server.env : server.headers
     const reason = locked(server)
     return (
@@ -67,6 +71,9 @@ export function ServerRow({ server, result, testing, busy, children, ...on }: Pr
                 />
             )}
             {!result && server.used && <p className="saya-help">Not tested since SAYA started.</p>}
+            {testing && (
+                <TestWaiting kind={server.kind} seconds={seconds} onCancel={on.onCancelTest} />
+            )}
             <div className="saya-actions">
                 {server.used && (
                     <button type="button" className="saya-btn" disabled={busy} onClick={on.onTest}>

@@ -195,7 +195,7 @@ export function Sidebar(props: Props) {
                                   },
                               ]
                             : []),
-                        { label: 'About Saya', onSelect: () => props.onAbout('about') },
+                        { label: 'About SAYA', onSelect: () => props.onAbout('about') },
                     ]}
                 />
                 {list.status === 'loading' && empty && (

@@ -88,6 +88,13 @@ describe('an MCP server that did not start', () => {
         expect(dialog.queryByText(/saya mcp login/)).toBeNull()
     })
 
+    it('can be put away', async () => {
+        await mount('failed', { needsSignIn: true })
+        const said = await screen.findByText(/without its tools\. Sign in/)
+        await userEvent.click(within(said.closest('p')!).getByRole('button', { name: 'Dismiss' }))
+        expect(screen.queryByText(/needs you to sign in/)).toBeNull()
+    })
+
     it('that lost its sign-in while it was connected says so too', async () => {
         await mount('connected', { needsSignIn: true, error: undefined })
         await screen.findByText(/deadserver needs you to sign in/)

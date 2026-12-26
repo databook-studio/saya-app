@@ -25,7 +25,7 @@ function textOf(items: readonly TranscriptItem[]): string {
 }
 
 /**
- * The chats whose messages (what was asked and what Saya replied) contain the query. It reads
+ * The chats whose messages (what was asked and what SAYA replied) contain the query. It reads
  * only the transcripts this app already holds in memory: no engine call, bounded in chats,
  * characters and query length. Titles are matched separately, so one letter is not searched here.
  */

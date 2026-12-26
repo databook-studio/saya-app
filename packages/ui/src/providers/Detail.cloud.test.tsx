@@ -74,7 +74,7 @@ describe('Detail: a cloud route', () => {
         await userEvent.type(field('Endpoint'), ' https://r.openai.azure.com ')
         await userEvent.type(field('Authentication (key, entra, aws or adc)'), 'entra')
         await userEvent.click(check())
-        expect(await screen.findByText('It works.')).toBeInTheDocument()
+        expect(await screen.findByText('Azure OpenAI answered.')).toBeInTheDocument()
         expect(api.check).toHaveBeenCalledWith({
             provider: 'azure',
             model: 'my-deployment',
@@ -87,7 +87,7 @@ describe('Detail: a cloud route', () => {
         await userEvent.type(field('Endpoint'), 'https://r.openai.azure.com')
         await userEvent.type(screen.getByLabelText('API key'), FAKE_KEY)
         await userEvent.click(check())
-        await screen.findByText('It works.')
+        await screen.findByText('Azure OpenAI answered.')
         expect(keys.store).toHaveBeenCalledWith('azure', FAKE_KEY)
         expect(api.check).toHaveBeenCalledWith({
             provider: 'azure',

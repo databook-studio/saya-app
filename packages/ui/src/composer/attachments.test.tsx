@@ -20,13 +20,13 @@ describe('readImage', () => {
     })
 
     it('refuses a fifth image, other types and files over 30 MiB, with a reason', async () => {
-        expect(await readImage(png(), MAX_IMAGES)).toEqual({
-            error: `You can attach up to ${MAX_IMAGES} images.`,
+        expect(await readImage(png(), MAX_IMAGES)).toMatchObject({
+            error: `a.png was not attached: ${MAX_IMAGES} pictures at most in one message.`,
         })
-        expect(await readImage(png('n.txt', 4, 'text/plain'), 0)).toEqual({
+        expect(await readImage(png('n.txt', 4, 'text/plain'), 0)).toMatchObject({
             error: 'n.txt is not a PNG, JPEG, WebP or GIF image.',
         })
-        expect(await readImage(png('big.png', MAX_IMAGE_BYTES + 1), 0)).toEqual({
+        expect(await readImage(png('big.png', MAX_IMAGE_BYTES + 1), 0)).toMatchObject({
             error: 'big.png is over 30 MB.',
         })
     })
@@ -40,7 +40,9 @@ describe('readImage', () => {
             )
         }
         try {
-            expect(await readImage(file, 0)).toEqual({ error: 'broken.png could not be read.' })
+            expect(await readImage(file, 0)).toMatchObject({
+                error: 'broken.png could not be read.',
+            })
         } finally {
             FileReader.prototype.readAsDataURL = original
         }
@@ -53,7 +55,9 @@ describe('useAttachments', () => {
         await act(() => result.current.add([png('1.png'), png('2.png')]))
         expect(result.current.items.map(i => i.name)).toEqual(['1.png', '2.png'])
         await act(() => result.current.add([png('x.txt', 1, 'text/plain'), png('3.png')]))
-        expect(result.current.error).toBe('This engine cannot take attached files.')
+        expect(result.current.error).toBe(
+            'x.txt was not attached: this engine cannot take attached files.'
+        )
         expect(result.current.items).toHaveLength(3)
         act(() => result.current.remove(result.current.items[0]!.id))
         expect(result.current.items.map(i => i.name)).toEqual(['2.png', '3.png'])
@@ -66,7 +70,9 @@ describe('useAttachments', () => {
         const { result } = renderHook(() => useAttachments())
         await act(() => result.current.add(Array.from({ length: 6 }, (_, i) => png(`${i}.png`))))
         expect(result.current.items).toHaveLength(MAX_IMAGES)
-        expect(result.current.error).toContain('up to 4')
+        expect(result.current.error).toBe(
+            '4.png and 5.png were not attached: 4 pictures at most in one message.'
+        )
     })
 })
 

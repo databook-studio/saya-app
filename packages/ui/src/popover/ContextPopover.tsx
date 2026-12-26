@@ -4,7 +4,7 @@ import { Brain, Folder, FolderOpen, GitBranch, NotebookText } from 'lucide-react
 import type { ReactNode } from 'react'
 import { useRoot } from '../primitives'
 import type { UsageView } from '../state/types'
-import { baseName } from '../utils/format'
+import { baseName, isChatFolder } from '../utils/format'
 import { EngineDetails } from './EngineDetails'
 import { useHostFacts, type FactsHost } from './useHostFacts'
 import { UsageMeter } from './UsageMeter'
@@ -53,8 +53,14 @@ export function ContextPopover({
                     <h3>Environment</h3>
                     <div className="saya-popover-row">
                         <Folder size={16} aria-hidden="true" />
-                        <span title={folder}>{baseName(folder)}</span>
-                        <span className="saya-mono">{folder}</span>
+                        {isChatFolder(folder) ? (
+                            <span title={folder}>This chat’s own folder</span>
+                        ) : (
+                            <>
+                                <span title={folder}>{baseName(folder)}</span>
+                                <span className="saya-mono">{folder}</span>
+                            </>
+                        )}
                     </div>
                     {host.revealPath && (
                         <button

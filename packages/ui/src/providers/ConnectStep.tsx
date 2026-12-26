@@ -12,6 +12,12 @@ export function ConnectStep({ candidate: c, header, onBack, onNext }: AddStepPro
     useKeyFocus(c)
     const failed = c.result && ('error' in c.result || !c.result.ok)
     const next = async () => {
+        // The service is asked for its list: a model it may not have would prove nothing.
+        if (c.own) {
+            const answer = await c.check('address')
+            if (answer && !('error' in answer) && answer.ok) onNext()
+            return
+        }
         // Without a model, or an engine that can check, there is nothing to ask the provider yet.
         if (!c.canCheck || c.probeModel === '') {
             if (await c.choose()) onNext()

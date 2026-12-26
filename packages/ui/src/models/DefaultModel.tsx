@@ -4,15 +4,17 @@ import { providerName } from '../utils/provider-name'
 
 type Props = {
     status: SetupStatus
+    /** What the person called the service in use. */
+    name?: string | undefined
     /** The model chosen on the Chats page, which wins over this one in the app. */
     chatModel?: string | undefined
     onChange(): void
 }
 
 /** The model new chats use. */
-export function DefaultModel({ status, chatModel, onChange }: Props) {
+export function DefaultModel({ status, name, chatModel, onChange }: Props) {
     const words = status.model
-        ? [status.provider && providerName(status.provider), status.model]
+        ? [name ?? (status.provider && providerName(status.provider)), status.model]
               .filter(Boolean)
               .join(' · ')
         : 'Not set'

@@ -121,9 +121,9 @@ describe('Transcript: cards and empty state', () => {
             <Transcript session={undefined} folder="/work/notes" onOpenLink={vi.fn()} />
         )
         expect(screen.getByText('What should we work on?')).toBeInTheDocument()
-        expect(screen.getByText('Ask a question or give Saya a task in notes.')).toBeInTheDocument()
+        expect(screen.getByText('Ask a question or give SAYA a task in notes.')).toBeInTheDocument()
         rerender(<Transcript session={undefined} onOpenLink={vi.fn()} />)
-        expect(screen.getByText('Ask a question or give Saya a task to begin.')).toBeInTheDocument()
+        expect(screen.getByText('Ask a question or give SAYA a task to begin.')).toBeInTheDocument()
     })
 
     it('shows a stop notice as a card the user can dismiss', async () => {

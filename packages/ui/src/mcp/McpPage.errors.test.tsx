@@ -40,8 +40,16 @@ describe('a refused server', () => {
         const name = screen.getByLabelText('Name')
         expect(name).toHaveFocus()
         expect(name).toHaveAttribute('aria-invalid', 'true')
-        expect(name).toHaveAccessibleDescription(why)
+        expect(name).toHaveAccessibleDescription(expect.stringContaining(why))
         expect(scrolled).toHaveBeenCalled()
+    })
+
+    it('says what is wrong with a name beside the name', async () => {
+        await send('That name cannot be used. Use up to 32 lowercase letters.', 'my notes')
+        const name = screen.getByLabelText('Name')
+        expect(name).toHaveFocus()
+        const alert = screen.getByRole('alert')
+        expect(alert.previousElementSibling).toContainElement(name)
     })
 
     it('brings a refusal about no one field into view', async () => {

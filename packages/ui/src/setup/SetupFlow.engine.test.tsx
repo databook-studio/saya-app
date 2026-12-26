@@ -171,6 +171,34 @@ describe('key and endpoint rules per provider', () => {
         )
     })
 
+    it('says that a ticked key is missing, and lets go when the tick is cleared', async () => {
+        const { props } = mount()
+        const user = userEvent.setup()
+        await user.click(
+            await screen.findByText(NAMES.openai_compatible!, { selector: '.saya-provider-name' })
+        )
+        await user.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
+        await user.type(screen.getByLabelText('Name'), 'My machine')
+        const tick = screen.getByLabelText('This address needs an API key')
+        await user.click(tick)
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        expect(await screen.findByRole('alert')).toHaveTextContent('The key is missing.')
+        expect(key()).toHaveFocus()
+        expect(screen.queryByRole('heading', { name: 'Pick a model' })).toBeNull()
+        await user.click(tick)
+        expect(screen.queryByRole('alert')).toBeNull()
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        expect(await screen.findByText('The models My machine offers.')).toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: 'Continue' }))
+        await reviewed()
+        await user.click(screen.getByRole('button', { name: 'Save' }))
+        await waitFor(() =>
+            expect(props.onSaved).toHaveBeenCalledWith(
+                expect.objectContaining({ label: 'My machine', baseUrl: 'https://gw.example/v1' })
+            )
+        )
+    })
+
     it('never puts the key into the name, address or model it plans with', async () => {
         const { api: a } = mount()
         const user = await choose('openai')

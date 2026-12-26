@@ -54,7 +54,7 @@ export function EngineSection({ engine, host, onRestarted }: Props) {
                 </StatusText>
                 <dl className="saya-facts">
                     <dt>Engine</dt>
-                    <dd>{ready ? engine.name : 'Saya'}</dd>
+                    <dd>{ready ? engine.name : 'SAYA'}</dd>
                     {ready && engine.version && (
                         <>
                             <dt>Version</dt>

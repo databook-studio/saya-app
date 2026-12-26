@@ -1,7 +1,7 @@
 import { GO_AHEAD } from '../transcript/PlanApprovalCard'
 import type { FindSignal } from '../transcript/FindBar'
 import type { SpendingNotice } from '@saya/acp-client'
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import type { ChatActions } from '../state/chat-actions'
 import type { SayaStore } from '../state/store'
 import type { SessionView, StoreState } from '../state/types'
@@ -14,6 +14,7 @@ import { ComposerArea } from './ComposerArea'
 import { ForgetContext } from '../transcript/forget-context'
 import { useFolderCommands } from './useFolderCommands'
 import { useForgetRemembered } from './useForgetRemembered'
+import { useRefill } from './useRefill'
 import { useMessageOps } from './useMessageOps'
 import type { Insertion } from './useReview'
 import type { ChatHost } from './types'
@@ -43,6 +44,8 @@ type Props = {
     onShowActivity: () => void
     /** Opens a file in the Changes pane. Absent where the chat has no such pane. */
     onShowChange?: ((path: string) => void) | undefined
+    /** Opens a file (relative to the folder) in the Files pane, where the chat has one. */
+    onShowFile?: ((path: string) => void) | undefined
     /** Text to add to this chat's composer (a comment from the Changes pane). */
     insertion?: Insertion | undefined
     /** Wraps the composer's ring with this chat's context popover. */
@@ -73,6 +76,7 @@ export function Conversation({
     onOpenLink,
     onShowActivity,
     onShowChange,
+    onShowFile,
     insertion,
     context,
     onChooseFolder,
@@ -82,33 +86,28 @@ export function Conversation({
     suggest,
 }: Props) {
     const host = given && hostFor(given, folder)
-    // "Edit and resend" hands text to the composer; each request has its own number.
-    const [fill, setFill] = useState<{ text: string; seq: number; unlessTyped?: boolean }>()
-    const onEdit = useCallback(
-        (text: string) => setFill(last => ({ text, seq: (last?.seq ?? 0) + 1 })),
-        []
-    )
+    const sender = actions ?? store
+    const { fill, onFill, onEdit, onRetry } = useRefill(sender, session?.sessionId)
     // An engine that marks what commands need also carries an approved plan out itself.
     // Without the mark (0.5.11) the person has to say so, and the words are put ready.
     const carries = session?.commands?.some(c => c.needs) === true
     const onApproved = useCallback(() => {
         if (carries && session) return store.dispatch(session.sessionId, { type: 'plan_approved' })
-        setFill(last => ({ text: GO_AHEAD, seq: (last?.seq ?? 0) + 1, unlessTyped: true }))
-    }, [carries, session, store])
+        onFill(GO_AHEAD, true)
+    }, [carries, session, store, onFill])
     // A helper's record, known from its load or from the engine's announcement before it.
     const readOnly =
         session?.readOnly ??
         (session && state.children[session.sessionId]
             ? { parentSessionId: state.children[session.sessionId]?.parentId }
             : undefined)
-    const sender = actions ?? store
-    const onRetry = useCallback((prompt: string) => void sender.send(prompt), [sender])
     const { ops, dialog } = useMessageOps({
         sender,
         session,
         features: state.features,
         titleOf,
         fill: onEdit,
+        onDone: note => store.showNote(note),
     })
     const forget = useForgetRemembered(
         store,
@@ -137,7 +136,7 @@ export function Conversation({
             host={given}
             folder={session?.cwd ?? folder ?? ''}
             documents={state.features.documents !== undefined}
-            fill={onEdit}
+            fill={onFill}
         />
     )
     return (
@@ -221,11 +220,15 @@ export function Conversation({
                     onOpenLink={onOpenLink}
                     onShowActivity={onShowActivity}
                     onShowChange={onShowChange}
+                    onShowFile={onShowFile}
                     onEdit={onEdit}
                     onRetry={onRetry}
                     opening={state.opening && !session}
                     onRetryFailed={
-                        session?.failedPrompt && session.turn.status === 'idle' && !readOnly
+                        session?.failedPrompt &&
+                        !session.failedPrompt.hopeless &&
+                        session.turn.status === 'idle' &&
+                        !readOnly
                             ? () => store.outbox.retryFailed(session.sessionId)
                             : undefined
                     }

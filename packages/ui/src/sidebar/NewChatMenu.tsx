@@ -36,14 +36,23 @@ export function NewChatMenu({
         if (!disabled) setOpen(true)
     }
     const items: MenuItem[] = [
-        ...(onNoFolder ? [{ label: 'Without a folder', onSelect: onNoFolder }] : []),
-        ...recent.map(cwd => ({ label: baseName(cwd), hint: cwd, onSelect: () => onNewIn(cwd) })),
+        ...(onNoFolder
+            ? [{ label: 'Without a folder', takesFocus: true, onSelect: onNoFolder }]
+            : []),
+        // The new chat's box takes the focus, so that typing starts it.
+        ...recent.map(cwd => ({
+            label: baseName(cwd),
+            hint: cwd,
+            takesFocus: true,
+            onSelect: () => onNewIn(cwd),
+        })),
         ...(worktree
             ? recent
                   .filter(cwd => worktree.isRepo(cwd))
                   .map(cwd => ({
                       label: `${baseName(cwd)} in a worktree`,
                       hint: "A separate copy of the repository on its own branch. The project's Git hooks are not run.",
+                      takesFocus: true,
                       onSelect: () => worktree.onNew(cwd),
                   }))
             : []),

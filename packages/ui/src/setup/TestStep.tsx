@@ -7,10 +7,16 @@ import { providerName } from '../utils/provider-name'
 import { setupError } from './errors'
 import type { SetupApi } from './types'
 
-type Props = { api: SetupApi; onDone(): void; onChange?(failed: SetupCheck): void }
+type Props = {
+    api: SetupApi
+    /** What the person knows the service as, when it was just set up. */
+    name?: string | undefined
+    onDone(): void
+    onChange?(failed: SetupCheck): void
+}
 
 /** One minimal request to the configured provider; a failure is said in words. */
-export function TestStep({ api, onDone, onChange }: Props) {
+export function TestStep({ api, name, onDone, onChange }: Props) {
     const [round, setRound] = useState(0)
     const [result, setResult] = useState<SetupProbe>()
     useEffect(() => {
@@ -26,7 +32,7 @@ export function TestStep({ api, onDone, onChange }: Props) {
     const failed = result && !result.ok ? result : undefined
     // Asked only to name the provider in a failure.
     const status = useLoad(
-        () => (failed ? api.status() : Promise.resolve(undefined)),
+        () => (failed && !name ? api.status() : Promise.resolve(undefined)),
         `status-${failed !== undefined}`
     )
     const provider = status.state === 'ready' ? status.data?.provider : undefined
@@ -89,7 +95,7 @@ export function TestStep({ api, onDone, onChange }: Props) {
             {result && (
                 <CheckResult
                     result={result}
-                    name={provider ? providerName(provider) : 'the provider'}
+                    name={name ?? (provider ? providerName(provider) : 'the provider')}
                 />
             )}
         </SettingsPage>

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { fakeSetup, INIT } from '../../test/fake-engine'
 import { ChatShell } from './ChatShell'
+import type { ChatHost } from './types'
 
 const caps = {
     ...INIT,
@@ -17,7 +18,7 @@ const caps = {
     },
 }
 
-async function mount() {
+async function mount(host: Partial<ChatHost> = {}) {
     const setup = fakeSetup()
     const { engine } = setup
     engine.on('initialize', () => caps)
@@ -46,7 +47,11 @@ async function mount() {
         return { modes: undefined, configOptions: [] }
     })
     render(
-        <ChatShell client={setup.client} workspace="/work/notes" host={{ openExternal: vi.fn() }} />
+        <ChatShell
+            client={setup.client}
+            workspace="/work/notes"
+            host={{ openExternal: vi.fn(), ...host }}
+        />
     )
     const box = await screen.findByRole('textbox', { name: 'Message' })
     await waitFor(() => expect(box).toBeEnabled())
@@ -77,6 +82,65 @@ describe('ChatShell: rewind and fork', () => {
         await waitFor(() => expect(screen.queryByText('answer 2')).toBeNull())
         expect(screen.getByText('answer 1')).toBeInTheDocument()
         await waitFor(() => expect(box).toHaveValue('question 2'))
+    })
+
+    it('says which files are removed, reads the Files pane again and says that it was done', async () => {
+        let there = ['letter.docx', 'notes.md']
+        const files = {
+            list: async () => ({
+                entries: there.map(name => ({ name, dir: false })),
+                truncated: false,
+            }),
+            read: async () => ({ kind: 'binary' as const, size: 9 }),
+        }
+        const { engine, box } = await mount({ files })
+        engine.on('session/prompt', p => {
+            for (const [path, oldText] of [
+                ['letter.docx', null],
+                ['notes.md', 'old'],
+            ])
+                engine.update(p.sessionId as string, {
+                    sessionUpdate: 'tool_call',
+                    toolCallId: `call-${path}`,
+                    title: `Write ${path}`,
+                    kind: 'edit',
+                    status: 'completed',
+                    content: [{ type: 'diff', path, oldText, newText: 'new' }],
+                })
+            engine.chunk(p.sessionId as string, 'answer 3')
+            return { stopReason: 'end_turn', _meta: { saya: { messageId: 'msg-3' } } }
+        })
+        await userEvent.type(box, 'question 3{Enter}')
+        await screen.findByText('answer 3')
+        // The name in the answer opens the document beside the chat.
+        const made = await screen.findByRole('region', { name: 'Changes this turn' })
+        await userEvent.click(within(made).getByRole('button', { name: /letter\.docx/ }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Back to files' }))
+        const tree = await screen.findByRole('list', { name: 'Files' })
+        expect(tree).toHaveTextContent('letter.docx')
+        engine.on('_saya/rewind', p => {
+            if (!p.dryRun) there = ['notes.md']
+            return {
+                dryRun: p.dryRun,
+                turnsRemoved: 1,
+                files: ['letter.docx', 'notes.md'],
+                skipped: [],
+            }
+        })
+        const buttons = screen.getAllByRole('button', { name: 'Rewind to here…' })
+        await userEvent.click(buttons.at(-1)!)
+        const dialog = await screen.findByRole('alertdialog')
+        const removed = await within(dialog).findByText('These files will be removed:')
+        expect(removed.nextElementSibling).toHaveTextContent(/^letter\.docx$/)
+        const back = within(dialog).getByText('These files will be put back:')
+        expect(back.nextElementSibling).toHaveTextContent(/^notes\.md$/)
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Rewind' }))
+        expect(
+            await screen.findByText(
+                'Went back to before that message: 1 file put back, 1 file removed.'
+            )
+        ).toBeInTheDocument()
+        await waitFor(() => expect(tree).not.toHaveTextContent('letter.docx'))
     })
 
     it('forks from a message into a new chat named after the parent', async () => {

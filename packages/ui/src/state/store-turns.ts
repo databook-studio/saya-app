@@ -5,6 +5,8 @@ import { isChatFolder } from '../utils/format'
 import { errorMessage } from './engine-status'
 import { MAX_IMAGES, MAX_PROMPT_BYTES } from './limits'
 import { isTooLarge, promptRequest, TOO_LARGE_TO_SEND } from './request-size'
+import { documentRefusalText, mayWorkAgain } from './document-refusal'
+import { hasParts, type SentParts } from './sent-parts'
 import { StoreHistory } from './store-history'
 import { turnMessageId, turnReason } from './turn-error'
 import type { ImageAttachment } from './types'
@@ -33,7 +35,9 @@ export abstract class StoreTurns extends StoreHistory {
         /** Told the id of the chat this send created. */
         opened?: (sessionId: string) => void,
         /** Text files, sent as context when the engine takes it. */
-        files: readonly TextAttachment[] = []
+        files: readonly TextAttachment[] = [],
+        /** The same, as the message box held it, for another try. */
+        parts?: SentParts
     ): Promise<boolean> {
         const trimmed = text.trim()
         const sendable = this.snapshot.features.image ? images.slice(0, MAX_IMAGES) : []
@@ -81,6 +85,7 @@ export abstract class StoreTurns extends StoreHistory {
                 ...attached.filter(file => !isDocument(file)).map(file => file.name),
             ],
             documents: sentDocuments.map(({ name, size }) => ({ name, size })),
+            ...(parts && hasParts(parts) ? { parts } : {}),
         })
         try {
             const { content, context } = promptRequest(trimmed, extra, sendable, attached)
@@ -114,7 +119,10 @@ export abstract class StoreTurns extends StoreHistory {
             const message = tooLarge
                 ? TOO_LARGE_TO_SEND
                 : refused
-                  ? error.detail
+                  ? documentRefusalText(
+                        error.detail,
+                        sentDocuments.map(d => d.name)
+                    )
                   : errorMessage(error)
             const reason = turnReason(error)
             this.dispatch(id, {
@@ -122,6 +130,7 @@ export abstract class StoreTurns extends StoreHistory {
                 text: trimmed,
                 message,
                 ...(tooLarge || refused ? { handBack: true } : {}),
+                ...(tooLarge || (refused && !mayWorkAgain(error.detail)) ? { hopeless: true } : {}),
                 reason,
                 messageId: turnMessageId(error),
             })

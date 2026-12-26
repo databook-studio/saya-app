@@ -145,7 +145,7 @@ describe('Settings: Providers', () => {
         await open(dialog)
         await userEvent.click(await card(dialog))
         await userEvent.click(dialog.getByRole('button', { name: 'Test' }))
-        expect(await dialog.findByText('Reached Alpha.')).toBeInTheDocument()
+        expect(await dialog.findByText('Alpha AI answered.')).toBeInTheDocument()
         await userEvent.click(dialog.getByRole('button', { name: 'Back to Providers' }))
         expect(await card(dialog)).toHaveTextContent('Working')
     })

@@ -44,6 +44,8 @@ export function useStickToBottom(
             if (stuck.current) el.scrollTop = el.scrollHeight
         })
         observer.observe(content)
+        // A line that appears above the message box makes the space itself smaller.
+        observer.observe(el)
         return () => observer.disconnect()
     }, [ref])
 

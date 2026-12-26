@@ -6,7 +6,7 @@ const MAX_TOOL_LINE = 200
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, MAX_TOOL_LINE)
 
 /**
- * A chat as Markdown: what you asked and what Saya replied, with each tool call as one line.
+ * A chat as Markdown: what you asked and what SAYA replied, with each tool call as one line.
  * Thinking, notices and the folder path are left out. Pure: the file itself is written by the host.
  */
 export function chatMarkdown(title: string, session: SessionView): string {
@@ -18,7 +18,7 @@ export function chatMarkdown(title: string, session: SessionView): string {
             parts.push('## You', item.text)
         } else if (item.kind === 'agent' || item.kind === 'tool') {
             if (item.kind === 'tool' && !session.tools[item.toolCallId]) continue
-            if (speaker !== 'saya') parts.push('## Saya')
+            if (speaker !== 'saya') parts.push('## SAYA')
             speaker = 'saya'
             if (item.kind === 'agent') parts.push(item.text)
             else {

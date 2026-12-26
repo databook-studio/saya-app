@@ -21,6 +21,7 @@ import type {
     SpendingStop,
 } from '@saya/acp-client'
 import type { MessageDocument } from './message-documents'
+import type { SentParts } from './sent-parts'
 import type { TurnLog } from './turn-log'
 import type { ChildMap } from './children'
 import type { TalkMap } from './team-talk'
@@ -39,6 +40,8 @@ export type TranscriptItem =
           pictures?: string[]
           /** Documents sent with a local prompt; their bytes are not kept. */
           documents?: MessageDocument[]
+          /** What it was sent with, held for another try. */
+          parts?: SentParts
           /** The turn this message belongs to (`msg-<n>`), once the engine has named it. */
           messageId?: string
       }
@@ -129,7 +132,15 @@ export interface SessionView {
     /** How the last turn ended while the user was in another chat. Cleared when they open it. */
     unread: UnreadKind | undefined
     /** Set when a prompt failed so the composer can give the draft back. */
-    failedPrompt: { text: string; seq: number; handBack?: boolean } | undefined
+    failedPrompt:
+        | {
+              text: string
+              seq: number
+              handBack?: boolean
+              /** The same message would be refused again. */
+              hopeless?: boolean
+          }
+        | undefined
     /** Set when the engine refused a prompt because it runs a turn the app did not start. */
     busy?: { text: string; seq: number; active: boolean }
     seq: number
@@ -189,6 +200,8 @@ export interface StoreState {
     gone?: Readonly<Record<string, true>>
     /** A word on something that was done, such as a copy of files. */
     note?: string | undefined
+    /** Counts the times files were put back, so that what lists them reads them again. */
+    filesPutBack?: number
     /** A session is being opened for the first send. */
     opening: boolean
     /** The last new chat could not be created: it can be tried again. */

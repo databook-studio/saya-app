@@ -9,14 +9,16 @@ type Props = {
     /** Workspace-relative folder; '' is the root. */
     dir: string
     depth: number
+    /** A new number reads the folder again. */
+    refresh?: number | undefined
     onOpenFile: (path: string) => void
 }
 
 const join = (dir: string, name: string) => (dir ? `${dir}/${name}` : name)
 
 /** One folder level, loaded when shown. Subfolders open on demand. */
-export function FileTree({ files, cwd, dir, depth, onOpenFile }: Props) {
-    const listing = useLoad(() => files.list(cwd, dir), `${cwd}\0${dir}`)
+export function FileTree({ files, cwd, dir, depth, refresh, onOpenFile }: Props) {
+    const listing = useLoad(() => files.list(cwd, dir), `${cwd}\0${dir}`, refresh)
     const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
     if (listing.state === 'loading') return <p className="saya-empty">Loading…</p>
     if (listing.state === 'error') return <p className="saya-empty">{listing.message}</p>
@@ -64,6 +66,7 @@ export function FileTree({ files, cwd, dir, depth, onOpenFile }: Props) {
                                 cwd={cwd}
                                 dir={path}
                                 depth={depth + 1}
+                                refresh={refresh}
                                 onOpenFile={onOpenFile}
                             />
                         )}

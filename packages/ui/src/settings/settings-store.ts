@@ -1,4 +1,5 @@
 import { isBypassId } from '../state/modes'
+import { cleanService, type OwnService } from '../providers/own-service'
 import { loopbackBaseUrl } from '../setup/key-name'
 import { PersistedStore, type Persistence } from '../state/persisted'
 
@@ -37,6 +38,8 @@ export interface AppSettings {
     favouriteModels: string[]
     /** Models left out of the picker, as `provider/model`. The engine still offers them. */
     hiddenModels: string[]
+    /** The name the person gave the service at their own address. */
+    ownService: OwnService | undefined
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -56,6 +59,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     localHosts: [],
     favouriteModels: [],
     hiddenModels: [],
+    ownService: undefined,
 }
 
 export const TEXT_SIZES: readonly number[] = [80, 90, 100, 110, 120, 130, 140, 150, 160]
@@ -136,6 +140,7 @@ export function cleanSettings(raw: unknown): AppSettings {
         localHosts: hostList(v['localHosts']),
         favouriteModels: modelList(v['favouriteModels']),
         hiddenModels: modelList(v['hiddenModels']),
+        ownService: cleanService(v['ownService']),
     }
 }
 

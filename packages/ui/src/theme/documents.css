@@ -32,7 +32,7 @@
     margin-left: var(--saya-space-xs);
 }
 
-/* What could not be read: beside the message, quieter than its words. */
+/* What could not be read, as one block with one left edge: beside the message, quieter than its words. */
 .saya-document-notes {
     max-width: 80%;
     color: var(--saya-text-secondary);

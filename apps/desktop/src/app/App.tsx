@@ -1,4 +1,4 @@
-import { ChatShell, SetupGate, type GatePhase } from '@saya/ui'
+import { ChatShell, SetupGate, type GatePhase, type NewService } from '@saya/ui'
 import { useMemo, useState } from 'react'
 import type { ChatHost } from '@/shared/host'
 import { createAppHost } from './app-host'
@@ -17,6 +17,7 @@ export function App({ engine, host }: AppProps) {
     const { state, restart } = useEngine(engine)
     // Kept here: the engine restarts between saving the settings and testing them.
     const [phase, setPhase] = useState<GatePhase>('auto')
+    const [service, setService] = useState<NewService>()
     const chatHost = useMemo<ChatHost>(() => host ?? createAppHost(restart), [host, restart])
 
     switch (state.status) {
@@ -31,9 +32,11 @@ export function App({ engine, host }: AppProps) {
                     keys={chatHost.providerKeys}
                     phase={phase}
                     onPhase={setPhase}
+                    service={service}
+                    onService={setService}
                     onRestart={restart}
                 >
-                    <ChatShell client={state.client} host={chatHost} />
+                    <ChatShell client={state.client} host={chatHost} service={service?.own} />
                 </SetupGate>
             )
         default: {

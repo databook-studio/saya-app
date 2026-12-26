@@ -3,6 +3,8 @@ import type { McpTestResult, SetupPlan } from '@saya/acp-client'
 import { describe } from '../panel/useLoad'
 import { SettingsPage, StepFooter } from '../settings/kit'
 import { StatementView } from './StatementView'
+import { CANCELLED, TestWaiting } from './TestWaiting'
+import { useServerTest } from './useServerTest'
 import { TestOutcome } from './TestOutcome'
 import type { McpConfig } from './types'
 
@@ -25,6 +27,8 @@ export function ServerReview(props: Props) {
     const [busy, setBusy] = useState<'test' | 'save'>()
     const [result, setResult] = useState<McpTestResult>()
     const [failure, setFailure] = useState<string>()
+    const [cancelled, setCancelled] = useState(false)
+    const tester = useServerTest(api)
     const statement = plan.mcp?.find(s => s.name === name)
     const act = async (what: 'test' | 'save') => {
         setBusy(what)
@@ -34,7 +38,9 @@ export function ServerReview(props: Props) {
                 await api.apply(plan.planId)
                 return onSaved()
             }
-            const found = await api.test({ planId: plan.planId, name })
+            setCancelled(false)
+            const found = await tester.run({ planId: plan.planId, name })
+            if (!found) return setCancelled(true)
             setResult(found)
             if (statement) onTested(statement.digest, found)
         } catch (e) {
@@ -57,7 +63,11 @@ export function ServerReview(props: Props) {
     return (
         <SettingsPage
             title={`Check ${name}`}
-            description="Nothing has been started or saved yet."
+            description={
+                result || cancelled
+                    ? 'It was used once for the test. It is not saved yet.'
+                    : 'Nothing has been started or saved yet.'
+            }
             back={{ to: 'Details', onBack }}
             takesFocus
             footer={
@@ -71,6 +81,18 @@ export function ServerReview(props: Props) {
             {replaces && (
                 <p className="saya-banner" role="status" data-level="warning">
                     A server is already saved under this name. Saving replaces it.
+                </p>
+            )}
+            {tester.running && statement && (
+                <TestWaiting
+                    kind={statement.kind}
+                    seconds={api.testSeconds}
+                    onCancel={tester.cancel}
+                />
+            )}
+            {cancelled && !tester.running && (
+                <p className="saya-help" role="status">
+                    {CANCELLED}
                 </p>
             )}
             {result && (

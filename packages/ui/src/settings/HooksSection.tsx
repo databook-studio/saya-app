@@ -24,7 +24,7 @@ function eventLabel(event: string): string {
     return words === '' ? event : words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** The hooks Saya will run for this chat, read-only: they are changed in Saya's configuration. */
+/** The hooks SAYA will run for this chat, read-only: they are changed in SAYA's configuration. */
 export function HooksSection({ pages }: { pages: ChatPages }) {
     const hooks = pages.details?.hooks ?? []
     return (

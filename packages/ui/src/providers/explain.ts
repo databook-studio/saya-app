@@ -44,7 +44,10 @@ export function explain(
             `SAYA could not reach ${name}.`,
             'Check the address and your connection. A program on this computer must be running.',
         ],
-        address: [`That address does not answer like ${name}.`, 'Check the address.'],
+        address: [
+            `${name} did not find this model, or not at this address.`,
+            'Check the name of the model first, then the address.',
+        ],
         model: [`${name} has no model by that name.`, 'Pick another model.'],
         other: [`${name} could not answer.`, 'Try again. Its message may say why.'],
     }

@@ -95,6 +95,10 @@
     margin-bottom: var(--saya-space-md);
 }
 
+.saya-file-back {
+    align-self: flex-start;
+}
+
 .saya-file-head {
     display: flex;
     align-items: center;

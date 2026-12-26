@@ -40,6 +40,15 @@ describe('where the focus goes', () => {
         await waitFor(() => expect(box()).toHaveFocus())
     })
 
+    it('goes to the message box after a folder of the New chat menu', async () => {
+        await mount()
+        await userEvent.click(screen.getByRole('button', { name: 'New chat' }))
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'notes' }))
+        await waitFor(() => expect(box()).toHaveFocus())
+        await userEvent.keyboard('Next')
+        expect(box()).toHaveValue('Next')
+    })
+
     it('returns to the message box after Enter on "New chat in" a folder', async () => {
         await mount()
         const again = await screen.findByRole('button', { name: 'New chat in notes' })

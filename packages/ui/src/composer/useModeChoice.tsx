@@ -4,7 +4,7 @@ import { selectableModes } from '../state/modes'
 import type { SessionView } from '../state/types'
 
 export const BYPASS_WARNING =
-    'Saya edits files and runs commands without asking you first. Deny rules and privacy rules still apply. Turn on only for folders you trust.'
+    'SAYA edits files and runs commands without asking you first. Deny rules and privacy rules still apply. Turn on only for folders you trust.'
 
 /**
  * Wraps the mode change: choosing the engine's dangerous mode opens a confirmation every time,

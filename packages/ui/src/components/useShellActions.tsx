@@ -48,10 +48,12 @@ export function useShellActions(
             if (!host.worktrees) return
             if (host.requestWorkspace && !(await host.requestWorkspace(cwd))) {
                 store.showNotice('SAYA needs your permission to use that folder first.')
+                focusMessageBox()
                 return
             }
             memory.visit(cwd)
             store.newWorktreeChat(cwd)
+            focusMessageBox()
         },
         [host, store, memory]
     )
@@ -72,7 +74,10 @@ export function useShellActions(
         }),
         [recent, startIn, host, chooseFolder, startInWorktree, store, folders.parts]
     )
-    useEffect(() => store.setCopies(worktrees.map), [store, worktrees.map])
+    useEffect(() => {
+        store.setCopies(worktrees.map)
+        memory.setCopies(worktrees.map)
+    }, [store, memory, worktrees.map])
     const worktreeSource = host.worktrees
     const refreshWorktrees = worktrees.refresh
     useEffect(() => {

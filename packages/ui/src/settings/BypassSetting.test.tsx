@@ -24,7 +24,7 @@ describe('BypassSetting', () => {
         expect(await toggle()).not.toBeChecked()
         expect(
             screen.getByText(
-                'Saya edits files and runs commands without asking you first. Deny rules and privacy rules still apply. Turn on only for folders you trust.'
+                'SAYA edits files and runs commands without asking you first. Deny rules and privacy rules still apply. Turn on only for folders you trust.'
             )
         ).toBeInTheDocument()
     })

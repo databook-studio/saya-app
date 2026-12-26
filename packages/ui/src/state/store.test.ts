@@ -9,7 +9,7 @@ describe('SayaStore: start', () => {
         const store = make(client)
         await store.start('/work/notes')
         const state = store.getSnapshot()
-        expect(state.engine).toMatchObject({ state: 'ready', name: 'Saya' })
+        expect(state.engine).toMatchObject({ state: 'ready', name: 'SAYA' })
         expect(state.features).toEqual({
             attach: { maxItems: 8, maxItemBytes: 16384, maxTotalBytes: 65536 },
             list: true,

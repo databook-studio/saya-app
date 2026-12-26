@@ -54,7 +54,7 @@ describe('Bypass permissions in a chat', () => {
             name: 'Bypass permissions for this chat?',
         })
         expect(box).toHaveTextContent(
-            'Saya edits files and runs commands without asking you first.'
+            'SAYA edits files and runs commands without asking you first.'
         )
         expect(sets(s)).toEqual([])
         await userEvent.click(within(box).getByRole('button', { name: 'Cancel' }))
@@ -68,7 +68,7 @@ describe('Bypass permissions in a chat', () => {
         const box = await screen.findByRole('alertdialog')
         await userEvent.click(within(box).getByRole('button', { name: 'Bypass permissions' }))
         await waitFor(() => expect(sets(s)).toEqual([{ sessionId: 's1', modeId: 'bypass' }]))
-        expect(screen.getByText(/Bypass permissions is on: Saya will not ask/)).toBeInTheDocument()
+        expect(screen.getByText(/Bypass permissions is on: SAYA will not ask/)).toBeInTheDocument()
         await userEvent.click(screen.getByRole('button', { name: 'Switch to Ask' }))
         await waitFor(() => expect(sets(s).at(-1)).toEqual({ sessionId: 's1', modeId: 'ask' }))
         await waitFor(() => expect(screen.queryByText(/Bypass permissions is on/)).toBeNull())

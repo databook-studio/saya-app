@@ -8,7 +8,7 @@ export const keyProblem = (c: Candidate): boolean =>
     c.result !== undefined &&
     !('error' in c.result) &&
     !c.result.ok &&
-    explain(c.result, c.provider.name).kind === 'key'
+    explain(c.result, c.name).kind === 'key'
 
 /** The answer to the last check, with the way out when a key just saved was refused. */
 export function CheckNotice({ candidate: c }: { candidate: Candidate }) {
@@ -18,7 +18,7 @@ export function CheckNotice({ candidate: c }: { candidate: Candidate }) {
     return (
         <CheckResult
             result={result}
-            name={c.provider.name}
+            name={c.name}
             onRemoveKey={
                 c.key.fresh && result.code === 'auth' ? () => void c.takeBack() : undefined
             }

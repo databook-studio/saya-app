@@ -41,7 +41,7 @@ describe('ApprovalCard: what will happen', () => {
         expect(block(dialog)[0]!.textContent).toBe(command)
         // The title is the command: it is not repeated above the block.
         expect(dialog.textContent!.split('a-very-long-file-name ; do')).toHaveLength(2)
-        expect(within(dialog).getByText('Saya wants to run a command.')).toBeInTheDocument()
+        expect(within(dialog).getByText('SAYA wants to run a command.')).toBeInTheDocument()
     })
 
     it("shows the engine's text when there is no command", () => {
@@ -66,7 +66,7 @@ describe('ApprovalCard: what will happen', () => {
 
     it('says plainly when the engine did not say what it will do', () => {
         const dialog = open({ toolCallId: 't', kind: 'execute', title: 'in: .' })
-        expect(within(dialog).getByText('Saya did not say what this will do.')).toBeInTheDocument()
+        expect(within(dialog).getByText('SAYA did not say what this will do.')).toBeInTheDocument()
         expect(within(dialog).queryByText('in: .')).toBeNull()
     })
 })

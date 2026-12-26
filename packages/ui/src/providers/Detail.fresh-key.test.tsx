@@ -49,7 +49,7 @@ describe('Detail: a key that the check rejects', () => {
         mountDetail({ id: 'mistral' })
         await userEvent.type(screen.getByLabelText('API key'), FAKE_KEY)
         await userEvent.click(screen.getByRole('button', { name: 'Test' }))
-        await screen.findByText('It works.')
+        await screen.findByText('Mistral answered.')
         expect(screen.queryByRole('button', OFFER)).toBeNull()
     })
 

@@ -83,6 +83,23 @@ describe('SetupGate', () => {
         expect(a.status).not.toHaveBeenCalled()
     })
 
+    it('says in a sentence that the service answered, by the name it was given', async () => {
+        render(
+            <SetupGate
+                client={clientWith(api(UNCONFIGURED))}
+                keys={{ store: vi.fn(), remove: vi.fn() }}
+                phase="testing"
+                service={{ name: 'My machine' }}
+                onPhase={vi.fn()}
+                onRestart={vi.fn()}
+            >
+                <p>the chat</p>
+            </SetupGate>
+        )
+        expect(await screen.findByText('My machine answered.')).toBeInTheDocument()
+        expect(screen.queryByText('Connected.')).toBeNull()
+    })
+
     it('shows nothing of setup once dismissed', () => {
         mount(api(UNCONFIGURED), 'dismissed')
         expect(screen.getByText('the chat')).toBeInTheDocument()

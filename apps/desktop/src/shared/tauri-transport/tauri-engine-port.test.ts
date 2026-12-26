@@ -48,6 +48,15 @@ describe('createTauriEnginePort', () => {
         await expect(createTauriEnginePort().stop()).rejects.toThrow('plain string')
     })
 
+    it('has words for an error the shell sends without any', async () => {
+        invoke.mockRejectedValueOnce({ kind: 'already_running' })
+        await expect(createTauriEnginePort().start()).rejects.toThrow(
+            'The engine is already running.'
+        )
+        invoke.mockRejectedValueOnce({ kind: 'odd' })
+        await expect(createTauriEnginePort().start()).rejects.toThrow('Something went wrong (odd).')
+    })
+
     it('maps the three engine events and unlistens all of them', async () => {
         const port = createTauriEnginePort()
         const seen: EngineEvent[] = []

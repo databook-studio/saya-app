@@ -21,17 +21,23 @@ const forText = (target: EventTarget | null): boolean =>
         target.closest('input, textarea, [contenteditable="true"]') !== null) ||
     Boolean(window.getSelection()?.toString())
 
+/** The page's own menu offers to load the page again, on every system. */
+export function guardPageMenu(): () => void {
+    const menu = (event: MouseEvent) => {
+        if (!forText(event.target)) event.preventDefault()
+    }
+    window.addEventListener('contextmenu', menu)
+    return () => window.removeEventListener('contextmenu', menu)
+}
+
 export function guardBrowserKeys(): () => void {
     const key = (event: KeyboardEvent) => {
         if (browserKey(event)) event.preventDefault()
     }
-    const menu = (event: MouseEvent) => {
-        if (!forText(event.target)) event.preventDefault()
-    }
     window.addEventListener('keydown', key)
-    window.addEventListener('contextmenu', menu)
+    const showMenu = guardPageMenu()
     return () => {
         window.removeEventListener('keydown', key)
-        window.removeEventListener('contextmenu', menu)
+        showMenu()
     }
 }

@@ -61,6 +61,11 @@ export function KeyField({ inputRef, input, keyName, onSave, busy, getKey, probl
                 {input.note ??
                     `Kept in your ${keyStoreName()} as “${keyName}”. SAYA never shows it again.`}
             </p>
+            {input.missing > 0 && (
+                <FormError key={input.missing} field="saya-setup-key">
+                    The key is missing. Enter it, or clear the tick box if none is needed.
+                </FormError>
+            )}
             {input.failure && <FormError>{input.failure}</FormError>}
         </div>
     )

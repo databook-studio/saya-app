@@ -1,3 +1,4 @@
+import type { OwnService } from '../providers/own-service'
 import type { LocalHosts } from '../providers/types'
 import type { ProviderKeys, SetupApi } from '../setup/types'
 
@@ -41,6 +42,8 @@ export interface ProvidersPage {
     keys: ProviderKeys
     /** Extra hosts to look for local runtimes on, kept in the app's preferences. */
     hosts?: LocalHosts
+    /** The person's own name for the service at an address of theirs. */
+    service?: { saved: OwnService | undefined; keep(service: OwnService | undefined): void }
     /** Starts the engine again so it reads the new settings. */
     restart(): void
 }

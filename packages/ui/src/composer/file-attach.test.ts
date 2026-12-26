@@ -35,8 +35,12 @@ describe('textAttachment', () => {
         expect(error(textAttachment('b.txt', 5, latin1, [], limits))).toBe(
             'b.txt is not a text file.'
         )
-        expect(error(add('doc.pdf', 'text'))).toBe('This engine cannot read PDF files.')
-        expect(error(add('doc', '%PDF-1.7 ...'))).toBe('This engine cannot read PDF files.')
+        expect(error(add('doc.pdf', 'text'))).toBe(
+            'doc.pdf was not attached: this engine cannot read PDF files.'
+        )
+        expect(error(add('doc', '%PDF-1.7 ...'))).toBe(
+            'doc was not attached: this engine cannot read PDF files.'
+        )
         expect(error(add('e.txt', ''))).toBe('e.txt is empty.')
         expect(error(textAttachment('huge.log', 6 * 1024 * 1024, bytes('x'), [], limits))).toBe(
             'huge.log is too large to attach (over 5 MB).'
@@ -56,11 +60,11 @@ describe('textAttachment', () => {
             return r.ok
         })
         expect(error(textAttachment('4.txt', 1, bytes('x'), kept, limits))).toBe(
-            'You can attach up to 3 files.'
+            '4.txt was not attached: 3 files at most in one message.'
         )
         const big = [{ ...kept[0]!, text: 'x'.repeat(3500) }]
         expect(error(textAttachment('5.txt', 2000, bytes('y'.repeat(2000)), big, limits))).toBe(
-            'These files are too much text for one message.'
+            '5.txt was not attached: there is too much text for one message.'
         )
     })
 

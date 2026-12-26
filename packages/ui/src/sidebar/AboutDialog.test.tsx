@@ -8,12 +8,12 @@ describe('AboutDialog', () => {
         render(
             <AboutDialog
                 mode="about"
-                engine={{ state: 'ready', name: 'Saya', version: '0.5.8' }}
+                engine={{ state: 'ready', name: 'SAYA', version: '0.5.8' }}
                 folder="/w"
                 onClose={vi.fn()}
             />
         )
-        expect(screen.getByRole('dialog', { name: 'About Saya' })).toBeInTheDocument()
+        expect(screen.getByRole('dialog', { name: 'About SAYA' })).toBeInTheDocument()
         expect(screen.getByText('0.5.8')).toBeInTheDocument()
         expect(screen.getByText('Running')).toBeInTheDocument()
         expect(screen.queryByText('Working folder')).toBeNull()
@@ -41,7 +41,7 @@ describe('AboutDialog', () => {
         render(
             <AboutDialog
                 mode="about"
-                engine={{ state: 'ready', name: 'Saya', version: undefined }}
+                engine={{ state: 'ready', name: 'SAYA', version: undefined }}
                 folder="/w"
                 onClose={vi.fn()}
             />

@@ -13,7 +13,7 @@ export interface SmokeDeps {
     engine?: Engine
 }
 
-/** True when an `initialize` request declares the Saya insertText capability. Unreadable: true. */
+/** True when an `initialize` request declares the SAYA insertText capability. Unreadable: true. */
 export function advertisesInsertText(line: string): boolean {
     try {
         const frame = JSON.parse(line) as {
@@ -25,7 +25,7 @@ export function advertisesInsertText(line: string): boolean {
     }
 }
 
-/** True when an `initialize` request declares the Saya askUser capability: the chat can show a question. */
+/** True when an `initialize` request declares the SAYA askUser capability: the chat can show a question. */
 export function advertisesAskUser(line: string): boolean {
     try {
         const frame = JSON.parse(line) as {

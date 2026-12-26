@@ -37,7 +37,7 @@ export type {
 export { shortTitlesWanted } from './settings'
 export type { RemindersHost, ReminderListing, ReminderView, ReminderWish } from './reminders/types'
 export { SetupFlow, SetupGate } from './setup'
-export type { GatePhase, ProviderKeys, SetupApi, SetupFlowProps } from './setup'
+export type { GatePhase, NewService, ProviderKeys, SetupApi, SetupFlowProps } from './setup'
 export { UsageMeter } from './popover'
 export { Sidebar } from './sidebar'
 export { ApprovalCard } from './transcript/ApprovalCard'

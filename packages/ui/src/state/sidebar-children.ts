@@ -38,7 +38,8 @@ export function nestChildren(
         add(child.parentId, {
             sessionId: child.id,
             title: child.title,
-            status: child.status,
+            // A limit stopped it: nothing went wrong.
+            status: child.status === 'failed' && child.limit ? 'paused' : child.status,
             ...(child.summary !== undefined ? { summary: child.summary } : {}),
             cwd: cwdOf.get(child.id) ?? parentCwd,
             active: child.id === activeId,

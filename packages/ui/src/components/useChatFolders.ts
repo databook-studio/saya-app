@@ -1,10 +1,12 @@
+import type { SessionSummary } from '@saya/acp-client'
 import { useCallback, useEffect, useMemo } from 'react'
 import type { Place } from '../composer/PlaceControls'
 import { savedText } from '../state/chat-folders'
 import type { SayaStore } from '../state/store'
-import type { StoreState } from '../state/types'
+import type { SessionView, StoreState } from '../state/types'
 import { hostError } from '../state/worktrees'
 import { isChatFolder } from '../utils/format'
+import { focusMessageBox } from './focus-box'
 import type { ChatHost } from './types'
 import type { LocalStores } from './useLocalStores'
 
@@ -13,6 +15,10 @@ export interface ChatFolder {
     cwd: string
     files: 'project' | 'own' | 'shared' | 'unknown'
 }
+
+/** The chat a helper's record belongs to, from the list or as it was opened. */
+const parentOf = (chat: SessionSummary | SessionView): string | undefined =>
+    'items' in chat ? chat.readOnly?.parentSessionId : chat.parentSessionId
 
 /** What the shell does about chats without a folder: their files, and what deleting one does. */
 export function useChatFolders(
@@ -29,7 +35,10 @@ export function useChatFolders(
         () =>
             on && chatFolders
                 ? {
-                      onNone: () => store.newChatIn(''),
+                      onNone: () => {
+                          store.newChatIn('')
+                          focusMessageBox()
+                      },
                       files: {
                           onShow: revealPath,
                           onSave: folder =>
@@ -63,6 +72,8 @@ export function useChatFolders(
                 other =>
                     other.cwd === cwd &&
                     other.sessionId !== id &&
+                    // Its helpers are deleted with it.
+                    parentOf(other) !== id &&
                     !metaMap[other.sessionId]?.deleted
             )
             return { cwd, files: shared ? 'shared' : 'own' }

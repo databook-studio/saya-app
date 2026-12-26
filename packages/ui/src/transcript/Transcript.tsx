@@ -1,3 +1,4 @@
+import type { Again } from '../state/sent-parts'
 import type { FindSignal } from './FindBar'
 import { ArrowDown, Loader2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
@@ -22,10 +23,12 @@ type Props = {
     onShowActivity?: () => void
     /** Opens a file in the Changes pane. Absent: nothing links to it. */
     onShowChange?: (path: string) => void
+    /** Opens a file (relative to the folder) in the Files pane. */
+    onShowFile?: ((path: string) => void) | undefined
     /** Edit and resend: your message goes back to the composer. Absent: no such button. */
-    onEdit?: (text: string) => void
+    onEdit?: (text: string, again?: Again) => void
     /** Retry: resend the prompt before the last reply. Absent: no such button. */
-    onRetry?: (prompt: string) => void
+    onRetry?: (prompt: string, again?: Again) => void
     /** Rewind and fork on named messages. Absent: no such buttons. */
     history?: MessageOps
     /** Sends the failed turn's message again. */
@@ -64,6 +67,7 @@ export function Transcript({
     onOpenLink,
     onShowActivity,
     onShowChange,
+    onShowFile,
     onEdit,
     onRetry,
     history,
@@ -115,6 +119,7 @@ export function Transcript({
                                 onShowActivity={onShowActivity}
                                 folder={folder}
                                 onShowChange={onShowChange}
+                                onShowFile={onShowFile}
                                 onEdit={onEdit}
                                 onRetry={onRetry}
                                 onRetryFailed={onRetryFailed}
@@ -162,10 +167,10 @@ function Hero({ folder, children }: { folder: string | undefined; children?: Rea
             <p>SAYA helps with code and with everyday work.</p>
             <p>
                 {folder && isChatFolder(folder)
-                    ? 'Ask a question or give Saya a task. Files stay in this chat until you save them to a folder.'
+                    ? 'Ask a question or give SAYA a task. Files stay in this chat until you save them to a folder.'
                     : folder
-                      ? `Ask a question or give Saya a task in ${baseName(folder)}.`
-                      : 'Ask a question or give Saya a task to begin.'}
+                      ? `Ask a question or give SAYA a task in ${baseName(folder)}.`
+                      : 'Ask a question or give SAYA a task to begin.'}
             </p>
             {children}
         </div>

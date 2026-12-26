@@ -12,7 +12,7 @@ type Props = {
     model: string
     onModel(model: string): void
     /** v2 engines only: the provider's list. `undefined`: the engine offers none. */
-    models: (Loaded<SetupModels | undefined> & { refresh: () => void }) | undefined
+    models: (Loaded<SetupModels | undefined> & { refresh: () => void; held?: boolean }) | undefined
 }
 
 function Row({
@@ -97,7 +97,13 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
     )
     return (
         <div className="saya-model-picker">
-            {models?.state === 'loading' && <p role="status">Loading models…</p>}
+            {models?.state === 'loading' && (
+                <p role="status">
+                    {models.held
+                        ? 'The models are listed when the address is finished: press Tab or click outside it.'
+                        : 'Loading models…'}
+                </p>
+            )}
             {models?.state === 'error' && (
                 <p className="saya-help">
                     The model list is not available. Type the model id instead.
@@ -133,7 +139,9 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                         </p>
                     )}
                     <div className="saya-actions">
-                        <span className="saya-help">{sourceLine(data)}</span>
+                        {data.models.length > 0 && (
+                            <span className="saya-help">{sourceLine(data)}</span>
+                        )}
                         <button
                             type="button"
                             className="saya-btn"

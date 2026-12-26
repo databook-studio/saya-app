@@ -54,5 +54,5 @@ export function useContextSlots(
             ),
         [host, canOpen, openFile]
     )
-    return { slot, fileRequest: request }
+    return { slot, fileRequest: request, showFile: canOpen ? openFile : undefined }
 }

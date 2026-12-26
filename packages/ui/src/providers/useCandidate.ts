@@ -8,6 +8,7 @@ import { cloudAddressOk, cloudAnswer, cloudNeedsKey, missingCloud, type CloudVal
 import { explain } from './explain'
 import { kindOf } from './model'
 import type { Choice, Prefill, ProfileDraft } from './types'
+import { ownList, reached } from './own-address'
 import { modelShown, useModels } from './useModels'
 import { useProviderKey } from './useProviderKey'
 
@@ -43,13 +44,16 @@ export function useCandidate(props: CandidateProps) {
         optional: cloud ? !cloudNeedsKey(provider, route) : undefined,
         engine: props.engineKey,
     })
+    const own = kind === 'compatible' && isV2(api)
     const theirs = prefill?.model ?? (provider.connection?.active ? activeModel : undefined)
     const [typed, setModel] = useState(
-        theirs ?? provider.defaultModel ?? provider.models?.[0] ?? ''
+        theirs ?? (own ? '' : (provider.defaultModel ?? provider.models?.[0] ?? ''))
     )
     const [suggested, setSuggested] = useState(theirs === undefined)
     const [address, setAddress] = useState(prefill?.baseUrl ?? '')
-    const [label, setLabel] = useState('')
+    const [label, setLabel] = useState(prefill?.label ?? '')
+    /** What the person called it, else what it is called. */
+    const name = (kind === 'compatible' && label.trim()) || provider.name
     const [typing, setTyping] = useState(false)
     const [busy, setBusy] = useState(false)
     const [result, setResult] = useState<Checked | undefined>(props.failed)
@@ -68,7 +72,8 @@ export function useCandidate(props: CandidateProps) {
     // A cloud route has no list to ask for: its catalogue is offered as suggestions.
     const keyed = key.named !== undefined || provider.connection?.envKey === true
     const held = typing && keyed
-    const models = useModels(cloud ? undefined : v2, provider.id, baseUrl, key.named, held)
+    const listed = useModels(cloud ? undefined : v2, provider.id, baseUrl, key.named, held)
+    const models = own ? ownList(listed) : listed
     const model = modelShown(typed, suggested, v2 ? models : undefined)
     const ready = model.trim() !== '' && reachable
 
@@ -78,24 +83,38 @@ export function useCandidate(props: CandidateProps) {
         setBusy(false)
     }
 
-    /** The engine's answer; `undefined` when nothing was checked or the answer is no longer wanted. */
-    const check = async (): Promise<Checked | undefined> => {
+    /**
+     * The engine's answer; `undefined` when nothing was checked or the answer is no longer wanted.
+     * `address`: only whether the service answers, by its list; no model is asked anything.
+     */
+    const check = async (what: 'model' | 'address' = 'model'): Promise<Checked | undefined> => {
         if (!v2) return
         const mine = ++round.current
         setBusy(true)
         setResult(undefined)
         let answered: Checked
         try {
-            const name = await key.settle()
-            if (name === 'failed') return
-            const request: Parameters<typeof v2.check>[0] = {
-                provider: provider.id,
-                model: model.trim() || typed.trim(),
+            const keyed = await key.settle()
+            if (keyed === 'failed') return
+            if (what === 'address') {
+                const at = { provider: provider.id, refresh: true }
+                answered = reached(
+                    await v2.models({
+                        ...at,
+                        ...(baseUrl ? { baseUrl } : {}),
+                        ...(keyed ? { keyName: keyed } : {}),
+                    })
+                )
+            } else {
+                const request: Parameters<typeof v2.check>[0] = {
+                    provider: provider.id,
+                    model: model.trim() || typed.trim(),
+                }
+                if (baseUrl) request.baseUrl = baseUrl
+                if (keyed) request.keyName = keyed
+                if (answer) request.cloud = answer
+                answered = await v2.check(request)
             }
-            if (baseUrl) request.baseUrl = baseUrl
-            if (name) request.keyName = name
-            if (answer) request.cloud = answer
-            answered = await v2.check(request)
         } catch (e) {
             answered = { error: describe(e) }
         } finally {
@@ -104,11 +123,7 @@ export function useCandidate(props: CandidateProps) {
         if (mine !== round.current) return
         setResult(answered)
         // A refused key is asked for again, beside what was said about it.
-        if (
-            !('error' in answered) &&
-            !answered.ok &&
-            explain(answered, provider.name).kind === 'key'
-        )
+        if (!('error' in answered) && !answered.ok && explain(answered, name).kind === 'key')
             key.setReplacing(true)
         return answered
     }
@@ -123,11 +138,11 @@ export function useCandidate(props: CandidateProps) {
     const choose = async (): Promise<Choice | undefined> => {
         setBusy(true)
         try {
-            const name = await key.settle()
-            if (name === 'failed') return
+            const keyed = await key.settle()
+            if (keyed === 'failed') return
             const choice: Choice = { provider, model: model.trim() }
             if (baseUrl) choice.baseUrl = baseUrl
-            if (name) choice.keyName = name
+            if (keyed) choice.keyName = keyed
             if (answer) choice.cloud = answer
             if (kind === 'compatible' && label.trim() !== '') choice.label = label.trim()
             return choice
@@ -173,6 +188,9 @@ export function useCandidate(props: CandidateProps) {
         setAddress,
         setTyping,
         urlRequired,
+        name,
+        /** A service of the person's own: only it knows which models it has. */
+        own,
         label,
         setLabel,
         busy,

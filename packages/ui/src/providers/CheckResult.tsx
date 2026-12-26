@@ -28,7 +28,7 @@ export function CheckResult({ result, name, onRemoveKey }: Props) {
     if (result.ok)
         return (
             <p className="saya-help" role="status">
-                {result.message}
+                {`${name.charAt(0).toUpperCase()}${name.slice(1)} answered.`}
             </p>
         )
     const said = explain(result, name)

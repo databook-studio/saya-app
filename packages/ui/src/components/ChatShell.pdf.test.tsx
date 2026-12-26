@@ -126,7 +126,7 @@ describe('ChatShell: PDFs', () => {
         const frame = s.engine.received.find(f => f.method === 'session/prompt')!
         const message = 'report.pdf: this PDF is password protected'
         s.engine.send({ id: frame.id, error: { code: -32602, message } })
-        expect(await screen.findByText(message)).toBeInTheDocument()
+        expect(await screen.findByText(new RegExp(`^${message}\\. Remove it`))).toBeVisible()
         expect(await chips()).toHaveTextContent('report.pdf')
         expect(box()).toHaveValue('what does it say?')
     })
@@ -138,7 +138,9 @@ describe('ChatShell: PDFs', () => {
             await screen.findByText('big.pdf is too large to attach (over 98 KB).')
         ).toBeVisible()
         await pick(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'))
-        expect(await screen.findByText('You can attach up to 2 documents.')).toBeVisible()
+        expect(
+            await screen.findByText('c.pdf was not attached: 2 documents at most in one message.')
+        ).toBeVisible()
         expect(s.prompts).toHaveLength(0)
     })
 

@@ -34,7 +34,7 @@ import type { ChatShellProps } from './chat-shell-props'
 export type { ChatShellProps }
 
 /** The whole chat experience: sidebar, conversation with composer, and the right panel. */
-export function ChatShell({ client, workspace, host, initialPane }: ChatShellProps) {
+export function ChatShell({ client, workspace, host, initialPane, service }: ChatShellProps) {
     const store = useSayaClient(client, workspace, draftBookFor(host))
     const state = useStoreState(store)
     const attention = useAttention(client, state.children)
@@ -96,6 +96,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
         host,
         workspace,
         folder,
+        service,
         needsYou,
         asking,
         titleOf,
@@ -158,6 +159,7 @@ export function ChatShell({ client, workspace, host, initialPane }: ChatShellPro
                     jobs={jobs}
                     folder={folder}
                     fileRequest={contexts.fileRequest}
+                    filesPutBack={state.filesPutBack}
                     changeRequest={review.changeRequest}
                     onComment={review.addComment}
                     onOpenPane={pane => dispatch({ type: 'open_pane', pane })}

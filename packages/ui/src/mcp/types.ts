@@ -14,7 +14,10 @@ export interface McpConfig {
     key: object
     keys: ProviderKeys
     list(cwd?: string): Promise<McpList>
-    test(request: McpTestRequest): Promise<McpTestResult>
+    /** Not timed by the app. `signal` ends the wait. */
+    test(request: McpTestRequest, signal?: AbortSignal): Promise<McpTestResult>
+    /** The longest the engine takes for a test. */
+    testSeconds?: number
     plan(entries: McpEntry[]): Promise<SetupPlan>
     /** What became of the sign-ins of servers that went or moved. */
     apply(planId: string): Promise<{ signInsForgotten?: string[]; signInsLeft?: string[] }>

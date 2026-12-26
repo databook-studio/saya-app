@@ -46,17 +46,19 @@ export function Detail(props: DetailProps) {
         active &&
         !c.key.replacing &&
         !c.key.input.hasKey &&
-        !c.address &&
+        c.address === (props.prefill?.baseUrl ?? '') &&
+        c.label === (props.prefill?.label ?? '') &&
         c.model === props.activeModel
-    const why = c.ready
-        ? undefined
-        : !c.key.ready
-          ? 'Add a key to use this provider.'
-          : c.model.trim() === ''
-            ? 'Pick a model to use this provider.'
-            : c.reachable
-              ? undefined
-              : 'Fill in the connection details above.'
+    const why =
+        c.ready || asIs
+            ? undefined
+            : !c.key.ready
+              ? 'Add a key to use this provider.'
+              : c.model.trim() === ''
+                ? 'Pick a model to use this provider.'
+                : c.reachable
+                  ? undefined
+                  : 'Fill in the connection details above.'
     const use = async () => {
         const choice = await c.choose()
         if (choice) onUse(choice)

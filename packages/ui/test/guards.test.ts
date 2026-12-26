@@ -30,6 +30,10 @@ describe('source guards', () => {
         ).toEqual([])
     })
 
+    it('spells the product one way', () => {
+        expect(find(/\bSaya\b/)).toEqual([])
+    })
+
     it('has no database surface', () => {
         expect(find(/\b(sql-formatter|monaco|DataGrid|ResultGrid|SchemaTree)\b/)).toEqual([])
     })

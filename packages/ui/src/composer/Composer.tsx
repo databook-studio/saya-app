@@ -102,7 +102,7 @@ export function Composer({
     trailing,
     tray,
     hasAttachments = false,
-    placeholder = 'Ask Saya…',
+    placeholder = 'Ask SAYA…',
     focusSignal,
     startHere,
     error,

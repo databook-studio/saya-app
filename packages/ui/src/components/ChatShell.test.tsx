@@ -331,7 +331,7 @@ describe('ChatShell: sessions and folders', () => {
     it('has no open-folder item when the host cannot pick one', async () => {
         await mount()
         await userEvent.click(screen.getByRole('button', { name: 'More' }))
-        expect(await screen.findByRole('menuitem', { name: 'About Saya' })).toBeInTheDocument()
+        expect(await screen.findByRole('menuitem', { name: 'About SAYA' })).toBeInTheDocument()
         expect(screen.queryByRole('menuitem', { name: 'Open folder…' })).toBeNull()
     })
 

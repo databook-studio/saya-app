@@ -91,13 +91,17 @@ export function ShellDialogs({
                       api: store.client.saya.setup,
                       keys: providerKeys,
                       restart,
+                      service: {
+                          saved: prefs.ownService,
+                          keep: ownService => onPrefs({ ownService }),
+                      },
                       hosts: {
                           list: prefs.localHosts,
                           set: localHosts => onPrefs({ localHosts }),
                       },
                   }
                 : undefined,
-        [offered, providerKeys, restart, store, prefs.localHosts, onPrefs]
+        [offered, providerKeys, restart, store, prefs.localHosts, prefs.ownService, onPrefs]
     )
     // What the engine offers is known once it is ready.
     const ready = state.engine.state === 'ready'

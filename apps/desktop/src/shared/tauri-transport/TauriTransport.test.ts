@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { FakeEnginePort } from '@/test/fake-engine-port'
+import { EngineCommandError } from './engine-port'
 import { EngineExitedError, TauriTransport } from './TauriTransport'
 
 describe('TauriTransport', () => {
@@ -27,6 +28,28 @@ describe('TauriTransport', () => {
         const lines: string[] = []
         transport.onLine(line => lines.push(line))
         expect(lines).toEqual(['early'])
+    })
+
+    it('stops an engine that an earlier page left running, and starts its own', async () => {
+        const port = new FakeEnginePort()
+        const start = port.start.bind(port)
+        port.start = async () => {
+            if (port.stopped === 0) throw new EngineCommandError('already_running', '')
+            return start()
+        }
+        const transport = await TauriTransport.start(port)
+        expect(port.stopped).toBe(1)
+        expect(transport.generation).toBe(1)
+    })
+
+    it('gives up when the engine cannot be stopped, or will not start for another reason', async () => {
+        const port = new FakeEnginePort()
+        port.startError = new EngineCommandError('already_running', 'still there')
+        await expect(TauriTransport.start(port)).rejects.toThrow('still there')
+        expect([port.stopped, port.listeners]).toEqual([1, 0])
+        port.startError = new EngineCommandError('spawn', 'no such file')
+        await expect(TauriTransport.start(port)).rejects.toThrow('no such file')
+        expect(port.stopped).toBe(1)
     })
 
     it('ignores events from another generation', async () => {

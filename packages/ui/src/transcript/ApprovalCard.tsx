@@ -12,6 +12,8 @@ type Props = {
     waiting: number
     /** The session's working folder, shown as the scope of the request. */
     folder: string
+    /** The names of the chat's MCP servers. */
+    servers?: readonly string[] | undefined
     onChoose: (id: number, optionId: string) => void
     onDeny: (id: number) => void
 }
@@ -35,14 +37,15 @@ const isReject = (o: PermissionOption) => o.kind === 'reject_once' || o.kind ===
  * choice allows. Escape inside the card and Reject deny; the shell denies it if it goes
  * away. Nothing here remembers an answer for a later request.
  */
-export function ApprovalCard({ approval, waiting, folder, onChoose, onDeny }: Props) {
+export function ApprovalCard(props: Props) {
+    const { approval, waiting, folder, servers, onChoose, onDeny } = props
     const { id, request } = approval
     const { toolCall, options } = request
     const titleId = useId()
     const descId = useId()
     const allows = options.filter(isAllow)
     const reject = options.find(isReject)
-    const action = actionOf(toolCall)
+    const action = actionOf(toolCall, servers)
 
     const deny = () => (reject ? onChoose(id, reject.optionId) : onDeny(id))
 
@@ -79,7 +82,17 @@ export function ApprovalCard({ approval, waiting, folder, onChoose, onDeny }: Pr
                 {toolCall.kind && (
                     <>
                         <dt>Action</dt>
-                        <dd>{DOES[toolCall.kind] ?? 'Uses a tool'}</dd>
+                        <dd>
+                            {toolCall.kind === 'edit' && action.creates
+                                ? 'Makes a new file'
+                                : (DOES[toolCall.kind] ?? 'Uses a tool')}
+                        </dd>
+                    </>
+                )}
+                {action.mcp && (
+                    <>
+                        <dt>Tool</dt>
+                        <dd className="saya-mono">{action.mcp}</dd>
                     </>
                 )}
             </dl>

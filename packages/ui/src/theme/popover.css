@@ -30,6 +30,10 @@
     text-align: left;
 }
 
+.saya-popover-row > svg {
+    flex-shrink: 0;
+}
+
 .saya-popover-row .saya-mono {
     min-width: 0;
     overflow-wrap: anywhere;

@@ -1,3 +1,4 @@
+import type { Again, UserItem } from '../state/sent-parts'
 import type { ToolCallView } from '../state/types'
 import { Fragment, useMemo } from 'react'
 import type { SessionView, TranscriptItem } from '../state/types'
@@ -18,8 +19,10 @@ type Props = {
     folder?: string
     /** Opens a file in the Changes pane (from the diff cut-off and the turn's change card). */
     onShowChange?: (path: string) => void
-    onEdit?: (text: string) => void
-    onRetry?: (prompt: string) => void
+    /** Opens a file (relative to the folder) in the Files pane. */
+    onShowFile?: ((path: string) => void) | undefined
+    onEdit?: (text: string, again?: Again) => void
+    onRetry?: (prompt: string, again?: Again) => void
     /** Sends the failed turn's message again; offered on the error that ends the chat. */
     onRetryFailed?: () => void
     /** Rewind and fork; offered only while the chat is idle. */
@@ -35,6 +38,7 @@ export function RowList({
     onShowActivity,
     folder,
     onShowChange,
+    onShowFile,
     onEdit,
     onRetry,
     onRetryFailed,
@@ -79,7 +83,7 @@ export function RowList({
                         onShowChange={onShowChange}
                         onEdit={settled ? onEdit : undefined}
                         onRetry={settled ? onRetry : undefined}
-                        retryPrompt={row.item.id === retry?.id ? retry.prompt : undefined}
+                        retryOf={row.item.id === retry?.id ? retry.prompt : undefined}
                         ops={settled ? ops : undefined}
                         rewindTarget={targets?.get(row.item.id)}
                         onRetryFailed={row.item.id === items.at(-1)?.id ? onRetryFailed : undefined}
@@ -95,6 +99,7 @@ export function RowList({
                         files={turnChanges(items, tools, footer.afterId)}
                         folder={folder ?? session.cwd}
                         onOpen={onShowChange}
+                        onOpenFile={onShowFile}
                     />
                 )}
                 {footer && <TurnFooter turn={footer} />}
@@ -117,11 +122,11 @@ function thoughtMs(session: SessionView, id: string): number | undefined {
 }
 
 /** The last reply and the prompt it answered, when the chat has both. */
-function lastReply(items: readonly TranscriptItem[]): { id: string; prompt: string } | undefined {
-    let prompt: string | undefined
-    let found: { id: string; prompt: string } | undefined
+function lastReply(items: readonly TranscriptItem[]): { id: string; prompt: UserItem } | undefined {
+    let prompt: UserItem | undefined
+    let found: { id: string; prompt: UserItem } | undefined
     for (const item of items) {
-        if (item.kind === 'user') prompt = item.text
+        if (item.kind === 'user') prompt = item
         else if (item.kind === 'agent' && prompt !== undefined) found = { id: item.id, prompt }
     }
     return found

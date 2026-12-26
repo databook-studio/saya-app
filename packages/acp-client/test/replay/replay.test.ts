@@ -31,7 +31,7 @@ describe.each(transcripts.map(path => [transcriptName(path), path] as const))(
             expect(failures).toEqual([])
             const malformed = events.filter(e => e.type === 'protocol_error')
             expect(malformed).toEqual([])
-            // Saya extension notifications (a child session's progress) are not yet parsed by the
+            // SAYA extension notifications (a child session's progress) are not yet parsed by the
             // client; any other unknown notification is still a failure.
             const unknown = events.filter(
                 e => e.type === 'notification' && !e.method.startsWith('_saya/')

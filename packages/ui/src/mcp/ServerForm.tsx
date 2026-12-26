@@ -20,8 +20,8 @@ type Props = {
 }
 
 /**
- * The field a refusal is about: the one whose value it quotes. The engine names no field, and
- * the rules stay its own.
+ * The field a refusal is about: the one whose value it quotes, or the name when it speaks of
+ * that. The engine names no field, and the rules stay its own.
  */
 function fieldOf(message: string, draft: Draft): string | undefined {
     const fields = [
@@ -29,6 +29,7 @@ function fieldOf(message: string, draft: Draft): string | undefined {
         ['saya-mcp-url', draft.kind === 'web' ? draft.url : ''],
         ['saya-mcp-command', draft.kind === 'program' ? draft.command : ''],
     ] as const
+    if (/^That name /.test(message)) return 'saya-mcp-name'
     return fields.find(([, typed]) => typed.trim() && message.includes(typed.trim()))?.[0]
 }
 
@@ -98,8 +99,12 @@ export function ServerForm(props: Props) {
                     readOnly={draft.original !== undefined}
                     spellCheck={false}
                     autoCapitalize="none"
+                    aria-describedby="saya-mcp-name-help"
                     onChange={e => set({ name: e.target.value })}
                 />
+                <p id="saya-mcp-name-help" className="saya-help">
+                    Small letters and digits, with - or _ in place of spaces.
+                </p>
             </div>
             {refusal('saya-mcp-name')}
             <fieldset className="saya-setup-field saya-mcp-kind">

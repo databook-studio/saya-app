@@ -8,10 +8,21 @@ import {
     type Unlisten,
 } from './engine-port'
 
+/** The shell sends some errors as their kind alone. */
+const WORDS: Record<string, string> = {
+    already_running: 'The engine is already running.',
+    not_running: 'The engine is not running.',
+}
+
+const wordsFor = (kind: string) => WORDS[kind] ?? `Something went wrong (${kind}).`
+
 function toCommandError(error: unknown): Error {
     if (typeof error === 'object' && error !== null && 'kind' in error) {
         const { kind, message } = error as { kind: unknown; message?: unknown }
-        return new EngineCommandError(String(kind), typeof message === 'string' ? message : '')
+        return new EngineCommandError(
+            String(kind),
+            typeof message === 'string' ? message : wordsFor(String(kind))
+        )
     }
     return error instanceof Error ? error : new Error(String(error))
 }

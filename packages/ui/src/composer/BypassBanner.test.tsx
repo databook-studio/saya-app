@@ -8,7 +8,7 @@ describe('BypassBanner', () => {
         const onAsk = vi.fn()
         render(<BypassBanner onAsk={onAsk} />)
         expect(screen.getByRole('status')).toHaveTextContent(
-            'Bypass permissions is on: Saya will not ask before editing files or running commands.'
+            'Bypass permissions is on: SAYA will not ask before editing files or running commands.'
         )
         await userEvent.click(screen.getByRole('button', { name: 'Switch to Ask' }))
         expect(onAsk).toHaveBeenCalledOnce()

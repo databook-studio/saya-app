@@ -35,9 +35,17 @@ export function useCopyOffer(store: SayaStore, { host, map, refresh }: Copies) {
             let takes
             try {
                 const open = Object.values(store.getSnapshot().sessions)
-                const chats = [...(await store.chatsIn(path)), ...open.filter(s => s.cwd === path)]
-                if (chats.some(c => c.sessionId !== chat))
-                    return no('Another chat uses the same copy.')
+                // Its helpers are deleted with it.
+                const others = (await store.chatsIn(path)).filter(
+                    c => c.sessionId !== chat && c.parentSessionId !== chat
+                )
+                const inUse = open.filter(
+                    s =>
+                        s.cwd === path &&
+                        s.sessionId !== chat &&
+                        s.readOnly?.parentSessionId !== chat
+                )
+                if (others.length + inUse.length > 0) return no('Another chat uses the same copy.')
                 const holds = await host.state(path)
                 const held = holdsText(holds)
                 if (held) return no(`It holds ${held}.`)

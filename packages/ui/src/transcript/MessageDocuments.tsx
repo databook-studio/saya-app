@@ -10,6 +10,8 @@ import { DocumentNotes } from './DocumentNotes'
 
 /** How much of a document was read and sent, with the engine's word for its pages. */
 function amount({ unit, pages, firstPage, lastPage }: DocumentRead): string[] {
+    // One piece of a file without pages of its own says nothing.
+    if (unit === 'part' && pages === 1) return []
     const all = `${pages} ${pages === 1 ? unit : `${unit}s`}`
     if (firstPage === 1 && lastPage === pages) return [all]
     const some =

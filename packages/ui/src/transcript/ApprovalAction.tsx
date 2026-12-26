@@ -1,10 +1,11 @@
 import { plainPath } from '@saya/acp-client'
 import type { ToolCallFields } from '@saya/acp-client'
+import { mcpCall } from '../state/mcp-call'
 import { visible } from '../utils/visible'
 import { DiffView } from './DiffView'
 import { InView } from './InView'
 
-const UNSAID = 'Saya did not say what this will do.'
+const UNSAID = 'SAYA did not say what this will do.'
 
 /** An older engine's shell title is only the folder (`in: .`): it names no action. */
 const saysNothing = (title: string | undefined) => !title || /^in: /.test(title)
@@ -45,8 +46,17 @@ const othersOf = (input: Input, sandboxed: boolean) => {
     return others.length ? inFull(Object.fromEntries(others)) : ''
 }
 
+/** The arguments are only the names of the files whose changes are drawn. */
+const repeatsPaths = (input: Input, diffs: readonly { path: string }[]) => {
+    const values = Object.entries(input)
+    return (
+        values.length > 0 &&
+        values.every(([key, value]) => key === 'path' && diffs.some(d => d.path === value))
+    )
+}
+
 /** What the request says: the line above the facts, and everything that will happen. */
-export function actionOf(toolCall: ToolCallFields) {
+export function actionOf(toolCall: ToolCallFields, servers: readonly string[] = []) {
     const content = toolCall.content ?? []
     const input = objectOf(toolCall.rawInput)
     const string = (key: string) => {
@@ -71,6 +81,13 @@ export function actionOf(toolCall: ToolCallFields) {
         part.map(textOf).filter(t => t !== undefined && !isEcho(t)) as string[]
     const notes = textsIn(content.slice(0, Math.max(subject, 0)))
     const texts = textsIn(content.slice(Math.max(subject, 0)))
+    const title = toolCall.title
+    const mcp = command === undefined ? mcpCall(title, servers) : undefined
+    // Said in words and as arguments below: the engine's line says it a third time.
+    if (mcp && toolCall.rawInput !== undefined && texts.includes(title!))
+        texts.splice(texts.indexOf(title!), 1)
+    // Its arguments are nowhere else.
+    else if (mcp && title !== mcp.name && !texts.includes(title!)) texts.push(title!)
     const shell = command === undefined ? [] : texts.filter(t => SHELL_TEXT.test(t))
     // The engine cut the input, or says something else: show all it sent.
     const cut = input.truncated === true
@@ -80,20 +97,22 @@ export function actionOf(toolCall: ToolCallFields) {
     // Only the engine's own flag says so: never words in a command or its text.
     const sandboxed = toolCall.kind === 'execute' && command !== undefined && input.sandbox === true
     const args =
-        command === undefined || cut || differs
-            ? inFull(toolCall.rawInput)
-            : othersOf(input, sandboxed)
+        mcp && Object.keys(input).length === 0
+            ? ''
+            : command === undefined || cut || differs
+              ? inFull(toolCall.rawInput)
+              : othersOf(input, sandboxed)
     const said =
         command !== undefined || notes.length + texts.length + diffs.length > 0 || args !== ''
-    const title = toolCall.title
-    const summary =
-        command !== undefined && title !== undefined && repeats(title, command)
-            ? 'Saya wants to run a command.'
-            : saysNothing(title)
-              ? said
-                  ? 'The agent wants to run a tool.'
-                  : UNSAID
-              : title
+    const summary = mcp
+        ? `SAYA wants to use “${mcp.tool}” of the MCP server ${mcp.server}.`
+        : command !== undefined && title !== undefined && repeats(title, command)
+          ? 'SAYA wants to run a command.'
+          : saysNothing(title)
+            ? said
+                ? 'The agent wants to run a tool.'
+                : UNSAID
+            : title
     const folder = cwd === undefined || cwd === '.' ? undefined : plainPath(cwd)
     // Everything drawn from the request has its hidden characters written out.
     const seen = (value: string | undefined) => (value === undefined ? undefined : visible(value))
@@ -110,6 +129,9 @@ export function actionOf(toolCall: ToolCallFields) {
             newText: visible(d.newText),
         })),
         args: visible(args),
+        argsRepeat: repeatsPaths(input, diffs),
+        mcp: mcp && visible(mcp.name),
+        creates: diffs.length > 0 && diffs.every(d => typeof d.oldText !== 'string'),
         sandboxed,
         unsandboxed: toolCall.kind === 'execute' && !sandboxed,
     }
@@ -118,9 +140,16 @@ export function actionOf(toolCall: ToolCallFields) {
 /** The command and text in full (scrolling, never cut), then diffs and other arguments. */
 export function ApprovalAction({ action }: { action: ReturnType<typeof actionOf> }) {
     const { description, folder, notes, command, texts, diffs, args } = action
-    const { sandboxed, unsandboxed } = action
+    const { sandboxed, unsandboxed, argsRepeat, mcp } = action
     return (
         <>
+            {mcp && (
+                <p className="saya-approval-note">
+                    The server gets{' '}
+                    {args || texts.length > 0 ? 'what is shown here' : 'only this request'}. A
+                    server can be a program on this computer or an address on the web.
+                </p>
+            )}
             {unsandboxed && <p className="saya-approval-note">Runs on your computer</p>}
             {sandboxed && (
                 <p className="saya-approval-note">
@@ -158,7 +187,7 @@ export function ApprovalAction({ action }: { action: ReturnType<typeof actionOf>
                 </InView>
             ))}
             {args && (
-                <details className="saya-tool-args" open>
+                <details className="saya-tool-args" open={!argsRepeat}>
                     <summary>Arguments</summary>
                     <InView lines={args.split('\n').length}>
                         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import type { OwnService } from '../providers/own-service'
 import type { SayaStore } from '../state/store'
 import type { StoreState } from '../state/types'
 import type { ChatHost } from './types'
@@ -17,6 +18,7 @@ type Options = {
     host: ChatHost
     workspace: string | undefined
     folder: string
+    service: OwnService | undefined
     needsYou: Alerts['needsYou']
     asking: Alerts['asking']
     titleOf: Alerts['titleOf']
@@ -29,7 +31,7 @@ type Options = {
  * system told of background chats and kept awake, and the folder in view made known.
  */
 export function useShellUpkeep(options: Options) {
-    const { store, state, local, host, workspace, folder, openChats } = options
+    const { store, state, local, host, workspace, folder, service, openChats } = options
     const { prefs } = local
     useNewChatDefaults(store, prefs)
     useRestore({
@@ -59,6 +61,9 @@ export function useShellUpkeep(options: Options) {
     useEffect(() => {
         if (workspace) local.memory.visit(workspace)
     }, [workspace, local.memory])
+    useEffect(() => {
+        if (service) local.settings.update({ ownService: service })
+    }, [service, local.settings])
     useEffect(() => {
         if (folder) void host.requestWorkspace?.(folder)
     }, [host, folder])

@@ -24,7 +24,7 @@ export function useModels(
     keyName: string | undefined,
     /** An address is being typed and a saved key would go with the request: not asked yet. */
     held = false
-): Loaded<SetupModels | undefined> & { refresh: () => void } {
+): Loaded<SetupModels | undefined> & { refresh: () => void; held: boolean } {
     const [forced, setForced] = useState(0)
     const url = useSettled(baseUrl, 500)
     const waiting = held || url !== baseUrl
@@ -42,7 +42,7 @@ export function useModels(
     )
     // The list of an address that is no longer the one in the field is not this provider's list.
     const shown: Loaded<SetupModels | undefined> = waiting ? { state: 'loading' } : loaded
-    return { ...shown, refresh: () => setForced(n => n + 1) }
+    return { ...shown, held, refresh: () => setForced(n => n + 1) }
 }
 
 /**

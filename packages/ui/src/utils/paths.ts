@@ -2,6 +2,9 @@ import { plainPath } from '@saya/acp-client'
 
 const windows = (path: string) => /^([A-Za-z]:|\\\\)/.test(path)
 
+/** Whether a path starts from a root, on any system. */
+export const isAbsolute = (path: string): boolean => path.startsWith('/') || windows(path)
+
 /** A folder and a `/`-separated path inside it, joined the way the folder is written. */
 export function joinPath(folder: string, relative: string): string {
     const separator = windows(folder) ? '\\' : '/'

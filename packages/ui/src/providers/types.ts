@@ -17,6 +17,8 @@ export interface Choice {
 export interface Prefill {
     baseUrl?: string
     model?: string
+    /** What the person called it. */
+    label?: string
     /** A cloud route's answers typed before the review. */
     cloud?: Record<string, string>
 }
@@ -25,6 +27,7 @@ export interface Prefill {
 export const prefillOf = (choice: Choice): Prefill => ({
     model: choice.model,
     ...(choice.baseUrl ? { baseUrl: choice.baseUrl } : {}),
+    ...(choice.label ? { label: choice.label } : {}),
     ...(choice.cloud ? { cloud: choice.cloud } : {}),
 })
 

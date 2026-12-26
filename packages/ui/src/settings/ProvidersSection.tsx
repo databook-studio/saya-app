@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ProviderPreset } from '@saya/acp-client'
+import type { ProviderPreset, SetupStatus } from '@saya/acp-client'
 import { useLoad } from '../panel/useLoad'
 import { Advanced } from '../providers/Advanced'
 import { Detail } from '../providers/Detail'
-import { named, shownProblems } from '../providers/model'
+import { kindOf, named, shownProblems } from '../providers/model'
+import { ownName, serviceOf, withOwnName } from '../providers/own-service'
 import type { Outcome } from '../providers/ProviderStatus'
 import { ProvidersFlow } from '../providers/ProvidersFlow'
-import { requestOf, type Choice, type ProfileDraft } from '../providers/types'
+import { requestOf, type Choice, type Prefill, type ProfileDraft } from '../providers/types'
 import { ReviewStep } from '../setup/ReviewStep'
 import { isPhased, isV2 } from '../setup/types'
 import type { ProvidersPage } from './host-types'
@@ -25,6 +26,13 @@ type Props = {
     /** Leaves Settings for an empty chat. */
     onStartChat(): void
 }
+
+/** How the provider in use is reached, as far as the engine says. */
+const savedAt = (status: SetupStatus | undefined, label: string | undefined): Prefill => ({
+    ...(status?.baseUrl ? { baseUrl: status.baseUrl } : {}),
+    ...(status?.model ? { model: status.model } : {}),
+    ...(label ? { label } : {}),
+})
 
 type View =
     | { at: 'list' }
@@ -67,7 +75,12 @@ export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }:
     const ready = providers.state === 'ready'
     const { root: listRef, returnTo } = useReturnFocus(view.at === 'list', ready)
     const info = status.state === 'ready' ? status.data : undefined
-    const list = providers.state === 'ready' ? providers.data : []
+    const own = ownName(page.service?.saved, info)
+    const list = providers.state === 'ready' ? withOwnName(providers.data, own) : []
+    /** The name goes with the address it was given for. */
+    const keepName = (choice: Choice) => {
+        if (kindOf(choice.provider) === 'compatible') page.service?.keep(serviceOf(choice))
+    }
     const reload = () => setRound(n => n + 1)
     const toList = () => {
         owed.settle()
@@ -82,7 +95,10 @@ export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }:
                 hosts={hosts}
                 back={{ to: 'Providers', onBack: () => (reload(), toList()) }}
                 onSaved={(choice, used) => {
-                    if (used) owed.owe()
+                    if (used) {
+                        owed.owe()
+                        keepName(choice)
+                    }
                     reload()
                     setView({ at: 'added', choice, used })
                 }}
@@ -123,6 +139,7 @@ export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }:
                 }}
                 onBack={() => setView({ at: 'provider', id: choice.provider.id })}
                 onSaved={() => {
+                    keepName(choice)
                     toList()
                     reload()
                     restart()
@@ -138,6 +155,7 @@ export function ProvidersSection({ page, onSaveAsProfile, onStartChat, openOn }:
                 keys={keys}
                 provider={provider}
                 activeModel={inUse(provider, info) ? info?.model : undefined}
+                prefill={inUse(provider, info) ? savedAt(info, own) : undefined}
                 status={{
                     active: inUse(provider, info),
                     endpointHost: inUse(provider, info) ? info?.endpointHost : undefined,

@@ -1,5 +1,6 @@
 import type { DocumentLimits } from '@saya/acp-client'
 import { documentType } from './document-kind'
+import { leftOut, type LeftOut } from './left-out'
 import {
     nextFileId,
     readHead,
@@ -32,14 +33,17 @@ export function documentRefusal(
     kept: readonly TextAttachment[],
     limits: DocumentLimits,
     room: number | undefined
-): string | undefined {
+): LeftOut | undefined {
+    const refused = (error: string): LeftOut => ({ name, error })
     if (kept.filter(isDocument).length >= limits.maxDocuments)
-        return `You can attach up to ${limits.maxDocuments} documents.`
-    if (size === 0) return `${name} is empty.`
+        return leftOut(name, `${limits.maxDocuments} documents at most in one message.`)
+    if (size === 0) return refused(`${name} is empty.`)
     if (size > limits.maxBytes)
-        return `${name} is too large to attach (over ${sizeLabel(limits.maxBytes)}).`
+        return refused(`${name} is too large to attach (over ${sizeLabel(limits.maxBytes)}).`)
     if (room !== undefined && base64Length(size) > room)
-        return `${name} does not fit in one message: with what is already in it, this engine takes a file of up to ${sizeLabel((room * 3) / 4)}.`
+        return refused(
+            `${name} does not fit in one message: with what is already in it, this engine takes a file of up to ${sizeLabel((room * 3) / 4)}.`
+        )
 }
 
 export const documentAttachment = (
@@ -66,7 +70,7 @@ export async function readDocument(
     room: number | undefined
 ): Promise<TextResult> {
     const why = documentRefusal(file.name, file.size, kept, limits, room)
-    if (why) return { error: why }
+    if (why) return why
     const url = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(String(reader.result))
@@ -74,6 +78,6 @@ export async function readDocument(
         reader.readAsDataURL(file)
     }).catch(() => undefined)
     const data = url?.split(',')[1]
-    if (!data) return { error: `${file.name} could not be read.` }
+    if (!data) return { name: file.name, error: `${file.name} could not be read.` }
     return { ok: documentAttachment(file.name, type, file.size, data) }
 }
