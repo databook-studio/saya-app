@@ -128,4 +128,22 @@ describe('turn usage and titles', () => {
         }))
         expect(await client.prompt('s1', 'hi')).toEqual({ stopReason: 'end_turn' })
     })
+
+    it('reads a server that is starting and one that ran out of time', async () => {
+        const { client, agent } = setup()
+        agent.on('initialize', () => withDetails)
+        const mcpServers = [
+            { name: 'a', status: 'starting', tools: 0 },
+            { name: 'b', status: 'failed', tools: 0, error: 'no answer', timedOut: true },
+            { name: 'c', status: 'failed', tools: 0, timedOut: 'yes' },
+        ]
+        agent.on('_saya/sessionDetails', () => ({ ...DETAILS, mcpServers }))
+        await client.initialize()
+        const { timedOut: _odd, ...plain } = mcpServers[2]!
+        expect((await client.sessionDetails('s1')).mcpServers).toEqual([
+            mcpServers[0],
+            mcpServers[1],
+            plain,
+        ])
+    })
 })

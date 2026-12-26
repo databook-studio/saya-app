@@ -7,6 +7,7 @@ import { EmptyState, Group, SettingsPage, StatusText, Switch, type Tone } from '
 
 const STATUS: Record<string, { words: string; tone: Tone }> = {
     connected: { words: 'Connected', tone: 'ok' },
+    starting: { words: 'Starting', tone: 'neutral' },
     failed: { words: 'Failed', tone: 'error' },
     disabled: { words: 'Disabled', tone: 'neutral' },
 }

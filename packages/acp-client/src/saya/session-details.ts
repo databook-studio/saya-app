@@ -68,13 +68,15 @@ export function parseMemoryItem(r: Reader, value: unknown, at: string): MemoryIt
 
 export interface McpServer {
     name: string
-    /** `connected`, `failed` or `disabled`; anything else is kept as sent. */
+    /** `connected`, `starting`, `failed` or `disabled`; anything else is kept as sent. */
     status: string
     tools: number
     /** One redacted line, only on a failed server. */
     error?: string
     /** The chat is without it, or has lost it, until the person signs in. */
     needsSignIn?: true
+    /** It failed because it did not answer in time; it may only be slow to start. */
+    timedOut?: true
 }
 
 export function parseSessionDetails(value: unknown): SessionDetails {
@@ -108,6 +110,7 @@ export function parseSessionDetails(value: unknown): SessionDetails {
             const error = r.optStr(s, 'error', at)
             if (error !== undefined) server.error = error
             if (s.needsSignIn === true) server.needsSignIn = true
+            if (s.timedOut === true) server.timedOut = true
             return server
         }),
         ...hooksOf(r, o),

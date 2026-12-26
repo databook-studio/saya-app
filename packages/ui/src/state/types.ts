@@ -22,6 +22,7 @@ import type {
 } from '@saya/acp-client'
 import type { MessageDocument } from './message-documents'
 import type { SentParts } from './sent-parts'
+import type { ServerNews } from './server-news'
 import type { TurnLog } from './turn-log'
 import type { ChildMap } from './children'
 import type { TalkMap } from './team-talk'
@@ -114,6 +115,8 @@ export interface SessionView {
     totals?: UsageTotals
     /** What the engine says the session loaded (`_saya/sessionDetails`), when it offers it. */
     details?: SessionDetails
+    /** What became of slow MCP servers; goes with the next message. */
+    serverNews?: ServerNews
     /** The model each phase uses here (`_saya/session/phaseModels`), when the engine offers it. */
     phases?: PhaseModels
     /** The engine is trying a provider call again; shown beside "Working", never as a row. */
