@@ -212,9 +212,17 @@ describe('what the next version changes', () => {
         for (const [name, text] of texts()) expect(text, name).not.toContain('Go ahead')
     })
 
-    // This release cannot attach PDFs. Saving a chat as one stays, so only those words may remain.
-    it('promises no PDF attachments', () => {
-        for (const [name, text] of texts())
-            expect(text.replaceAll(/as PDF|save a PDF/g, ''), name).not.toMatch(/PDF|<!-- \/?pdf/i)
+    it('says what attaching documents cannot do, and what is kept of them', () => {
+        const help = read('help.html')
+        const part = help.slice(help.indexOf('id="documents"'), help.indexOf('id="pictures"'))
+        for (const limit of [
+            'Scans.',
+            'Passwords.',
+            'Damaged files.',
+            'right to left',
+            '.doc, .xls',
+        ])
+            expect(part).toContain(limit)
+        expect(read('privacy.html')).toMatch(/Neither\s+the file nor its text is saved/)
     })
 })

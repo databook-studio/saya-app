@@ -5,6 +5,11 @@
     padding: 0;
 }
 
+/* In line with the edge of the message, not inset as in the message box. */
+.saya-chips.saya-user-documents {
+    padding: 0;
+}
+
 .saya-user-documents .saya-chip {
     flex-wrap: wrap;
     height: auto;
