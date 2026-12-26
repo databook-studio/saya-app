@@ -66,6 +66,14 @@ const SUM_UP: Suggestion = {
     label: 'Sum up a document',
     text: 'Sum up this document in a few short points: ',
 }
+const SUM_UP_ATTACHED: Suggestion = {
+    label: 'Sum up a document you attach',
+    text: 'Sum up the attached document in a few short points, and say where in it each one is.',
+}
+const CHECK_CODE: Suggestion = {
+    label: 'Check the code against a document',
+    text: 'The attached document says what this project should do. Compare it with the code and list what is missing or different. Do not change any files.',
+}
 const LETTER: Suggestion = {
     label: 'Draft a letter',
     text: 'Draft a letter. It is to: \nIt is about: ',
@@ -75,8 +83,13 @@ const COMPARE: Suggestion = {
     text: 'Compare these two web pages and tell me what differs:\n1. \n2. ',
 }
 
-/** At most four. None needs a service that has to be set up first. */
-export function suggestionsFor(kind: FolderKind, git: boolean): Suggestion[] {
-    if (kind === 'code') return git ? [...CODE, REVIEW] : [...CODE]
-    return kind === 'other' ? [SUM_UP, TIDY, LETTER, COMPARE] : [SUM_UP, LETTER, COMPARE]
+/**
+ * At most five. None needs a service that has to be set up first. `documents`: the engine reads
+ * attached ones.
+ */
+export function suggestionsFor(kind: FolderKind, git: boolean, documents: boolean): Suggestion[] {
+    if (kind === 'code')
+        return [...CODE, ...(git ? [REVIEW] : []), ...(documents ? [CHECK_CODE] : [])]
+    const sum = documents ? SUM_UP_ATTACHED : SUM_UP
+    return kind === 'other' ? [sum, TIDY, LETTER, COMPARE] : [sum, LETTER, COMPARE]
 }

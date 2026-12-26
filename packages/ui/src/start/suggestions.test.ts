@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { folderKind, suggestionsFor } from './suggestions'
+import { folderKind, suggestionsFor, type FolderKind } from './suggestions'
 
 const file = (name: string) => ({ name, dir: false })
 const dir = (name: string) => ({ name, dir: true })
-const labels = (...args: Parameters<typeof suggestionsFor>) =>
-    suggestionsFor(...args).map(s => s.label)
+const labels = (kind: FolderKind, git: boolean, documents = false) =>
+    suggestionsFor(kind, git, documents).map(s => s.label)
 
 describe('folderKind', () => {
     it('is code with a project file or a source file at the top', () => {
@@ -44,8 +44,21 @@ describe('suggestionsFor', () => {
             'Compare two web pages',
         ])
     })
+    it('offers work with an attached document only when the engine reads them', () => {
+        expect(labels('code', true, true)).toEqual([
+            ...labels('code', true),
+            'Check the code against a document',
+        ])
+        for (const kind of ['other', 'none'] as const) {
+            expect(labels(kind, false, true)[0]).toBe('Sum up a document you attach')
+            expect(labels(kind, false, true)).toHaveLength(labels(kind, false).length)
+        }
+    })
     it('asks for Plan mode only where the words need it', () => {
-        const planned = [...suggestionsFor('code', true), ...suggestionsFor('other', false)]
+        const planned = [
+            ...suggestionsFor('code', true, false),
+            ...suggestionsFor('other', false, false),
+        ]
             .filter(s => s.plan)
             .map(s => s.label)
         expect(planned).toEqual(['Plan a change first', 'Tidy this folder'])

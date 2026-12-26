@@ -136,6 +136,7 @@ export function Conversation({
             session={session}
             host={given}
             folder={session?.cwd ?? folder ?? ''}
+            documents={state.features.documents !== undefined}
             fill={onEdit}
         />
     )

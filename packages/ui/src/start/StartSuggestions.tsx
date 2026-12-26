@@ -11,12 +11,14 @@ type Props = {
     session: SessionView | undefined
     host: ChatHost | undefined
     folder: string
+    /** The engine reads attached documents. */
+    documents: boolean
     /** Puts the words in the message box and focuses it. Nothing is sent. */
     fill: (text: string) => void
 }
 
 /** A few things to start with. Gone as soon as the message box holds anything. */
-export function StartSuggestions({ store, session, host, folder, fill }: Props) {
+export function StartSuggestions({ store, session, host, folder, documents, fill }: Props) {
     const { book } = store.outbox
     const id = session?.sessionId ?? ''
     const draft = useSyncExternalStore(book.subscribe, () => book.get(id))
@@ -32,7 +34,7 @@ export function StartSuggestions({ store, session, host, folder, fill }: Props) 
     const canPlan = modes?.availableModes.some(mode => mode.id === 'plan')
     return (
         <div className="saya-suggestions" role="group" aria-label="Suggestions">
-            {suggestionsFor(open.kind, open.git).map(suggestion => (
+            {suggestionsFor(open.kind, open.git, documents).map(suggestion => (
                 <button
                     key={suggestion.label}
                     type="button"
