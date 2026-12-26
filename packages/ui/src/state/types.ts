@@ -1,6 +1,7 @@
 import type { AttachLimits } from '../composer/file-attach'
 import type { TurnReason } from './turn-error'
 import type {
+    HelperFacts,
     AvailableCommand,
     ConfigOption,
     PhaseModels,
@@ -124,7 +125,7 @@ export interface SessionView {
     /** The chat is being read from the engine, or could not be. Nothing is sent meanwhile. */
     load?: { status: 'loading' } | { status: 'failed'; message: string }
     /** Set when the engine opened this chat as a helper's record: nothing can be sent to it. */
-    readOnly?: { parentSessionId: string | undefined }
+    readOnly?: { parentSessionId: string | undefined; helper?: HelperFacts }
     /** What the chat can do in its folder, as last said; absent is unknown. */
     workspace?: WorkspaceAccess
     commands: AvailableCommand[]

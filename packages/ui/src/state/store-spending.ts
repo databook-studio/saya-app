@@ -14,12 +14,12 @@ export abstract class StoreSpending extends StoreSlots {
     }
 
     /**
-     * The engine says that a worker failed, not that a limit stopped it. What it does say is
+     * An engine that does not name what stopped a worker only says that it failed. It does say
      * whether a limit is reached at that moment, and then no worker can go on.
      */
     protected override workerFailed(id: string): void {
         const child = this.snapshot.children[id]
-        if (!child || !this.snapshot.features.spending) return
+        if (!child || child.stopped || !this.snapshot.features.spending) return
         void this.readSpending(child.parentId).then(
             ({ limits }) => {
                 const limit = LIMIT_KINDS.find(kind => limits[kind].state === 'reached')

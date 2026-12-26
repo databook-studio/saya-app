@@ -1,5 +1,6 @@
 import type { WorkerStatus } from '@saya/acp-client'
-import type { ChildMap } from './children'
+import { CHILD_LABEL, type ChildMap } from './children'
+import { cutOffText, shownStatus, type HelperEnd } from './helper-end'
 import type { WorkspaceGroup } from './selectors'
 
 /** A worker's row, nested under the chat that started it. */
@@ -9,14 +10,21 @@ export interface ChildRow {
     status: WorkerStatus
     /** What the worker reported, one line. */
     summary?: string
+    /** What cut it off, for its mark. */
+    reason?: string
     cwd: string
     active: boolean
+}
+
+function marksOf(end: HelperEnd): Pick<ChildRow, 'status' | 'reason'> {
+    const why = cutOffText(end)
+    return { status: shownStatus(end), ...(why ? { reason: `${CHILD_LABEL.paused}: ${why}` } : {}) }
 }
 
 /**
  * Takes the workers out of the folders' own lists and returns them by parent. A worker is known
  * from the engine's announcements while it runs, and from the list's `parentSessionId` after a
- * relaunch (then it is finished: every worker ends with its session). One whose parent is not
+ * relaunch, with how it ended where the engine saved that (else it counts as finished). One whose parent is not
  * listed stays an ordinary row, so it is never hidden.
  */
 export function nestChildren(
@@ -38,8 +46,7 @@ export function nestChildren(
         add(child.parentId, {
             sessionId: child.id,
             title: child.title,
-            // A limit stopped it: nothing went wrong.
-            status: child.status === 'failed' && child.limit ? 'paused' : child.status,
+            ...marksOf(child),
             ...(child.summary !== undefined ? { summary: child.summary } : {}),
             cwd: cwdOf.get(child.id) ?? parentCwd,
             active: child.id === activeId,
@@ -50,7 +57,7 @@ export function nestChildren(
         add(row.parentId, {
             sessionId: row.sessionId,
             title: row.title,
-            status: 'done',
+            ...marksOf(row.helper ?? { status: 'done' }),
             cwd: row.cwd,
             active: row.sessionId === activeId,
         })

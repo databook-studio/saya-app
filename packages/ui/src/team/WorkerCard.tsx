@@ -2,7 +2,7 @@ import type { TeamApply, TeamControlAction, TeamReview } from '@saya/acp-client'
 import { useContext, useState } from 'react'
 import { isFinished, type ChildSession } from '../state/children'
 import { errorMessage } from '../state/engine-status'
-import { ABOUT } from '../spending/words'
+import { cutOffText, limitOf } from '../state/helper-end'
 import { SpendingSettingsContext } from '../transcript/provider-settings'
 import { elapsedLabel, filesSummary, modelChip, STATUS_LABEL, tokensLabel } from './format'
 import { MessageBox } from './MessageBox'
@@ -40,7 +40,8 @@ export function WorkerCard({ worker, elapsed, unread = 0, onOpen, actions }: Pro
     const [asked, setAsked] = useState<{ action: TeamControlAction; from: string } | undefined>()
     const pending = asked && asked.from === worker.status ? asked.action : undefined
     const openSpending = useContext(SpendingSettingsContext)
-    const limit = worker.status === 'failed' ? worker.limit : undefined
+    const limit = limitOf(worker)
+    const cutOff = cutOffText(worker)
     const live = !isFinished(worker.status)
     const tokens = tokensLabel(worker.tokens)
 
@@ -63,7 +64,7 @@ export function WorkerCard({ worker, elapsed, unread = 0, onOpen, actions }: Pro
             <div className="saya-team-head">
                 <strong className="saya-team-name">{name}</strong>
                 <span className="saya-team-status" data-status={worker.status}>
-                    {limit ? 'Stopped' : STATUS_LABEL[worker.status]}
+                    {cutOff ? 'Stopped' : STATUS_LABEL[worker.status]}
                 </span>
                 {unread > 0 && <span className="saya-team-unread">{`${unread} unread`}</span>}
                 <span className="saya-team-time">{elapsedLabel(elapsed)}</span>
@@ -81,9 +82,9 @@ export function WorkerCard({ worker, elapsed, unread = 0, onOpen, actions }: Pro
                     </span>
                 ))}
             </div>
-            {limit && (
+            {cutOff && (
                 <p className="saya-team-step">
-                    {`The spending limit for ${ABOUT[limit]} is reached. What this worker did is kept: raise the limit, then ask for the rest.`}
+                    {`${cutOff.charAt(0).toUpperCase()}${cutOff.slice(1)}. What this worker did is kept${limit ? ': raise the limit, then ask for the rest' : ''}.`}
                 </p>
             )}
             {live && worker.step && <p className="saya-team-step">{worker.step}</p>}

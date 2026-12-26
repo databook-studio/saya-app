@@ -44,8 +44,8 @@ export function ChildRows({ parentTitle, rows, disabled, onOpen }: Props) {
                             <span
                                 className="saya-status"
                                 role="img"
-                                aria-label={CHILD_LABEL[row.status]}
-                                title={CHILD_LABEL[row.status]}
+                                aria-label={row.reason ?? CHILD_LABEL[row.status]}
+                                title={row.reason ?? CHILD_LABEL[row.status]}
                                 data-status={row.status}
                             >
                                 {MARKS[row.status]}

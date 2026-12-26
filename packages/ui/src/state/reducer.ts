@@ -220,7 +220,7 @@ function applyInfo(view: SessionView, update: InfoUpdate): SessionView {
 function applyEnded(view: SessionView, ended: TurnEnded): SessionView {
     const named = ended.messageId ? stampTurn(view, ended.messageId) : view
     const level = ended.how === 'failed' ? 'error' : 'info'
-    const limit = ended.stopped === 'cost' ? { limit: 'unknown' as const } : {}
+    const limit = ended.stopped === 'cost' ? { limit: ended.spending ?? ('unknown' as const) } : {}
     return pushItem(named, { kind: 'notice', level, text: endedText(ended), ...limit })
 }
 

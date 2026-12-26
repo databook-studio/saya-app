@@ -1,3 +1,5 @@
+import { spendingStopOf } from './spending'
+import type { SpendingStop } from './spending-types'
 import { isObj } from '../protocol/guards'
 import { stopGuardOf, type StopGuard } from '../protocol/stop-guard'
 
@@ -11,6 +13,8 @@ export interface TurnEnded {
     reason: string
     /** The guard that paused it, where the engine names one (`_meta.saya.stopped.reason`). */
     stopped?: StopGuard
+    /** The spending limit it paused at, when the engine saved which. */
+    spending?: SpendingStop
     /** Files it had changed, where the engine knows them. */
     files: string[]
     /** How many more it changed than are listed. */
@@ -34,6 +38,8 @@ export function parseTurnEnded(meta: unknown): TurnEnded | undefined {
     }
     const stopped = stopGuardOf(meta)
     if (stopped) out.stopped = stopped
+    const spending = stopped === 'cost' ? spendingStopOf(meta) : undefined
+    if (spending) out.spending = spending
     const id = meta.saya.messageId
     if (typeof id === 'string' && id !== '') out.messageId = id
     return out

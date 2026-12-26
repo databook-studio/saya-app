@@ -250,6 +250,7 @@ export function Conversation({
             {readOnly ? (
                 <HelperNote
                     parentId={readOnly.parentSessionId}
+                    end={state.children[session!.sessionId] ?? session?.readOnly?.helper}
                     onOpenParent={id => void store.openSession(id)}
                 />
             ) : gone && session.turn.status === 'idle' ? null : (

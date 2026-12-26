@@ -1,4 +1,4 @@
-import type { SessionSummary } from '@saya/acp-client'
+import type { HelperFacts, SessionSummary } from '@saya/acp-client'
 import { buildDiff } from '../utils/diff-lines'
 import { baseName } from '../utils/format'
 import { reviewTitle } from './review-turn'
@@ -9,7 +9,9 @@ import type { SessionListState, SessionView, ToolCallView, TranscriptItem } from
  * question. The app's own rename is applied by the callers and always wins over all of these.
  */
 export function sessionTitle(view: SessionView | undefined, summary?: SessionSummary): string {
-    const title = view?.title || summary?.title
+    // A helper goes by the name it had while it ran, not by the start of its prompt.
+    const helper = summary?.helper ?? view?.readOnly?.helper
+    const title = helper?.description || view?.title || summary?.title
     if (title) return reviewTitle(title) ? 'Review' : title
     const asked = view?.items.find(i => i.kind === 'user')
     return asked?.kind === 'user' && asked.text ? asked.text : 'New chat'
@@ -73,9 +75,12 @@ export interface SessionRow {
     isOpen: boolean
     /** Set on a helper's row: the chat that started it. */
     parentId?: string
+    /** What the engine saved of that helper. */
+    helper?: HelperFacts
 }
 
-const parentOf = (id: string | undefined) => (id ? { parentId: id } : {})
+const helperOf = (parentId: string | undefined, helper: HelperFacts | undefined) =>
+    parentId ? { parentId, ...(helper ? { helper } : {}) } : {}
 
 const time = (iso: string | undefined) => (iso ? Date.parse(iso) || 0 : Number.MAX_SAFE_INTEGER)
 
@@ -97,18 +102,21 @@ export function groupSessions(
             cwd: view.cwd || known?.cwd || current,
             updatedAt: known?.updatedAt,
             isOpen: true,
-            ...parentOf(known?.parentSessionId ?? view.readOnly?.parentSessionId),
+            ...helperOf(
+                known?.parentSessionId ?? view.readOnly?.parentSessionId,
+                known?.helper ?? view.readOnly?.helper
+            ),
         }
     })
     for (const s of recorded) {
         if (open.some(v => v.sessionId === s.sessionId)) continue
         rows.push({
             sessionId: s.sessionId,
-            title: s.title ?? 'Untitled chat',
+            title: s.helper?.description ?? s.title ?? 'Untitled chat',
             cwd: s.cwd,
             updatedAt: s.updatedAt,
             isOpen: false,
-            ...parentOf(s.parentSessionId),
+            ...helperOf(s.parentSessionId, s.helper),
         })
     }
     const groups = new Map<string, SessionRow[]>()
