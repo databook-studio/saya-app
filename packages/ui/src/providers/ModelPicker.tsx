@@ -139,7 +139,9 @@ export function ModelPicker({ provider, model, onModel, models }: Props) {
                         </p>
                     )}
                     <div className="saya-actions">
-                        <span className="saya-help">{sourceLine(data)}</span>
+                        {data.models.length > 0 && (
+                            <span className="saya-help">{sourceLine(data)}</span>
+                        )}
                         <button
                             type="button"
                             className="saya-btn"

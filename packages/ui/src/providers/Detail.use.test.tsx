@@ -22,7 +22,7 @@ describe('Detail: check before saving', () => {
         ['model', 'Groq has no model by that name.'],
         ['network', 'SAYA could not reach Groq.'],
         ['rate_limit', 'Too many requests.'],
-        ['endpoint', 'That address does not answer like Groq.'],
+        ['endpoint', 'Groq did not find this model, or not at this address.'],
         ['other', 'Groq could not answer.'],
     ] as const)('classifies %s and says what to do next', async (code, title) => {
         mountDetail({
