@@ -46,7 +46,8 @@ export function ProvidersFlow(props: ProvidersFlowProps) {
     const info = status.state === 'ready' ? status.data : undefined
     const activeId = list.find(p => p.connection?.active)?.id ?? info?.provider
     const resumed = failed && !left ? list.find(p => p.id === info?.provider) : undefined
-    const shown: View = view ?? (resumed ? { provider: resumed } : undefined)
+    const saved = info?.baseUrl ? { prefill: { baseUrl: info.baseUrl } } : {}
+    const shown: View = view ?? (resumed ? { provider: resumed, ...saved } : undefined)
     const { root, returnTo } = useReturnFocus(!shown, providers.state === 'ready')
     if (failed && !left && !view && (status.state === 'loading' || providers.state === 'loading'))
         return <p role="status">Loading…</p>

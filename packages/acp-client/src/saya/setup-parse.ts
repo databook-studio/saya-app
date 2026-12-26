@@ -31,7 +31,7 @@ export function parseStatus(method: string, value: unknown): SetupStatus {
         keySource: r.oneOf(o, 'keySource', 'result', KEY_SOURCES),
         problems: strings(r.optArr(o, 'problems', 'result')),
     }
-    for (const key of ['provider', 'model', 'endpointHost', 'keyName'] as const) {
+    for (const key of ['provider', 'model', 'endpointHost', 'baseUrl', 'keyName'] as const) {
         const v = r.optStr(o, key, 'result')
         if (v !== undefined) out[key] = v
     }

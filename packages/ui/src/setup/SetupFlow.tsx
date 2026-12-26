@@ -1,7 +1,7 @@
 import type { SetupCheck } from '@saya/acp-client'
 import { ProvidersFlow } from '../providers/ProvidersFlow'
 import { CommandsNote } from '../settings/CommandsNote'
-import type { LocalHosts } from '../providers/types'
+import type { Choice, LocalHosts } from '../providers/types'
 import { TestStep } from './TestStep'
 import type { ProviderKeys, SetupApi } from './types'
 
@@ -16,7 +16,7 @@ export type SetupFlowProps = {
     problems?: string[]
     hosts?: LocalHosts
     /** The key is stored and the settings are written; the owner restarts the engine. */
-    onSaved(name: string): void
+    onSaved(choice: Choice): void
     onDone(): void
     onSkip?(): void
     /** From a failed test: go back to the settings. */
@@ -51,7 +51,7 @@ export function SetupFlow(props: SetupFlowProps) {
                     hosts={hosts}
                     problems={problems}
                     welcome={welcome}
-                    onSaved={choice => onSaved(choice.label ?? choice.provider.name)}
+                    onSaved={choice => onSaved(choice)}
                     onSkip={onSkip}
                     failed={failed}
                 />

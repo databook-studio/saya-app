@@ -1,8 +1,16 @@
 import type { AcpClient, SetupCheck } from '@saya/acp-client'
 import { useState, type ReactNode } from 'react'
 import { useLoad } from '../panel/useLoad'
+import { serviceOf, type OwnService } from '../providers/own-service'
+import type { Choice } from '../providers/types'
 import { SetupFlow } from './SetupFlow'
 import type { GatePhase, ProviderKeys } from './types'
+
+/** What was set up at first run: its name, and that of an own address to keep. */
+export interface NewService {
+    name: string
+    own?: OwnService
+}
 
 type Props = {
     client: AcpClient
@@ -11,9 +19,9 @@ type Props = {
     /** Held by the app, because the engine restarts between saving and testing. */
     phase: GatePhase
     onPhase(phase: GatePhase): void
-    /** What the service just set up is called. Held by the app for the same reason. */
-    service?: string | undefined
-    onService?(name: string): void
+    /** The service just set up. Held by the app for the same reason. */
+    service?: NewService | undefined
+    onService?(service: NewService): void
     /** Starts the engine again so it reads the new settings. */
     onRestart(): void
     children: ReactNode
@@ -35,8 +43,9 @@ export function SetupGate(props: Props) {
     )
     if (!offered || phase === 'dismissed') return children
     const screen = (body: ReactNode) => <div className="saya-root saya-setup-screen">{body}</div>
-    const saved = (name: string) => {
-        onService?.(name)
+    const saved = (choice: Choice) => {
+        const own = serviceOf(choice)
+        onService?.({ name: choice.label ?? choice.provider.name, ...(own ? { own } : {}) })
         onPhase('testing')
         onRestart()
     }
@@ -46,7 +55,7 @@ export function SetupGate(props: Props) {
                 api={api}
                 keys={keys}
                 startAt="test"
-                name={service}
+                name={service?.name}
                 onSaved={saved}
                 onDone={() => onPhase('dismissed')}
                 onChange={said => {

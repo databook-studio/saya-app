@@ -192,7 +192,11 @@ describe('key and endpoint rules per provider', () => {
         await user.click(screen.getByRole('button', { name: 'Continue' }))
         await reviewed()
         await user.click(screen.getByRole('button', { name: 'Save' }))
-        await waitFor(() => expect(props.onSaved).toHaveBeenCalledWith('My machine'))
+        await waitFor(() =>
+            expect(props.onSaved).toHaveBeenCalledWith(
+                expect.objectContaining({ label: 'My machine', baseUrl: 'https://gw.example/v1' })
+            )
+        )
     })
 
     it('never puts the key into the name, address or model it plans with', async () => {

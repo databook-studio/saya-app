@@ -49,7 +49,7 @@ export function useCandidate(props: CandidateProps) {
     )
     const [suggested, setSuggested] = useState(theirs === undefined)
     const [address, setAddress] = useState(prefill?.baseUrl ?? '')
-    const [label, setLabel] = useState('')
+    const [label, setLabel] = useState(prefill?.label ?? '')
     /** What the person called it, else what it is called. */
     const name = (kind === 'compatible' && label.trim()) || provider.name
     const [typing, setTyping] = useState(false)

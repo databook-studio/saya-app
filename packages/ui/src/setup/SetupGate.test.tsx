@@ -89,7 +89,7 @@ describe('SetupGate', () => {
                 client={clientWith(api(UNCONFIGURED))}
                 keys={{ store: vi.fn(), remove: vi.fn() }}
                 phase="testing"
-                service="My machine"
+                service={{ name: 'My machine' }}
                 onPhase={vi.fn()}
                 onRestart={vi.fn()}
             >

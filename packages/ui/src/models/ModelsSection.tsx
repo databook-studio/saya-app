@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ModelProfile, ProfilesInfo, SetupPlanRequest } from '@saya/acp-client'
 import { named } from '../providers/model'
+import { ownName } from '../providers/own-service'
 import { useLoad } from '../panel/useLoad'
 import { ConfirmDialog } from '../primitives'
 import type { ProvidersPage } from '../settings/host-types'
@@ -123,6 +124,7 @@ export function ModelsSection({ page, prefill, chatModel, onOpenProvider }: Prop
                 {ready && current && (
                     <DefaultModel
                         status={current}
+                        name={ownName(page.service?.saved, current)}
                         chatModel={chatModel}
                         onChange={() => {
                             if (!target) return onOpenProvider?.(current.provider ?? '')

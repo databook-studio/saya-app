@@ -22,6 +22,8 @@ export interface SetupStatus {
     provider?: string
     model?: string
     endpointHost?: string
+    /** The saved address, when there is one: never its query or a password in it. */
+    baseUrl?: string
     keySource: KeySource
     keyName?: string
     problems: string[]
