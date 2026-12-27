@@ -3389,7 +3389,7 @@ dependencies = [
 
 [[package]]
 name = "saya-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "dirs",
  "iana-time-zone",
