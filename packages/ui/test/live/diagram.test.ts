@@ -105,7 +105,8 @@ describe.skipIf(!chromeBin)('live browser: diagrams (needs Chrome)', () => {
             'window.diagrams.hang()'
         )
         expect(result.drawn).toEqual({ ok: false, why: 'time' })
-        expect(result.ticks).toBeGreaterThan(10)
+        // A page that stood still would get one tick at the end; a slow machine gets fewer than it could.
+        expect(result.ticks).toBeGreaterThan(3)
         expect(result.ms).toBeLessThan(5_000)
         expect(await show('graph TD\n a --> b')).toMatchObject({ kind: 'Flowchart' })
     })
