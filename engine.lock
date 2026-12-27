@@ -1,28 +1,28 @@
 {
-    "version": "0.5.12",
-    "commit": "0c6cdaf5",
+    "version": "0.5.13",
+    "commit": "8ac4c718",
     "build": "no-default-features",
-    "source": "saya-cli v0.5.12",
+    "source": "saya-cli v0.5.13",
     "targets": {
         "aarch64-apple-darwin": {
-            "sha256": "f30aa1fb1ed444778b203126014147da12cbbdcc6419a0035ff5d74d92efe765",
-            "archiveSha256": "2dc515415de11bdaf0e9bc6745127f3b084600dba4ad01611d66bcad5dd55608"
+            "sha256": "e0f890a3ce6552ecd65f26d50e6804db72be589570d56db46623282f3c967e97",
+            "archiveSha256": "cadcfa706e90b186c0c0f9cc4380f3d42a12e71cb5275860fdd81924b40d30d5"
         },
         "x86_64-apple-darwin": {
-            "sha256": "d471d78595c3c918b2c8b734353d8898d0bd40288ae20aefd9784a04f5b39d6b",
-            "archiveSha256": "6258fa70741cc7b7f22f09c62ec22d406cf59b6e68b84fe1bc52e4f2861245dd"
+            "sha256": "af7a340515d367b80fff6ce23aa466edb0b0adc216c21d56c4eab77b0dc688f3",
+            "archiveSha256": "1472bacd91d40d8944efa4519a71e99649a91b1b827d18199a82d2cee31b55fe"
         },
         "x86_64-unknown-linux-gnu": {
-            "sha256": "f87dbd8a61dbe5c07f3e4d5e24fc825732a2365042c91b6259a3aa8a35a5f4a3",
-            "archiveSha256": "a8439674a630d3b26ff8cd58c40a5bef51ef09b3bd4562a75ab8635f3a81afb6"
+            "sha256": "0a71cb30ca8ff52231430d3dae147ed912bd0bea7c524c4963a031e4d0acc82b",
+            "archiveSha256": "3483aacc10e6ec4e9bc894e3bc0c2120eede0a703a2947412597841a9dd6019a"
         },
         "aarch64-unknown-linux-gnu": {
-            "sha256": "c07ea1bf7a819f9d2e2ec4f3d9de9cc5cbf7ad0bd7a59ece8770dc4eb5113cc8",
-            "archiveSha256": "c8c93bcac2f376c31418470cc0d847aa95dee1887c722d40614d78e4f67364a5"
+            "sha256": "602ed84c234f583ab36e741764918ee7198c5ca778073f305ec17545ef6d1e38",
+            "archiveSha256": "c55f73900eeffeda9d266b70d1818d51589f1076ee65d508d1c49cb2001f22c0"
         },
         "x86_64-pc-windows-msvc": {
-            "sha256": "4ea71503f11599a1cdb30254a22d6fb00891bc14d8b33efe12a3d4f5255610f2",
-            "archiveSha256": "5f4253630b1e336775686b545e6e6c2c780bde5762c2ce8301f96f449997332a"
+            "sha256": "0a94acb3bd4df0072346f1d6c4f95ae656c2b4103847f08127656d91920940a9",
+            "archiveSha256": "b083d8979285bcfebc8077ec136c5f32b7606f13f89c941ef6b042a3f0c10459"
         }
     }
 }
