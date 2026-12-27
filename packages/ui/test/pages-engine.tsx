@@ -5,7 +5,7 @@ import { ChatShell } from '../src/components/ChatShell'
 import type { ChatHost } from '../src/components/types'
 import { fakeSetup, INIT, MODES, type FakeEngine } from './fake-engine'
 
-export const messageBox = () => screen.getByRole('combobox', { name: 'Message' })
+export const messageBox = () => screen.getByRole('textbox', { name: 'Message' })
 
 /** A shell over a fake engine that advertises `saya`, with one chat already opened. */
 export async function openShell(

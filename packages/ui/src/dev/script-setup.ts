@@ -99,7 +99,10 @@ export class SetupScript {
             provider: this.active,
             model: this.model,
             keySource: stored ? 'keyring' : 'env',
-            ...(stored ? { keyName: keyNameOf(this.active) } : {}),
+            // As the engine does, name the variable a key is read from.
+            keyName: stored
+                ? keyNameOf(this.active)
+                : PROVIDERS.find(p => p[0] === this.active)?.[4],
             problems: [],
         }
     }

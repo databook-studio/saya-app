@@ -1,7 +1,7 @@
 {
     "name": "@saya/acp-client",
     "private": true,
-    "version": "0.1.0",
+    "version": "0.2.0",
     "license": "Apache-2.0",
     "type": "module",
     "description": "TypeScript client for the saya engine over ACP (JSON-RPC 2.0, newline-delimited) plus Saya extensions.",

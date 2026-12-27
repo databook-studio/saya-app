@@ -1,13 +1,8 @@
 import { diffLines } from 'diff'
 
+/** No line numbers: the engine states the replaced text, not where in the file it sits. */
 export type DiffRow =
-    | {
-          kind: 'add' | 'del' | 'ctx'
-          text: string
-          oldNo: number | undefined
-          newNo: number | undefined
-      }
-    | { kind: 'gap'; hidden: number }
+    { kind: 'add' | 'del' | 'ctx'; text: string } | { kind: 'gap'; hidden: number }
 
 export type DiffResult =
     { status: 'ok'; rows: DiffRow[]; added: number; removed: number } | { status: 'too_large' }
@@ -27,21 +22,14 @@ export function buildDiff(oldText: string | null, newText: string): DiffResult {
     if ((oldText?.length ?? 0) + newText.length > MAX_DIFF_CHARS) return { status: 'too_large' }
     const parts = diffLines(oldText ?? '', newText, { stripTrailingCr: true })
     const all: DiffRow[] = []
-    let oldNo = 1
-    let newNo = 1
     let added = 0
     let removed = 0
     for (const part of parts) {
+        const kind = part.added ? 'add' : part.removed ? 'del' : 'ctx'
         for (const text of splitLines(part.value)) {
-            if (part.added) {
-                all.push({ kind: 'add', text, oldNo: undefined, newNo: newNo++ })
-                added++
-            } else if (part.removed) {
-                all.push({ kind: 'del', text, oldNo: oldNo++, newNo: undefined })
-                removed++
-            } else {
-                all.push({ kind: 'ctx', text, oldNo: oldNo++, newNo: newNo++ })
-            }
+            all.push({ kind, text })
+            if (kind === 'add') added++
+            if (kind === 'del') removed++
         }
     }
     return { status: 'ok', rows: collapse(all), added, removed }

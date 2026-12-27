@@ -112,7 +112,7 @@ describe('ModelModePicker', () => {
                 onMode={vi.fn()}
             />
         )
-        expect(screen.queryByRole('combobox')).toBeNull()
+        expect(screen.queryByRole('textbox')).toBeNull()
     })
 
     it('leaves the model and effort to the input row: no duplicate down here', () => {

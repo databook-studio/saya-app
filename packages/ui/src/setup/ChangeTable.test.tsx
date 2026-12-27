@@ -21,8 +21,8 @@ describe('ChangeTable: review and escalation rows', () => {
             />
         )
         for (const label of [
-            'Review model',
-            'Fallback models',
+            'Review',
+            'When a model fails',
             'Stronger model',
             'Review after changes',
             'When stuck',

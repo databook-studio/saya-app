@@ -1,5 +1,6 @@
 import type { HookEntry } from '@saya/acp-client'
 import type { ChatPages } from './chat-pages'
+import { SettingsPage } from './kit'
 
 const SOURCE: Record<HookEntry['source'], string> = {
     user: 'Your settings',
@@ -23,15 +24,14 @@ function eventLabel(event: string): string {
     return words === '' ? event : words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** The hooks Saya will run for this chat, read-only: they are changed in Saya's configuration. */
+/** The hooks SAYA will run for this chat, read-only: they are changed in SAYA's configuration. */
 export function HooksSection({ pages }: { pages: ChatPages }) {
     const hooks = pages.details?.hooks ?? []
     return (
-        <>
-            <p className="saya-field-hint">
-                Commands Saya runs around its own events. They are listed here so you can see them;
-                change them in your Saya configuration.
-            </p>
+        <SettingsPage
+            title="Hooks"
+            description="Commands SAYA runs around its own events. Change them in your configuration."
+        >
             <ul className="saya-settings-rows" aria-label="Hooks">
                 {hooks.map((hook, index) => {
                     const label = eventLabel(hook.event)
@@ -42,17 +42,17 @@ export function HooksSection({ pages }: { pages: ChatPages }) {
                             aria-label={hook.matcher ? `${label} ${hook.matcher}` : label}
                         >
                             <div className="saya-settings-row-main">
-                                <strong>{label}</strong>
+                                <span className="saya-label">{label}</span>
                                 {hook.matcher && (
-                                    <span className="saya-field-hint">{`for ${hook.matcher}`}</span>
+                                    <span className="saya-help">{`for ${hook.matcher}`}</span>
                                 )}
-                                <span className="saya-field-hint">{SOURCE[hook.source]}</span>
+                                <code className="saya-help saya-mono">{hook.command}</code>
                             </div>
-                            <code className="saya-mono">{hook.command}</code>
+                            <span className="saya-help">{SOURCE[hook.source]}</span>
                         </li>
                     )
                 })}
             </ul>
-        </>
+        </SettingsPage>
     )
 }

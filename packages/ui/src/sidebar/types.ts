@@ -6,10 +6,16 @@ export interface RowActions {
     onArchive: (sessionId: string, archived: boolean) => void
     /** Closes the chat in the engine when it is live and archives it locally. */
     onDelete: (sessionId: string) => void
+    /** Delete removes the chat from the engine too, after asking. */
+    deletesForGood?: true
     /** Present when the host can save files: the row offers "Export as Markdown…". */
     onExport?: (sessionId: string) => void
+    /** Prints the chat, which is also how it is saved as PDF. */
+    onPrint?: (sessionId: string) => void
     /** Present when the host can remove worktrees; the row offers it for worktree chats only. */
     onRemoveWorktree?: (sessionId: string) => void
+    /** Present where chats are deleted for good. */
+    onDeleteArchived?: () => void
 }
 
 /** What the sidebar needs to offer "New chat in a worktree". Absent: no such items. */

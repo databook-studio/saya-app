@@ -8,9 +8,13 @@ import { SkillsDialog } from '../pages/SkillsDialog'
 import { LinkConfirm } from './LinkConfirm'
 import { TrayBridge } from './TrayBridge'
 import { useChatPages } from './useChatPages'
+import { useCopies } from './useCopies'
 import { hasProviderPage } from './provider-page'
+import { mcpConfig, spendingConfig, webSearchConfig } from './tool-pages'
 import { SHORTCUT_GROUPS } from './shortcut-groups'
 import type { ChatHost } from './types'
+import type { OpenOn } from './useShellDialogState'
+import type { SpendingTarget } from '../transcript/provider-settings'
 
 type Props = {
     store: SayaStore
@@ -23,7 +27,9 @@ type Props = {
     onPrefs: (patch: Partial<AppSettings>) => void
     settingsOpen: boolean
     /** Open settings on this page instead of General. */
-    settingsSection: 'Providers' | 'About' | undefined
+    settingsSection: OpenOn | undefined
+    /** What the Spending page opens on. */
+    spendingTarget: SpendingTarget | undefined
     onCloseSettings: () => void
     skillsOpen: boolean
     onCloseSkills: () => void
@@ -49,6 +55,7 @@ export function ShellDialogs({
     onPrefs,
     settingsOpen,
     settingsSection,
+    spendingTarget,
     onCloseSettings,
     skillsOpen,
     onCloseSkills,
@@ -68,7 +75,12 @@ export function ShellDialogs({
     )
     const { openInEditor, openEngineFile } = host
     const files = useMemo(() => ({ openInEditor, openEngineFile }), [openInEditor, openEngineFile])
-    const pages = useChatPages(store, state, session, settingsOpen, files)
+    const chatPages = useChatPages(store, state, session, settingsOpen, files)
+    const copies = useCopies(store, host.worktrees)
+    const pages = useMemo(
+        () => ({ ...chatPages, ...(copies ? { copies } : {}) }),
+        [chatPages, copies]
+    )
     const { providerKeys } = host
     const restart = host.engine?.restart
     const offered = hasProviderPage(store.client, host)
@@ -79,13 +91,32 @@ export function ShellDialogs({
                       api: store.client.saya.setup,
                       keys: providerKeys,
                       restart,
+                      service: {
+                          saved: prefs.ownService,
+                          keep: ownService => onPrefs({ ownService }),
+                      },
                       hosts: {
                           list: prefs.localHosts,
                           set: localHosts => onPrefs({ localHosts }),
                       },
                   }
                 : undefined,
-        [offered, providerKeys, restart, store, prefs.localHosts, onPrefs]
+        [offered, providerKeys, restart, store, prefs.localHosts, prefs.ownService, onPrefs]
+    )
+    // What the engine offers is known once it is ready.
+    const ready = state.engine.state === 'ready'
+    const servers = useMemo(
+        () => (ready ? mcpConfig(store.client, host) : undefined),
+        [ready, store, host]
+    )
+    const search = useMemo(
+        () => (ready ? webSearchConfig(store.client, host) : undefined),
+        [ready, store, host]
+    )
+    const { sessionId } = chatPages
+    const spending = useMemo(
+        () => (ready ? spendingConfig(store, sessionId, spendingTarget) : undefined),
+        [ready, store, sessionId, spendingTarget]
     )
     return (
         <>
@@ -113,9 +144,14 @@ export function ShellDialogs({
                     canTray={host.tray !== undefined}
                     canUpdate={host.updates !== undefined}
                     canCheckPrs={host.ship !== undefined}
+                    reach={host.reach}
                     pages={pages}
                     providers={providers}
+                    servers={servers}
+                    search={search}
+                    spending={spending}
                     onClose={onCloseSettings}
+                    onStartChat={() => store.newChat()}
                 />
             )}
             {skillsOpen && (

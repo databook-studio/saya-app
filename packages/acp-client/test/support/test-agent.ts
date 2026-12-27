@@ -60,8 +60,9 @@ export class TestAgent {
             if (result === SILENT) return
             this.send({ id: frame.id, result })
         } catch (error) {
-            const e = error as { code?: number; message?: string }
-            this.send({ id: frame.id, error: { code: e.code ?? -32603, message: e.message ?? '' } })
+            const e = error as { code?: number; message?: string; data?: unknown }
+            const told = { code: e.code ?? -32603, message: e.message ?? '', data: e.data }
+            this.send({ id: frame.id, error: told })
         }
     }
 }

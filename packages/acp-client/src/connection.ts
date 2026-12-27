@@ -44,6 +44,7 @@ export type NotificationListener = (method: string, params: unknown) => void
 export class JsonRpcConnection {
     private readonly transport: Transport
     private readonly maxLineBytes: number
+    private maxSendBytes: number
     private readonly maxInbound: number
     private readonly defaultTimeoutMs: number
     private readonly pending: PendingRequests
@@ -60,6 +61,7 @@ export class JsonRpcConnection {
     constructor(options: ConnectionOptions) {
         this.transport = options.transport
         this.maxLineBytes = options.maxLineBytes ?? MAX_LINE_BYTES
+        this.maxSendBytes = this.maxLineBytes
         this.pending = new PendingRequests(options.maxPending ?? 64)
         this.maxInbound = options.maxInbound ?? 64
         this.defaultTimeoutMs = options.defaultTimeoutMs ?? 0
@@ -73,6 +75,11 @@ export class JsonRpcConnection {
 
     get pendingCount(): number {
         return this.pending.size
+    }
+
+    /** The engine said how long a request it reads; what it sends us keeps its own bound. */
+    limitRequests(bytes: number): void {
+        this.maxSendBytes = bytes
     }
 
     setRequestHandler(method: string, handler: RequestHandler): void {
@@ -115,20 +122,21 @@ export class JsonRpcConnection {
         const id = this.nextId++
         let line: string
         try {
-            line = encodeFrame(this.frame({ id, method }, params), this.maxLineBytes)
+            line = encodeFrame(this.frame({ id, method }, params), this.maxSendBytes)
         } catch (error) {
             return Promise.reject(error)
         }
         return new Promise<unknown>((resolve, reject) => {
             const timeoutMs = options.timeoutMs ?? this.defaultTimeoutMs
-            this.pending.add(id, method, { timeoutMs, signal: options.signal }, resolve, reject)
+            const waits = { timeoutMs, signal: options.signal }
+            this.pending.add(id, method, waits, resolve, reject, utf8Length(line))
             this.write(line, error => this.pending.settle(id, error))
         })
     }
 
     async notify(method: string, params?: unknown): Promise<void> {
         if (this.isClosed) throw this.closedError()
-        const line = encodeFrame(this.frame({ method }, params), this.maxLineBytes)
+        const line = encodeFrame(this.frame({ method }, params), this.maxSendBytes)
         await this.transport.send(line)
     }
 
@@ -175,6 +183,7 @@ export class JsonRpcConnection {
     private handleResponse(message: Extract<IncomingMessage, { kind: 'response' }>): void {
         const { id } = message
         if (id === null) {
+            if (this.refusedAsTooLarge(message.error)) return
             const detail = message.error ? `${message.error.message} (${message.error.code})` : ''
             this.reportError(new ProtocolError(`response without an id ${detail}`.trim()))
             return
@@ -189,6 +198,20 @@ export class JsonRpcConnection {
             const { code, message: text, data } = message.error
             this.pending.settle(id, new RpcError(method, code, text, data))
         } else this.pending.settle(id, undefined, message.result)
+    }
+
+    /**
+     * A line the engine will not read gets an answer with no id, so the request it was would
+     * wait for ever. It can only be the longest one waiting.
+     */
+    private refusedAsTooLarge(error: { code: number; message: string } | undefined): boolean {
+        if (error?.code !== RpcCode.InvalidRequest || !/too large/i.test(error.message))
+            return false
+        const id = this.pending.largest()
+        const method = id === undefined ? undefined : this.pending.methodOf(id)
+        if (id === undefined || method === undefined) return false
+        this.pending.settle(id, new RpcError(method, error.code, error.message))
+        return true
     }
 
     private async handleRequest(id: JsonRpcId, method: string, params: unknown): Promise<void> {

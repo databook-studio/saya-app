@@ -20,6 +20,12 @@ import {
     type AskUserHandler,
     type AskUserLimits,
 } from './saya/ask-user'
+import {
+    parseReminderRequest,
+    REMINDER_METHOD,
+    reminderWire,
+    type ReminderHandler,
+} from './saya/reminder'
 import type { PermissionSlot } from './permission-slot'
 import type { SessionScopes } from './scopes'
 
@@ -30,6 +36,8 @@ export interface ClientHandlers {
     insertText?: InsertTextHandler
     /** Shows the agent's question. Providing it advertises the `askUser` capability. */
     askUser?: AskUserHandler
+    /** Sets and lists timers and reminders. Providing it advertises the `reminders` capability. */
+    reminder?: ReminderHandler
 }
 
 const DENIED = { outcome: { outcome: 'cancelled' } } as const
@@ -50,7 +58,8 @@ export function registerInbound(
     permissions: PermissionSlot,
     insertText: InsertTextHandler | undefined,
     scopes: SessionScopes,
-    ask?: { handler: AskUserHandler | undefined; limits: () => AskUserLimits | undefined }
+    ask?: { handler: AskUserHandler | undefined; limits: () => AskUserLimits | undefined },
+    reminder?: ReminderHandler
 ): void {
     conn.setRequestHandler(REQUEST_PERMISSION, async (params, ctx) => {
         let request: ReturnType<typeof parsePermissionRequest>
@@ -106,6 +115,8 @@ export function registerInbound(
         })
     }
 
+    if (reminder) registerReminder(conn, reminder, scopes)
+
     if (!insertText) return
     conn.setRequestHandler(INSERT_TEXT_METHOD, async (params, ctx) => {
         let request: ReturnType<typeof parseInsertTextRequest>
@@ -118,6 +129,29 @@ export function registerInbound(
         try {
             const result: InsertTextResult = await insertText(request, { signal: scope.signal })
             return { applied: result.applied === true }
+        } finally {
+            scope.dispose()
+        }
+    })
+}
+
+function registerReminder(
+    conn: JsonRpcConnection,
+    reminder: ReminderHandler,
+    scopes: SessionScopes
+): void {
+    conn.setRequestHandler(REMINDER_METHOD, async (params, ctx) => {
+        let request: ReturnType<typeof parseReminderRequest>
+        try {
+            request = parseReminderRequest(params)
+        } catch (error) {
+            throw invalidParams(REMINDER_METHOD, error)
+        }
+        const scope = scopes.open(request.sessionId, ctx.signal)
+        try {
+            return reminderWire(await reminder(request, { signal: scope.signal }))
+        } catch {
+            return reminderWire(undefined)
         } finally {
             scope.dispose()
         }

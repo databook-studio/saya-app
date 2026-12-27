@@ -1,4 +1,5 @@
 import { AlertTriangle, Loader2 } from 'lucide-react'
+import { ReportButton } from '../report/context'
 import type { EngineState } from '../state/types'
 
 type Props = {
@@ -54,6 +55,7 @@ export function EngineStatus({ status, onRetry }: Props) {
                         Try again
                     </button>
                 )}
+                <ReportButton />
             </div>
         </div>
     )

@@ -1,4 +1,5 @@
 import { isBypassId } from '../state/modes'
+import { cleanService, type OwnService } from '../providers/own-service'
 import { loopbackBaseUrl } from '../setup/key-name'
 import { PersistedStore, type Persistence } from '../state/persisted'
 
@@ -17,6 +18,8 @@ export interface AppSettings {
     checkUpdates: boolean
     /** Keep the Mac awake while a chat runs. */
     keepAwake: boolean
+    /** A few things to start with on the empty screen. */
+    startSuggestions: boolean
     /** Ask GitHub for the branch's pull request by itself. Off until the user turns it on. */
     checkPullRequests: boolean
     /** Ask the engine for a short written title per new chat. Read when the engine starts. */
@@ -35,6 +38,8 @@ export interface AppSettings {
     favouriteModels: string[]
     /** Models left out of the picker, as `provider/model`. The engine still offers them. */
     hiddenModels: string[]
+    /** The name the person gave the service at their own address. */
+    ownService: OwnService | undefined
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -44,6 +49,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     restoreLastChat: true,
     checkUpdates: true,
     keepAwake: true,
+    startSuggestions: true,
     checkPullRequests: false,
     menuBarIcon: true,
     shortTitles: true,
@@ -53,6 +59,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     localHosts: [],
     favouriteModels: [],
     hiddenModels: [],
+    ownService: undefined,
 }
 
 export const TEXT_SIZES: readonly number[] = [80, 90, 100, 110, 120, 130, 140, 150, 160]
@@ -116,6 +123,10 @@ export function cleanSettings(raw: unknown): AppSettings {
             typeof v['checkUpdates'] === 'boolean'
                 ? v['checkUpdates']
                 : DEFAULT_SETTINGS.checkUpdates,
+        startSuggestions:
+            typeof v['startSuggestions'] === 'boolean'
+                ? v['startSuggestions']
+                : DEFAULT_SETTINGS.startSuggestions,
         keepAwake:
             typeof v['keepAwake'] === 'boolean' ? v['keepAwake'] : DEFAULT_SETTINGS.keepAwake,
         checkPullRequests: v['checkPullRequests'] === true,
@@ -129,6 +140,7 @@ export function cleanSettings(raw: unknown): AppSettings {
         localHosts: hostList(v['localHosts']),
         favouriteModels: modelList(v['favouriteModels']),
         hiddenModels: modelList(v['hiddenModels']),
+        ownService: cleanService(v['ownService']),
     }
 }
 

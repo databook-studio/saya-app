@@ -19,6 +19,7 @@ pub struct AppAbout {
     pub engine_version: Option<String>,
     pub engine_commit: Option<String>,
     pub build: &'static str,
+    pub system: String,
 }
 
 /// The facts for one app version and lock text. A lock that cannot be read names no engine.
@@ -30,6 +31,7 @@ pub fn about_from(app_version: &str, lock: &str, debug: bool) -> AppAbout {
         engine_version: clean(lock.as_ref().and_then(|l| l.version.clone())),
         engine_commit: clean(lock.and_then(|l| l.commit)),
         build: if debug { "debug" } else { "release" },
+        system: crate::system::described(),
     }
 }
 

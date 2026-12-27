@@ -11,36 +11,35 @@ function mount(info = INFO) {
     return { api, restart }
 }
 
-const table = async () => screen.findByRole('table', { name: 'Roles' })
+const jobs = async () => screen.findByRole('region', { name: 'Jobs' })
 
-describe('Settings > Models: the roles', () => {
-    it('lists Plan, Build and Summaries with the profile each uses and "Main model" when none', async () => {
+describe('Settings > Models: the jobs', () => {
+    it('lists each job with the saved model it uses and "Same as default" when none', async () => {
         mount()
-        const t = await table()
-        expect(within(t).getByLabelText('Plan profile')).toHaveValue('planner')
-        expect(within(t).getByLabelText('Build profile')).toHaveValue('')
-        expect(within(t).getByLabelText('Summaries profile')).toHaveValue('')
-        expect(within(t).getAllByRole('option', { name: 'Main model' })).toHaveLength(3)
-        expect(within(t).getByText('user')).toBeInTheDocument()
+        const t = await jobs()
+        expect(within(t).getByLabelText('Planning')).toHaveValue('planner')
+        expect(within(t).getByLabelText('Doing the work')).toHaveValue('')
+        expect(within(t).getByLabelText('Small jobs')).toHaveValue('')
+        expect(within(t).getAllByRole('option', { name: 'Same as default' })).toHaveLength(3)
+        expect(within(t).queryByText('user')).toBeNull()
     })
 
     it('offers only usable profiles for a role', async () => {
         mount()
-        const select = within(await table()).getByLabelText('Build profile')
+        const select = within(await jobs()).getByLabelText('Doing the work')
         const offered = within(select)
             .getAllByRole('option')
             .map(o => o.textContent)
-        expect(offered).toEqual(['Main model', 'planner', 'fast'])
+        expect(offered).toEqual(['Same as default', 'planner', 'fast'])
     })
 
-    it('saves only what changed through the review, and "Main model" removes a role', async () => {
+    it('saves only what changed through the review, and "Same as default" removes the choice', async () => {
         const { api, restart } = mount()
-        const t = await table()
-        const save = screen.getByRole('button', { name: 'Save roles' })
-        expect(save).toBeDisabled()
-        await userEvent.selectOptions(within(t).getByLabelText('Build profile'), 'fast')
-        await userEvent.selectOptions(within(t).getByLabelText('Plan profile'), '')
-        await userEvent.click(save)
+        const t = await jobs()
+        expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+        await userEvent.selectOptions(within(t).getByLabelText('Doing the work'), 'fast')
+        await userEvent.selectOptions(within(t).getByLabelText('Planning'), '')
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }))
         await waitFor(() =>
             expect(api.plan).toHaveBeenCalledWith({ roles: { plan: null, build: 'fast' } })
         )
@@ -53,11 +52,10 @@ describe('Settings > Models: the roles', () => {
             ...INFO,
             roles: { plan: { profile: 'planner', layer: 'project', editable: false } },
         })
-        const t = await table()
-        expect(within(t).queryByLabelText('Plan profile')).toBeNull()
-        const planRow = within(t).getByRole('rowheader', { name: 'Plan' }).closest('tr')!
-        expect(within(planRow).getByText('planner')).toBeInTheDocument()
-        expect(within(planRow).getByText('project')).toBeInTheDocument()
-        expect(within(t).getByLabelText('Build profile')).toBeInTheDocument()
+        const t = await jobs()
+        expect(within(t).queryByLabelText('Planning')).toBeNull()
+        expect(within(t).getByText('planner', { selector: 'span' })).toBeInTheDocument()
+        expect(within(t).getByText(/Shared by this project/)).toBeInTheDocument()
+        expect(within(t).getByLabelText('Doing the work')).toBeInTheDocument()
     })
 })

@@ -26,7 +26,7 @@ async function mount(setup: Setup = scriptedSetup(), h: ChatHost = host(), works
 }
 
 const say = (text: string) =>
-    userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 
 describe('ChatShell: first launch without a folder', () => {
     it('shows a clean start with one action instead of a blocking picker, then starts in the folder chosen', async () => {
@@ -36,9 +36,9 @@ describe('ChatShell: first launch without a folder', () => {
         expect(
             screen.getByRole('heading', { name: 'Choose a folder to start' })
         ).toBeInTheDocument()
-        expect(screen.queryByRole('combobox', { name: 'Message' })).toBeNull()
+        expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull()
         await userEvent.click(screen.getByRole('button', { name: 'Choose folder' }))
-        expect(await screen.findByRole('combobox', { name: 'Message' })).toBeInTheDocument()
+        expect(await screen.findByRole('textbox', { name: 'Message' })).toBeInTheDocument()
         await waitFor(() =>
             expect(mem.save).toHaveBeenLastCalledWith({
                 recent: ['/work/new-project'],
@@ -78,14 +78,14 @@ describe('ChatShell: restore', () => {
         const setup = scriptedSetup()
         const mem = memory({ recent: ['/work/notes'], lastSessionId: 'deleted-elsewhere' })
         await mount(setup, host({ memory: mem }))
-        expect(await screen.findByRole('combobox', { name: 'Message' })).toBeInTheDocument()
+        expect(await screen.findByRole('textbox', { name: 'Message' })).toBeInTheDocument()
         expect(storeFor(setup.client).getSnapshot().workspace).toBe('/work/notes')
     })
 
     it('does not override a folder the app was started with', async () => {
         const setup = scriptedSetup()
         await mount(setup, host({ memory: memory({ lastSessionId: 'past-4' }) }), '/work/notes')
-        await screen.findByRole('combobox', { name: 'Message' })
+        await screen.findByRole('textbox', { name: 'Message' })
         expect(storeFor(setup.client).getSnapshot().activeId).toBeUndefined()
     })
 })
@@ -111,7 +111,7 @@ describe('ChatShell: local chat metadata', () => {
         )
     })
 
-    it('deleting closes a live chat in the engine and archives it locally', async () => {
+    it('deleting, with an engine that only closes, ends the chat and hides it', async () => {
         const meta = memory()
         const setup = fakeSetup()
         setup.engine.on('session/close', () => ({}))
@@ -124,10 +124,11 @@ describe('ChatShell: local chat metadata', () => {
         await userEvent.click(await screen.findByRole('button', { name: /^Actions for hello/ }))
         await userEvent.click(await screen.findByRole('menuitem', { name: /^Delete/ }))
         await waitFor(() => expect(setup.engine.count('session/close')).toBe(1))
-        await waitFor(() => expect(meta.save).toHaveBeenLastCalledWith({ s1: { archived: true } }))
+        await waitFor(() =>
+            expect(meta.save).toHaveBeenLastCalledWith({ s1: { archived: true, deleted: true } })
+        )
         expect(screen.queryByRole('button', { name: /^hello/ })).toBeNull()
-        await userEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
-        expect(screen.getByRole('button', { name: /^hello/ })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /^Archived/ })).toBeNull()
     })
 })
 
@@ -185,7 +186,7 @@ describe('ChatShell: message actions', () => {
     it('Edit and resend puts your message in the composer; sending makes a new turn', async () => {
         const setup = await answered()
         await userEvent.click(screen.getByRole('button', { name: 'Edit and resend' }))
-        const box = screen.getByRole('combobox', { name: 'Message' })
+        const box = screen.getByRole('textbox', { name: 'Message' })
         expect(box).toHaveValue('draft the memo')
         expect(box).toHaveFocus()
         await userEvent.type(box, ' shorter{Enter}')

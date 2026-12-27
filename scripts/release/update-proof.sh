@@ -3,6 +3,8 @@
 # away, serves the feed on this computer only, and lets the older app update itself. Then it
 # tries a tampered package, an older version and an old package under a new number.
 # Debug builds with their own config: a release build has none of this.
+# 0.1.0's saved files are put there first and checked after the update; with SAYA_PROOF_OLD_ENGINE
+# set to the engine 0.1.0 shipped, so are two chats that engine made.
 #   update-proof.sh <work folder, emptied first>
 set -euo pipefail
 work=${1:?usage: update-proof.sh <work folder>}
@@ -73,19 +75,19 @@ expect_version() {
     [ "$(version)" = "$1" ] || { echo "the app is $(version), expected $1" >&2; exit 1; }
 }
 
-mkdir -p "$data"
-printf '{"draft":"kept across the update"}' >"$data/drafts.json"
+old_data="$root/scripts/release/old-data.py"
+python3 "$old_data" seed "$work/home" "$data" ${SAYA_PROOF_OLD_ENGINE:+"$SAYA_PROOF_OLD_ENGINE"}
 
 echo '== 0.1.0 updates itself to 0.1.1 and relaunches'
 install_old
 feed 0.1.1
 run update.log 'SAYA_UPDATE none: running 0.1.1'
 expect_version 0.1.1
-grep -q 'kept across the update' "$data/drafts.json"
 codesign --verify --strict --deep "$app"
 engine=$(codesign -dv "$app/Contents/MacOS/saya-engine" 2>&1)
 grep -q '^Identifier=saya$' <<<"$engine"
-echo "   version $(version), data kept, signature valid, engine identifier saya"
+echo "   version $(version), signature valid, engine identifier saya"
+python3 "$old_data" check "$work/home" "$data" "$app/Contents/MacOS/saya-engine"
 
 echo '== a tampered package changes nothing'
 install_old

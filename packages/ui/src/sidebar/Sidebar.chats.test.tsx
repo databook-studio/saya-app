@@ -66,7 +66,7 @@ function setup(
         activeId: undefined,
         recent,
         features: FEATURES,
-        engine: { state: 'ready' as const, name: 'Saya', version: '0.5.8' },
+        engine: { state: 'ready' as const, name: 'SAYA', version: '0.5.8' },
         disabled: false,
         banner: undefined,
         searchSignal: 0,

@@ -48,7 +48,7 @@ const open = async () => {
 const relaunch = (dialog: ReturnType<typeof within>) =>
     userEvent.click(dialog.getByRole('button', { name: 'Relaunch to update' }))
 const say = (text: string) =>
-    userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 
 afterEach(() => vi.useRealTimers())
 
@@ -75,7 +75,7 @@ describe('updates', () => {
         const updates = updatesHost()
         const drafts = memory()
         await mount(updates, { drafts })
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'half a thought')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'half a thought')
         await relaunch(await open())
         await waitFor(() => expect(updates.install).toHaveBeenCalledTimes(1))
         expect(updates.download).toHaveBeenCalledTimes(1)

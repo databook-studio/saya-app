@@ -1,8 +1,9 @@
 import type { Instructions } from '@saya/acp-client'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { FileActions } from '../pages/FileActions'
 import { describe, useLoad } from '../panel/useLoad'
 import type { ChatPages, InstructionsApi } from './chat-pages'
+import { Group, SettingsPage } from './kit'
 
 type Props = { pages: ChatPages & Required<Pick<ChatPages, 'instructions'>> }
 
@@ -18,14 +19,24 @@ export function InstructionsSection({ pages }: Props) {
     const { instructions } = pages
     const loaded = useLoad(() => instructions.get(), 'instructions')
     const kept = drafts.get(instructions.key)
+    const page = (body: ReactNode) => (
+        <SettingsPage
+            title="Instructions"
+            description="What SAYA should always keep in mind, in your own words. Every chat reads it."
+        >
+            {body}
+        </SettingsPage>
+    )
     if (loaded.state === 'error' && !kept)
-        return (
+        return page(
             <p className="saya-banner" role="alert" data-level="error">
                 {loaded.message}
             </p>
         )
-    if (loaded.state !== 'ready') return <p className="saya-empty">Loading…</p>
-    return <Editor pages={pages} start={kept ?? { base: loaded.data, text: loaded.data.text }} />
+    if (loaded.state !== 'ready') return page(<p className="saya-help">Loading…</p>)
+    return page(
+        <Editor pages={pages} start={kept ?? { base: loaded.data, text: loaded.data.text }} />
+    )
 }
 
 function Editor({ pages, start }: Props & { start: Draft }) {
@@ -63,30 +74,29 @@ function Editor({ pages, start }: Props & { start: Draft }) {
 
     return (
         <>
-            <p className="saya-field-hint">
-                What SAYA should always keep in mind, in your own words. Every chat reads it.
-            </p>
             {!base.enabled && (
                 <p className="saya-banner" data-level="warning">
                     Your settings turn personal instructions off, so this is not sent with requests.
                 </p>
             )}
-            <textarea
-                className="saya-pages-editor"
-                aria-label="Your instructions"
-                aria-describedby="saya-instructions-size"
-                rows={10}
-                value={text}
-                onChange={event => {
-                    setSaved(false)
-                    keep({ base, text: event.target.value })
-                }}
-            />
-            <p id="saya-instructions-size" className="saya-field-hint">
-                {left < 0
-                    ? `${-left} bytes over the limit of ${base.maxBytes}`
-                    : `${left} bytes left of ${base.maxBytes}`}
-            </p>
+            <Group card={false}>
+                <textarea
+                    className="saya-pages-editor"
+                    aria-label="Your instructions"
+                    aria-describedby="saya-instructions-size"
+                    rows={10}
+                    value={text}
+                    onChange={event => {
+                        setSaved(false)
+                        keep({ base, text: event.target.value })
+                    }}
+                />
+                <p id="saya-instructions-size" className="saya-help">
+                    {left < 0
+                        ? `${-left} bytes over the limit of ${base.maxBytes}`
+                        : `${left} bytes left of ${base.maxBytes}`}
+                </p>
+            </Group>
             {other && (
                 <div className="saya-banner" role="alert" data-level="error">
                     <span>The file changed elsewhere, so nothing was saved.</span>
@@ -114,7 +124,7 @@ function Editor({ pages, start }: Props & { start: Draft }) {
                     {failure}
                 </p>
             )}
-            <div className="saya-pages-actions">
+            <div className="saya-actions">
                 <button
                     type="button"
                     className="saya-btn"
@@ -124,9 +134,11 @@ function Editor({ pages, start }: Props & { start: Draft }) {
                 >
                     Save
                 </button>
-                <span role="status">{saved ? 'Saved.' : ''}</span>
+                <span role="status" className="saya-help">
+                    {saved ? 'Saved.' : ''}
+                </span>
             </div>
-            <p className="saya-field-hint">
+            <p className="saya-help">
                 <span className="saya-mono">{base.file}</span>{' '}
                 <FileActions
                     key={base.digest}

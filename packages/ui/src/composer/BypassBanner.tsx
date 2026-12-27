@@ -8,7 +8,7 @@ export function BypassBanner({ onAsk }: Props) {
         <div className="saya-banner saya-bypass-banner" role="status" data-level="warning">
             <TriangleAlert size={14} aria-hidden="true" />
             <span>
-                Bypass permissions is on: Saya will not ask before editing files or running
+                Bypass permissions is on: SAYA will not ask before editing files or running
                 commands.
             </span>
             <button type="button" className="saya-btn" onClick={onAsk}>

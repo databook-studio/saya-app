@@ -1,3 +1,5 @@
+import type { ReadFile } from '../composer/useAttachments'
+import type { SavedPrompts } from '../prompts/store'
 import type { UpdatesHost } from '../updates/types'
 import type { SavedDrafts } from '../state/draft-book'
 import type { ShellMemory } from '../state/memory-store'
@@ -6,8 +8,11 @@ import type { Persistence } from '../state/persisted'
 import type { AboutHost, AppSettings, EngineHost } from '../settings'
 import type { FilesHost, GitHost, PreviewHost, TerminalHost } from '../panel/host-types'
 import type { ShipHost } from '../ship'
+import type { ReachHost } from '../settings/ReachSettings'
 import type { ProviderKeys } from '../setup/types'
 import type { WorktreeHost } from '../state/worktrees'
+import type { ChatFolderHost } from '../state/chat-folders'
+import type { RemindersHost } from '../reminders/types'
 
 /** The menu-bar icon's state: something needs the user, a chat runs, or nothing happens. */
 export type TrayState = 'idle' | 'running' | 'needs_you'
@@ -26,6 +31,9 @@ export interface TrayHost {
 
 /** What the app that mounts the shell provides. The UI never reaches the platform itself. */
 export interface ChatHost {
+    /** The app's timers and reminders. Absent: there is no page for them. */
+    reminders?: RemindersHost
+
     /** Opens an https link in the user's browser. Called only after the user confirmed it. */
     openExternal(url: string): void
     /** The app's own updates. Absent: nothing is checked and no setting is shown. */
@@ -34,6 +42,11 @@ export interface ChatHost {
     pickWorkspace?(): Promise<string | null>
     /** Shows a folder in the system file manager. Absent: the popover has no such row. */
     revealPath?(path: string): void
+    /**
+     * Chats without a folder: the shell makes, readies, copies and deletes their folders.
+     * Absent: a folder is chosen before the first message.
+     */
+    chatFolders?: ChatFolderHost
     /** The current git branch of a folder (read-only), or null. Absent: no branch row. */
     gitBranch?(cwd: string): Promise<string | null>
     /** Instruction files that exist in a folder (for example AGENTS.md). Absent: no rows. */
@@ -52,6 +65,8 @@ export interface ChatHost {
     drafts?: Persistence<SavedDrafts>
     /** Keeps the user's settings between launches. Absent: they last until the window closes. */
     settings?: Persistence<AppSettings>
+    /** Keeps the person's saved prompts. Absent: there are none. */
+    prompts?: Persistence<SavedPrompts>
     /** The engine's binary, output and restart, for the Settings page. Absent: no such rows. */
     engine?: EngineHost
     /** The app's own version and build, for Settings > About. Absent: only the engine's version. */
@@ -63,6 +78,12 @@ export interface ChatHost {
      * from the page. Resolves false when they cancel. Absent: no export items.
      */
     exportText?(suggestedName: string, text: string): Promise<boolean>
+    /** The same for a table, as a CSV file. Absent: tables have no save button. */
+    exportCsv?(suggestedName: string, text: string): Promise<boolean>
+    /** The same for a diagram, as SVG or PNG by the name's ending. Absent: no save buttons. */
+    exportPicture?(suggestedName: string, bytes: Uint8Array): Promise<boolean>
+    /** Opens the system's print panel for the window, which can save a PDF. Absent: no such item. */
+    printPage?(): Promise<void>
     /**
      * Holds or releases a power assertion that stops the Mac sleeping on its own. The shell calls
      * it only while a chat runs. Absent: no such setting.
@@ -81,12 +102,13 @@ export interface ChatHost {
      */
     resolveDropped?(
         cwd: string,
-        paths: string[]
-    ): Promise<{
-        inside: string[]
-        outside: number
-        files?: { name: string; size: number; head: number[] }[]
-    }>
+        paths: string[],
+        /**
+         * The documents that can be attached, by how their names end, and the largest one: such a
+         * file is then returned whole, as `data`. The host knows the kinds itself; this picks some.
+         */
+        documents?: { maxBytes: number; endings: string[] }
+    ): Promise<{ inside: string[]; outside: number; files?: ReadFile[] }>
     /** Sets the app's badge to the number of chats that need the user. */
     setBadge?(count: number): void
     /** The user opened a notification; returns the unsubscribe. */
@@ -111,11 +133,15 @@ export interface ChatHost {
     preview?: PreviewHost
     /** The menu-bar icon. Absent: no icon and no setting for it. */
     tray?: TrayHost
+    /** "Open from anywhere" and "Open at login". Absent: neither setting is shown. */
+    reach?: ReachHost
     /**
      * Stores and removes provider keys in the system key store. The page hands a key over once
      * and keeps no copy. Absent: no setup flow and no Providers page.
      */
     providerKeys?: ProviderKeys
+    /** A native file chooser for an MCP server's program. Absent: the path is typed. */
+    pickProgram?(): Promise<string | null>
     /** A line at the foot of the sidebar, such as "Relaunch to update". */
     banner?: { label: string; onAction(): void }
 }

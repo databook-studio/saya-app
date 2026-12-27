@@ -28,7 +28,7 @@ function Harness({ initial = '', ...extra }: Extra & { initial?: string }) {
     )
 }
 
-const box = () => screen.getByRole('combobox', { name: 'Message' })
+const box = () => screen.getByRole('textbox', { name: 'Message' })
 const search = (paths = FILES) =>
     vi.fn((query: string) =>
         Promise.resolve(paths.filter(p => p.toLowerCase().includes(query.toLowerCase())))

@@ -7,6 +7,7 @@ import { changedFiles, toolsInOrder } from '../state/selectors'
 import type { JobsApi } from '../state/extensions'
 import type { SessionView } from '../state/types'
 import { ActivityPane } from './ActivityPane'
+import { isChatFolder } from '../utils/format'
 import { ChangesPane, type ChangeRequest } from './ChangesPane'
 import { FilesPane } from './FilesPane'
 import { JobsPane } from './JobsPane'
@@ -22,6 +23,8 @@ type Props = {
     open: boolean
     pane: PaneId | null
     session: SessionView | undefined
+    /** Copies the files of a chat without a folder somewhere. */
+    saveFiles?: ((folder: string) => void) | undefined
     /** The optional host members decide which panes exist. */
     host?: ChatHost
     /** The chat's job calls; absent when the engine has none or no chat is open. */
@@ -30,6 +33,8 @@ type Props = {
     folder?: string
     /** Show this file when the Files pane opens (see `FilesPane`). */
     fileRequest?: { path: string; seq: number } | undefined
+    /** Counts the times files were put back (see `FilesPane.refresh`). */
+    filesPutBack?: number | undefined
     /** Bring this edited file into view when Changes opens. */
     changeRequest?: ChangeRequest | undefined
     /** A comment on a diff line, for the composer. */
@@ -62,9 +67,11 @@ export function RightPanel({
     pane,
     session,
     host,
+    saveFiles,
     jobs,
     folder,
     fileRequest,
+    filesPutBack = 0,
     changeRequest,
     onComment,
     onOpenPane,
@@ -74,7 +81,7 @@ export function RightPanel({
     resizer,
 }: Props) {
     const meta = pane ? PANE_META[pane] : undefined
-    const turnsEnded = useTurnsEnded(session)
+    const touched = useTurnsEnded(session) + filesPutBack
     const sessions = useTerminals(host?.terminal)
     // Keep a terminal alive once opened, even while another pane is showing.
     const [terminalOpened, setTerminalOpened] = useState(false)
@@ -114,6 +121,15 @@ export function RightPanel({
                             <ChangesPane
                                 files={changedFiles(session)}
                                 request={changeRequest}
+                                from={
+                                    root
+                                        ? {
+                                              folder: root,
+                                              files: host?.files,
+                                              onOpenInEditor: host?.openInEditor,
+                                          }
+                                        : undefined
+                                }
                                 ship={host?.ship}
                                 lastCommit={host?.git?.write?.lastCommit}
                                 git={
@@ -121,7 +137,7 @@ export function RightPanel({
                                         ? {
                                               host: host.git,
                                               folder: root,
-                                              refreshKey: turnsEnded,
+                                              refreshKey: touched,
                                               onComment,
                                           }
                                         : undefined
@@ -152,6 +168,12 @@ export function RightPanel({
                                 onReveal={reveal}
                                 onOpenInEditor={host.openInEditor}
                                 request={fileRequest}
+                                refresh={touched}
+                                onSave={
+                                    saveFiles && isChatFolder(root)
+                                        ? () => saveFiles(root)
+                                        : undefined
+                                }
                             />
                         )}
                     </div>

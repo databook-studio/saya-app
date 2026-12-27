@@ -99,7 +99,7 @@ describe('the scripted engine: the demo turns', () => {
     it('runs a review: says which model reviews, streams a review, and ends the turn', async () => {
         const s = await store()
         await s.review()
-        expect(notes(s)).toEqual(['Reviewing with gpt-x-mini'])
+        expect(notes(s)).toEqual(['Review started', 'Reviewing with gpt-x-mini'])
         expect(s.active()?.items.some(i => i.kind === 'agent')).toBe(true)
         expect(s.active()?.turn.status).toBe('idle')
     })

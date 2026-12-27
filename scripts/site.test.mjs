@@ -106,10 +106,14 @@ describe('the logo on the site', () => {
 })
 
 describe('the screenshots', () => {
-    const names = ['chat', 'ask', 'changes', 'test', 'plan', 'team', 'pr']
+    const names = [
+        ...['chat', 'ask', 'changes', 'test', 'plan', 'team', 'pr'],
+        ...['diagram', 'reminders', 'providers', 'mcp'],
+    ]
     const inReadme = ['test', 'team', 'chat', 'ask']
     const examples = read('examples.html').replace(/\s+/g, ' ')
     const home = read('index.html').replace(/\s+/g, ' ')
+    const help = read('help.html').replace(/\s+/g, ' ')
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 
     /** [width, height] of a WebP, and the names of its chunks. */
@@ -144,7 +148,11 @@ describe('the screenshots', () => {
                 `<img src="images/${name}-light.webp" width="${width / 2}" height="${height / 2}"` +
                 `( loading="lazy")? alt="[^"]{30,}" />`
         )
-        expect(`${home} ${examples}`).toMatch(picture)
+        expect(`${home} ${examples} ${help}`).toMatch(picture)
+    })
+
+    it('shows at most five pictures on the front page', () => {
+        expect(home.match(/<picture /g).length).toBeLessThanOrEqual(5)
     })
 
     it.each(inReadme)('%s: the README shows both themes', name => {
@@ -178,13 +186,43 @@ describe('code and everyday work', () => {
         }
     )
 
-    it('gives eight examples, each with a prompt as selectable text', () => {
+    it('gives ten examples, each with a prompt as selectable text', () => {
         const page = read('examples.html')
-        expect(page.match(/<article /g)).toHaveLength(8)
-        expect(page.match(/<pre\s+class="prompt"/g)).toHaveLength(8)
+        expect(page.match(/<article /g)).toHaveLength(10)
+        expect(page.match(/<pre\s+class="prompt"/g)).toHaveLength(10)
+    })
+
+    it.each(pages)('%s: gives no id twice', page => {
+        const ids = [...read(page).matchAll(/ id="([^"]+)"/g)].map(m => m[1])
+        expect(ids).toEqual([...new Set(ids)])
     })
 
     it('has a part on working on code in the help', () => {
         expect(read('help.html')).toContain('<h2 id="code">Working on code</h2>')
+    })
+})
+
+describe('what the next version changes', () => {
+    const texts = () => [
+        ...pages.map(page => [page, read(page)]),
+        ['README.md', readFileSync(new URL('../README.md', import.meta.url), 'utf8')],
+    ]
+
+    it('never asks anyone to type "Go ahead" after approving a plan', () => {
+        for (const [name, text] of texts()) expect(text, name).not.toContain('Go ahead')
+    })
+
+    it('says what attaching documents cannot do, and what is kept of them', () => {
+        const help = read('help.html')
+        const part = help.slice(help.indexOf('id="documents"'), help.indexOf('id="pictures"'))
+        for (const limit of [
+            'Scans.',
+            'Passwords.',
+            'Damaged files.',
+            'right to left',
+            '.doc, .xls',
+        ])
+            expect(part).toContain(limit)
+        expect(read('privacy.html')).toMatch(/Neither\s+the file nor its text is saved/)
     })
 })

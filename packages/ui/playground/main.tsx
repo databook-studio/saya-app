@@ -1,9 +1,12 @@
 import { AcpClient, createMemoryPair } from '@saya/acp-client'
 import { StrictMode, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { DiagramDemo, DiagramPrintDemo } from './diagram-demo'
+import { AnswerDemo, PrintDemo } from './print-demo'
 import { ChatShell, SetupGate, storeFor } from '../src'
 import type { GatePhase, PaneId, ProviderKeys } from '../src'
 import { searchFakeFiles } from '../src/dev/fake-files'
+import { fakeChatFolders } from './chat-folders'
 import { FOLDER, SITE } from '../src/dev/script-data'
 import { fakePreview } from '../src/dev/fake-preview'
 import {
@@ -14,7 +17,7 @@ import {
     fakeTerminal,
 } from '../src/dev/fake-workspace'
 import { ScriptedAgent } from '../src/dev/scripted-agent'
-import { browserAlerts, fakeEngineHost, localStore, memoryStore } from './host'
+import { browserAlerts, fakeEngineHost, fakeReachHost, localStore, memoryStore } from './host'
 
 // The scripted engine lives on the agent end of an in-memory transport: no process, no keys.
 const pair = createMemoryPair()
@@ -32,6 +35,7 @@ new ScriptedAgent(pair.agent, {
     picker: demo === 'picker',
     newChat: demo === 'newchat',
     bypass: demo === 'bypass',
+    tools: demo === 'tools',
     unconfigured: demo === 'firstrun' || demo === 'firstfail',
     probeFails: demo === 'firstfail',
     ...(demo === 'team' || demo === 'team1'
@@ -59,6 +63,7 @@ if (theme === 'dark' || theme === 'light') document.documentElement.dataset.them
 // engine feature: a question card, a plan waiting for approval, a helper chat, a background job
 // (open the Jobs pane). The recorded chat (default) has named messages, so fork and rewind work;
 // Settings > Hooks lists two invented hooks;
+// ?demo=diagrams and ?demo=diagramprint show diagrams in an answer, on screen and on paper.
 // ?demo=providers: open Settings (Cmd+,) > Providers for the gallery: Active, Connected (Groq),
 //   Key in environment (Gemini) and Not set badges, live and built-in model lists, local runtimes,
 //   and a check that fails until a key is stored. Keys go to an in-page fake store, never anywhere else;
@@ -83,6 +88,8 @@ if (theme === 'dark' || theme === 'light') document.documentElement.dataset.them
 // ?demo=bypass: the user's opt-in is on. The mode menu lists Bypass permissions last; choosing it
 //   asks first, then a warning sits above the box, the mode shows in the warning colour and the
 //   chat's sidebar row is marked. Settings (Cmd+,) > Permissions turns the opt-in off, with a review;
+// ?demo=nofolder is the start screen where the shell keeps folders for chats without one;
+//   ?demo=nofolderchat opens two such chats, and ?demo=nofoldergone one whose files are gone;
 // ?demo=firstrun is the setup screen of a new install; ?demo=firstfail fails its connection test;
 // ?demo=start is a first launch with no folder; ?demo=restore reopens the last chat from
 // localStorage (use the app normally first, then reload).
@@ -124,7 +131,12 @@ function FirstRun({ children }: { children: ReactNode }) {
 const terminal = fakeTerminal()
 const store = storeFor(client)
 const firstLaunch = demo === 'start'
-const noFolder = firstLaunch || demo === 'restore'
+// A new install keeps folders for chats without one, as the desktop app does.
+const withoutFolder =
+    demo?.startsWith('nofolder') === true || demo === 'firstrun' || demo === 'firstfail'
+const noFolder = firstLaunch || demo === 'restore' || withoutFolder
+const chats = fakeChatFolders()
+if (withoutFolder) store.setChatFolders(chats)
 
 /** Starts a chat in a folder and sends one message, returning once the chat exists. */
 async function startChat(cwd: string, text: string): Promise<void> {
@@ -138,7 +150,21 @@ async function until(check: () => boolean): Promise<void> {
 }
 
 void store.start(noFolder ? '' : FOLDER).then(async () => {
-    if (demo === 'approval') await store.send('Update the launch summary and tell me what changed.')
+    if (demo === 'nofolderchat' || demo === 'nofoldergone') {
+        // Each stops at an approval, so the second does not wait for the first.
+        for (const text of ['Draft a note to the team', 'Turn these dates into a plan']) {
+            const before = store.getSnapshot().activeId
+            store.newChatIn('')
+            void store.send(text)
+            await until(() => ![undefined, before].includes(store.getSnapshot().activeId))
+        }
+        const first = Object.keys(store.getSnapshot().sessions)[0]
+        if (demo === 'nofoldergone' && first) {
+            chats.lose()
+            await store.openSession(first)
+        }
+    } else if (demo === 'approval')
+        await store.send('Update the launch summary and tell me what changed.')
     else if (demo === 'multi') {
         await startChat(FOLDER, 'Update the launch summary and tell me what changed.')
         await startChat(SITE, '/help')
@@ -150,36 +176,60 @@ void store.start(noFolder ? '' : FOLDER).then(async () => {
     else if (demo !== 'empty' && demo !== 'newchat' && !noFolder) await store.openSession('past-1')
 })
 
-createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-        <FirstRun>
-            <ChatShell
-                client={client}
-                workspace={noFolder ? undefined : FOLDER}
-                initialPane={initialPane as PaneId | 'launcher' | undefined}
-                host={{
-                    openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
-                    pickWorkspace: async () => '/work/other',
-                    revealPath: () => undefined,
-                    gitBranch: async () => 'main',
-                    instructionFiles: async () => ['AGENTS.md'],
-                    searchFiles: async (_cwd, query, limit) => searchFakeFiles(query, limit),
-                    openInEditor: () => undefined,
-                    files: fakeFiles,
-                    git: createFakeGit(),
-                    ship: createFakeShip(),
-                    worktrees: createFakeWorktrees(),
-                    terminal,
-                    preview: fakePreview(),
-                    engine: fakeEngineHost(),
-                    providerKeys,
-                    settings: firstLaunch ? memoryStore() : localStore('saya-playground:settings'),
-                    banner: { label: 'Relaunch to update', onAction: () => undefined },
-                    metadata: firstLaunch ? memoryStore() : localStore('saya-playground:chats'),
-                    memory: firstLaunch ? memoryStore() : localStore('saya-playground:memory'),
-                    ...browserAlerts(),
-                }}
-            />
-        </FirstRun>
-    </StrictMode>
-)
+if (demo === 'answer' || demo === 'diagrams' || demo === 'diagramprint') {
+    document.documentElement.dataset.theme = params.get('theme') ?? 'light'
+    const Alone = { answer: AnswerDemo, diagrams: DiagramDemo, diagramprint: DiagramPrintDemo }[
+        demo
+    ]
+    createRoot(document.getElementById('root')!).render(<Alone />)
+} else
+    createRoot(document.getElementById('root')!).render(
+        <StrictMode>
+            {demo === 'print' && <PrintDemo />}
+            <FirstRun>
+                <ChatShell
+                    client={client}
+                    workspace={noFolder ? undefined : FOLDER}
+                    initialPane={initialPane as PaneId | 'launcher' | undefined}
+                    host={{
+                        openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
+                        exportCsv: async () => true,
+                        printPage: async () => undefined,
+                        pickWorkspace: async () => '/work/other',
+                        pickProgram: async () => '/usr/local/bin/docs-server',
+                        ...(withoutFolder ? { chatFolders: chats } : {}),
+                        revealPath: () => undefined,
+                        gitBranch: async () => 'main',
+                        instructionFiles: async () => ['AGENTS.md'],
+                        searchFiles: async (_cwd, query, limit) => searchFakeFiles(query, limit),
+                        openInEditor: () => undefined,
+                        files: fakeFiles,
+                        git: createFakeGit(),
+                        ship: createFakeShip(),
+                        worktrees: createFakeWorktrees(),
+                        terminal,
+                        preview: fakePreview(),
+                        engine: fakeEngineHost(),
+                        // `?reach=blocked` and `?reach=none` show the two ways it can be unusable.
+                        reach: fakeReachHost(params.get('reach')),
+                        providerKeys,
+                        settings:
+                            firstLaunch || withoutFolder
+                                ? memoryStore({ restoreLastChat: false })
+                                : localStore('saya-playground:settings'),
+                        banner: { label: 'Relaunch to update', onAction: () => undefined },
+                        metadata:
+                            firstLaunch || withoutFolder
+                                ? memoryStore({ restoreLastChat: false })
+                                : localStore('saya-playground:chats'),
+                        memory: withoutFolder
+                            ? memoryStore({ recent: [FOLDER, SITE] })
+                            : firstLaunch
+                              ? memoryStore()
+                              : localStore('saya-playground:memory'),
+                        ...browserAlerts(),
+                    }}
+                />
+            </FirstRun>
+        </StrictMode>
+    )

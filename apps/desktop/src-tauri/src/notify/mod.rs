@@ -3,6 +3,6 @@
 //! exactly that chat. Titles and bodies are bounded and carry no chat text.
 
 pub mod commands;
-mod note;
+pub mod note;
 #[cfg(any(target_os = "macos", test))]
 mod slots;

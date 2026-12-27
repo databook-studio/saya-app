@@ -91,6 +91,7 @@ struct Inner {
     state: TrayState,
     icon: Option<TrayIcon<Wry>>,
     stop: Option<MenuItem<Wry>>,
+    shown: bool,
 }
 
 /// The icon and what it last showed. Created on the first request to show it.
@@ -158,6 +159,11 @@ impl Tray {
         Ok(())
     }
 
+    /// Whether the icon is there to be clicked now.
+    pub fn shown(&self) -> bool {
+        self.lock().is_ok_and(|inner| inner.shown)
+    }
+
     /// Shows the icon (making it on first use) or hides it. Hiding before it exists does nothing.
     pub fn set_visible(&self, app: &AppHandle<Wry>, visible: bool) -> Result<(), AppError> {
         let mut inner = self.lock()?;
@@ -173,6 +179,7 @@ impl Tray {
             }
             (None, false) => {}
         }
+        inner.shown = visible;
         Ok(())
     }
 }

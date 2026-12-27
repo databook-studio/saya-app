@@ -71,9 +71,9 @@
 
 .saya-patch-line {
     position: relative;
-    min-width: max-content;
     padding: 0 var(--saya-space-sm);
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .saya-patch[data-commentable] .saya-patch-line {
@@ -138,11 +138,6 @@
     overflow-y: hidden;
 }
 
-.saya-pane-terminal[hidden],
-.saya-terminal[hidden] {
-    display: none;
-}
-
 .saya-terminal {
     display: flex;
     flex: 1;
@@ -187,6 +182,20 @@
     background: var(--saya-bg-primary);
 }
 
-.saya-xterm[hidden] {
-    display: none;
+/* The start screen's folders, beside each other and wrapping in a narrow window. */
+.saya-start-folders {
+    display: flex;
+    margin-top: var(--saya-space-md);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--saya-space-sm);
+}
+
+/* The logo sits above the opening words, without pushing them down the screen. */
+.saya-start-choices {
+    margin-top: max(var(--saya-space-lg), calc(18vh - 6rem));
+}
+
+.saya-start-choices .saya-logo {
+    margin: 0 auto var(--saya-space-md);
 }

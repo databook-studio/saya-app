@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { AcpClient } from '../../src'
+import { AcpClient, type AcpClientOptions } from '../../src'
 import { ProcessTransport } from '../../src/node'
 import { engineEnv } from '../support/engine-env'
 
@@ -27,6 +27,10 @@ export interface EngineOptions {
     modelBaseUrl?: string
     /** Ask for written titles at `initialize`. */
     generateTitles?: boolean
+    /** Be told what the engine says about spending. */
+    spendingNotices?: boolean
+    /** The app's answers to the engine, such as for reminders. */
+    handlers?: AcpClientOptions['handlers']
 }
 
 export function startEngine(bin: string, name: string, options: EngineOptions = {}): LiveEngine {
@@ -60,6 +64,8 @@ export function startEngine(bin: string, name: string, options: EngineOptions = 
             }),
             clientInfo: { name: `saya-app-live-${name}`, version: '0.0.0' },
             ...(options.generateTitles ? { generateTitles: true } : {}),
+            ...(options.spendingNotices ? { spendingNotices: true } : {}),
+            ...(options.handlers ? { handlers: options.handlers } : {}),
         })
     const live: LiveEngine = {
         client: open(),

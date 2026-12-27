@@ -18,12 +18,13 @@ pub const OLD_IDENTIFIER: &str = "dev.saya.app";
 /// Written in the new folder once everything was copied.
 pub const MARKER: &str = "moved-from-dev.saya.app";
 
-/// Every file the app keeps: the page's four and the two Rust-owned records.
-const FILES: [&str; 6] = [
+/// Every file the app keeps: the page's five and the two Rust-owned records.
+const FILES: [&str; 7] = [
     "chat-meta.json",
     "app-state.json",
     "settings.json",
     "drafts.json",
+    "prompts.json",
     "workspaces.json",
     "worktrees.json",
 ];

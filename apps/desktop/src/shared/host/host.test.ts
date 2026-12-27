@@ -28,6 +28,26 @@ describe('host', () => {
         expect(invoke).toHaveBeenCalledWith('export_markdown', { name: 'Plan.md', text: '# Plan' })
     })
 
+    it('saves a diagram as bytes through its own command, with no path', async () => {
+        await createHost().exportPicture?.('Diagram.png', new Uint8Array([137, 80]))
+        expect(invoke).toHaveBeenCalledWith('export_picture', {
+            name: 'Diagram.png',
+            data: [137, 80],
+        })
+    })
+
+    it('saves a table through its own command, so the dialog asks for a .csv file', async () => {
+        invoke.mockResolvedValueOnce(false)
+        await expect(createHost().exportCsv?.('Table.csv', 'a\r\n')).resolves.toBe(false)
+        expect(invoke).toHaveBeenCalledWith('export_csv', { name: 'Table.csv', text: 'a\r\n' })
+    })
+
+    it('asks the shell to open the print panel, sending nothing', async () => {
+        invoke.mockResolvedValueOnce(undefined)
+        await createHost().printPage?.()
+        expect(invoke).toHaveBeenCalledWith('print_window')
+    })
+
     it('offers no keep-awake switch where the shell cannot hold one', () => {
         const agent = vi.spyOn(navigator, 'userAgent', 'get')
         agent.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/130')

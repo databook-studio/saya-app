@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { guardBrowserKeys } from './browser-keys'
+import { guardBrowserKeys, guardPageMenu } from './browser-keys'
 
 let stop = () => {}
 afterEach(() => {
@@ -37,6 +37,13 @@ describe('guardBrowserKeys', () => {
         expect(press('KeyP', { ctrlKey: true, shiftKey: true })).toBe(false)
         expect(press('KeyJ', { ctrlKey: true, shiftKey: true })).toBe(false)
         expect(press('KeyR')).toBe(false)
+    })
+
+    it('hides only the menu where the keys are not a browser’s', () => {
+        stop = guardPageMenu()
+        document.body.innerHTML = '<p>words</p>'
+        expect(menu(document.querySelector('p')!)).toBe(true)
+        expect(press('F5')).toBe(false)
     })
 
     it('hides the page menu, which offers Refresh, but not the one for text', () => {

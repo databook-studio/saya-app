@@ -3,6 +3,9 @@ import { useCallback, useState } from 'react'
 export interface SessionHistory {
     canBack: boolean
     canForward: boolean
+    /** The title of the chat each arrow goes to; absent when it has nowhere to go. */
+    backTitle: string | undefined
+    forwardTitle: string | undefined
     back: () => void
     forward: () => void
 }
@@ -21,7 +24,8 @@ interface Trail {
 export function useSessionHistory(
     activeId: string | undefined,
     open: (sessionId: string) => void,
-    exists: (sessionId: string) => boolean
+    exists: (sessionId: string) => boolean,
+    titleOf: (sessionId: string) => string
 ): SessionHistory {
     const [trail, setTrail] = useState<Trail>({ ids: [], at: -1, moving: false })
 
@@ -38,21 +42,35 @@ export function useSessionHistory(
         }
     }
 
-    const go = useCallback(
+    /** The next chat in that direction that is still there. */
+    const toward = useCallback(
         (step: -1 | 1) => {
             let next = trail.at + step
             while (trail.ids[next] !== undefined && !exists(trail.ids[next]!)) next += step
+            return next
+        },
+        [trail, exists]
+    )
+
+    const go = useCallback(
+        (step: -1 | 1) => {
+            const next = toward(step)
             const id = trail.ids[next]
             if (id === undefined) return
             setTrail({ ...trail, at: next, moving: id !== activeId })
             open(id)
         },
-        [trail, activeId, exists, open]
+        [trail, activeId, toward, open]
     )
 
+    const backId = trail.ids[toward(-1)]
+    const forwardId = trail.ids[toward(1)]
+
     return {
-        canBack: trail.at > 0,
-        canForward: trail.at < trail.ids.length - 1,
+        canBack: backId !== undefined,
+        canForward: forwardId !== undefined,
+        backTitle: backId === undefined ? undefined : titleOf(backId),
+        forwardTitle: forwardId === undefined ? undefined : titleOf(forwardId),
         back: useCallback(() => go(-1), [go]),
         forward: useCallback(() => go(1), [go]),
     }

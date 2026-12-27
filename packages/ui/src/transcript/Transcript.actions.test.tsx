@@ -30,7 +30,7 @@ const show = (session: ReturnType<typeof build>, over: Record<string, unknown> =
 afterEach(() => vi.restoreAllMocks())
 
 describe('Transcript: message actions', () => {
-    it('copies any message, yours or Saya’s, to the clipboard', async () => {
+    it('copies any message, yours or SAYA’s, to the clipboard', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined)
         Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
         show(twoTurns())

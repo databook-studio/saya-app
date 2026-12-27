@@ -21,7 +21,7 @@ async function mount(over: Partial<ChatHost> = {}) {
 }
 
 const say = (text: string) =>
-    userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 
 describe('ChatShell: keep awake', () => {
     it('asks the host to keep the Mac awake while a chat runs and to stop when it ends', async () => {

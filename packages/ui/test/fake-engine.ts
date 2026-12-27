@@ -73,6 +73,12 @@ export class FakeEngine {
         if (frame) this.send({ id: frame.id, result })
     }
 
+    /** Refuses the last request of a method left unanswered. */
+    fail(method: string, code: number, message: string): void {
+        const frame = [...this.received].reverse().find(f => f.method === method)
+        if (frame) this.send({ id: frame.id, error: { code, message } })
+    }
+
     private onLine(line: string): void {
         const frame = JSON.parse(line) as Frame
         this.received.push(frame)

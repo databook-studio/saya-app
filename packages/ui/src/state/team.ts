@@ -39,6 +39,7 @@ export function withWorker(
     if (w.elapsedMs !== undefined) next.elapsedMs = w.elapsedMs
     if (w.hasChanges !== undefined) next.hasChanges = w.hasChanges
     if (w.tokens !== undefined) next.tokens = w.tokens
+    if (w.stopped !== undefined) next.stopped = w.stopped
     if (w.seq !== undefined) next.seq = w.seq
     const endedAt = endedAtOf(prev, w.status, now)
     if (endedAt !== undefined) next.endedAt = endedAt

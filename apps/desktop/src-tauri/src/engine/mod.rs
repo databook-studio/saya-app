@@ -1,9 +1,18 @@
 //! The sidecar: spawn, lifecycle, relay and the commands that expose them.
 
 pub mod commands;
+pub mod consent;
 mod lifecycle;
 mod relay;
+mod send;
 mod spawn;
+
+#[cfg(all(test, unix))]
+mod live_mcp_tests;
+#[cfg(all(test, unix))]
+mod live_rig_tests;
+#[cfg(all(test, unix))]
+mod live_tests;
 
 pub use lifecycle::EngineState;
 

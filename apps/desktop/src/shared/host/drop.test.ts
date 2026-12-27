@@ -74,4 +74,15 @@ describe('dropped files', () => {
             paths: ['/w/a.txt', '/etc/hosts'],
         })
     })
+
+    it('tells the shell which documents can come whole', async () => {
+        invoke.mockResolvedValueOnce({ inside: [], outside: 0, files: [] })
+        const documents = { maxBytes: 1000, endings: ['pdf', 'docx'] }
+        await resolveDropped('/w', ['/w/a.docx'], documents)
+        expect(invoke).toHaveBeenLastCalledWith('drop_resolve', {
+            cwd: '/w',
+            paths: ['/w/a.docx'],
+            documents,
+        })
+    })
 })

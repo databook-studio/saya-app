@@ -1,8 +1,10 @@
 import type { PermissionOption } from '@saya/acp-client'
+import { isChatFolder } from '../utils/format'
 import { useId } from 'react'
 import type { PendingApproval } from '../state/approvals'
 import { visible } from '../utils/visible'
 import { actionOf, ApprovalAction } from './ApprovalAction'
+import { McpFacts } from './McpFacts'
 import { useCard } from './useCard'
 
 type Props = {
@@ -11,8 +13,21 @@ type Props = {
     waiting: number
     /** The session's working folder, shown as the scope of the request. */
     folder: string
+    /** The names of the chat's MCP servers. */
+    servers?: readonly string[] | undefined
     onChoose: (id: number, optionId: string) => void
     onDeny: (id: number) => void
+}
+
+const DOES: Partial<Record<string, string>> = {
+    read: 'Reads files',
+    edit: 'Changes a file',
+    delete: 'Deletes something',
+    move: 'Moves or renames something',
+    search: 'Searches',
+    execute: 'Runs a command',
+    fetch: 'Gets a web page',
+    switch_mode: 'Changes the mode',
 }
 
 const isAllow = (o: PermissionOption) => o.kind === 'allow_once' || o.kind === 'allow_always'
@@ -23,14 +38,15 @@ const isReject = (o: PermissionOption) => o.kind === 'reject_once' || o.kind ===
  * choice allows. Escape inside the card and Reject deny; the shell denies it if it goes
  * away. Nothing here remembers an answer for a later request.
  */
-export function ApprovalCard({ approval, waiting, folder, onChoose, onDeny }: Props) {
+export function ApprovalCard(props: Props) {
+    const { approval, waiting, folder, servers, onChoose, onDeny } = props
     const { id, request } = approval
     const { toolCall, options } = request
     const titleId = useId()
     const descId = useId()
     const allows = options.filter(isAllow)
     const reject = options.find(isReject)
-    const action = actionOf(toolCall)
+    const action = actionOf(toolCall, servers, request.mcp)
 
     const deny = () => (reject ? onChoose(id, reject.optionId) : onDeny(id))
 
@@ -61,13 +77,20 @@ export function ApprovalCard({ approval, waiting, folder, onChoose, onDeny }: Pr
             </p>
             <dl className="saya-approval-facts">
                 <dt>Working folder</dt>
-                <dd className="saya-mono">{visible(folder)}</dd>
+                <dd className="saya-mono">
+                    {isChatFolder(folder) ? 'This chat’s own folder' : visible(folder)}
+                </dd>
                 {toolCall.kind && (
                     <>
-                        <dt>Kind</dt>
-                        <dd>{toolCall.kind}</dd>
+                        <dt>Action</dt>
+                        <dd>
+                            {toolCall.kind === 'edit' && action.creates
+                                ? 'Makes a new file'
+                                : (DOES[toolCall.kind] ?? 'Uses a tool')}
+                        </dd>
                     </>
                 )}
+                {action.mcp && <McpFacts name={action.mcp} target={action.target} />}
             </dl>
             <ApprovalAction action={action} />
             {waiting > 0 && (

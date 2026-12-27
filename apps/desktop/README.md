@@ -19,13 +19,42 @@ npm run tauri -w apps/desktop -- dev                 # dev server + app window
 npm run tauri -w apps/desktop -- build --debug --bundles app   # unsigned debug bundle
 ```
 
-The engine reads the user's own saya config and keys through the inherited environment.
+The engine reads the user's own saya config and keys through the inherited environment. On macOS
+and Linux the app also asks the account's login shell for its `PATH` once per start
+(`login_path`), and gives the engine child, only it, the folders that are new: an app opened from
+the Finder or a desktop menu otherwise finds few tools.
 The app never reads, stores or asks for API keys; setup and missing-key messages come from
 the engine and are shown as text.
 
+## Tool servers and web search
+
+What is allowed is the engine's to judge: the app holds no list of names, commands, addresses or
+key shapes. It sends a plan and shows the engine's statement, warnings and refusals. The app's own
+parts are reading a pasted description into the form, keeping keys, and the native yes.
+
+The yes sits in the Rust relay (`engine/consent/`), which every message to the engine passes, so
+the page alone cannot give it. The relay notes the engine's own plan answers and server lists, and
+holds `_saya/setup/apply`, `_saya/mcp/test` and `_saya/websearch/test` until a native dialog,
+worded from what the engine said, is answered. It asks for every server and every search service a
+plan would set; a plan the shell did not see is refused. `_saya/mcp/setEnabled` is not asked about:
+it only switches a server the person already saved, off and on again. This covers the settings
+pages, not the app's terminal, where a command runs as typed.
+
+### Ask before a saved key goes to a new address
+
+`_saya/setup/check`, `_saya/setup/models` and applying a plan are held the same way when they would
+send a saved key (a stored one, or one in an environment variable) to an address that is neither
+the provider's own nor already saved with that key: "Send the key for X to Y?". One yes per pair,
+until the app closes. Both facts come from the engine's `providers`, `status` and `profiles`
+answers; the app keeps no list. A key just stored through the app's own key command may go to the
+first address it is used with. `status` states a saved address as a host alone, so for it a
+different port on that host is not told apart.
+
+The engine tests of all this run with `SAYA_BIN=/path/to/saya cargo test live_`.
+
 ## The chat
 
-After a folder is picked the app mounts `ChatShell` from `@saya/ui` on the connected client
+The app mounts `ChatShell` from `@saya/ui` on the connected client
 (inside React StrictMode). The shell attaches its approval handler to the client and shows approvals inline; the app never
 advertises `insertText` because it has no editor. Launching records nothing: the session is
 created on the first send. Links leave the app only as https, through the opener plugin, after
@@ -40,7 +69,7 @@ off-screen, checks the three facts above and the engine handshake, prints a repo
   sidecar API, which resolves its path; the app then runs that command as a standard process,
   so that it can close stdin and still kill it. The webview holds no `shell:*` permission and
   cannot pass arguments.
-- Started on demand (after the user picks a folder). Restarted only when the user presses
+- Started when the app opens. Restarted only when the user presses
   Restart: there is no automatic restart, so a crash cannot loop. The exit code is reported.
 - On stop, restart, app quit, window close and when the state is dropped, its stdin is closed
   first so it can end the commands it runs; it is killed only if it has not exited after two
@@ -59,6 +88,44 @@ shutting down are not asked about. On macOS and Linux "running" means a program 
 terminal, so a job put in the background with `&` is not counted; on Windows it means the shell
 has a child process.
 
+## Timers and reminders
+
+`src/reminders/` owns the list, the clock and the firing; the page calls `reminders_*` and
+listens for `reminders://changed`.
+
+- Kept in `reminders.json` in the app data folder, replaced whole. It is not one of the stores
+  the page can write. A file that cannot be understood is renamed `reminders.damaged.json`.
+  `reminders.lock` lets one running copy keep them.
+- Reminder times are local wall time plus a repeat rule, resolved with `jiff` (Unlicense or
+  MIT) in the zone the computer has now. Timers and "remind me again" count on a clock that
+  includes sleep and ignores a set wall clock.
+- What fired is written before it is announced. If it cannot be written it is still shown, and
+  may be shown again after a restart.
+- The clock is looked at every 15 seconds at least. Closing the window quits the app unless
+  "keep running" is on.
+- The model's commands (`reminders_chat_*`) see and stop only what was set in the chat.
+- A click on the notification opens the card on macOS; Windows and Linux report no clicks.
+
+## Open from anywhere and at login
+
+Both are off until the user turns them on (Settings > General), and `reach` registers nothing
+before that. The page has three commands of its own; it holds no plugin permission.
+
+- The shortcut shows and focuses the window, and hides it when SAYA is in front (minimises it on
+  Windows and Linux when there is no tray icon). It needs a modifier besides Shift. A refused one
+  leaves the old one in place. Linux under Wayland has no system-wide shortcuts, and says so.
+- The login entry is a launch agent (macOS), a `Run` value (Windows) or an autostart desktop
+  entry (Linux), each written by `reach::login` with the path quoted or escaped. The switch shows
+  what the system says, including "turned off in the system's settings". It starts the app with
+  `--at-login`: hidden when the tray icon is shown, otherwise a window that does not ask for
+  focus. The Windows uninstaller removes the value; on macOS and Linux, turn it off first.
+
+## Keep running when the window is closed
+
+Off by default; kept in `reach.json`. `reach/closing.rs` catches only the window's own close and
+hides it, and only while the tray icon is shown. The first time, a dialog says where SAYA went.
+Logging out, shutting down, Quit and updates do not go through a window close.
+
 ## Windows and Linux
 
 - Every child process is started through `os::command` (no console window on Windows) and every
@@ -71,9 +138,15 @@ has a child process.
 - The app's data lives in the OS app data folder under `com.databookstudio.saya`. A first start
   after the older `dev.saya.app` copies its files over once (`appdata::migrate`) and leaves the old
   folder alone. Worktrees made before stay in the old folder, so deleting it deletes them.
+- A chat without a folder works in `chats/<date>-<id>` below that folder (`src/chats`). The
+  shell makes it on the first message and records it in `chats.json`; the page can only hand back
+  a path it was given. Where a git repository lies above (a home folder can be one) the folder
+  gets a `.git` file pointing nowhere, so git stops there. A recorded folder that has gone is put
+  back empty, marked, so the chat can still be read. Deleting a chat with files asks first; the files stay while
+  another chat, archived or not, uses the folder, or when that cannot be checked.
 - The Windows uninstaller's box (off by default) removes the app's settings, drafts and web data.
   `src-tauri/windows/uninstall.nsh` removes each file by name instead of the whole folder, so chat
-  worktrees under `worktrees` stay, and it says where. A new file in the data folder has to be
+  worktrees under `worktrees` and chat files under `chats` stay, and it says where. A new file in the data folder has to be
   added there; `scripts/uninstall.test.mjs` fails until it is. Chats are the engine's and live in
   `%APPDATA%\saya`, which the uninstaller never touches.
 - Keep-awake is macOS only, so elsewhere there is no switch. The tray glyphs are the rings of
@@ -85,7 +158,7 @@ The capability names the `main` webview (`webviews: ["main"]`, never `windows`, 
 URL). It holds: `allow-app-commands` (every command in `permissions/app.toml`),
 `core:event:allow-listen`, `core:event:allow-unlisten`, the notification permission check and
 request (the shell itself shows each notification, with the chat id attached, so a click opens that
-chat) and `opener:allow-open-url` limited to `https://`. Saving an export, keeping the Mac awake
+chat) and `opener:allow-open-url` limited to `https://`. Saving an export or a table, keeping the Mac awake
 and sorting dropped files are Rust commands: the save place comes only from a native dialog, the
 keep-awake helper and its arguments are fixed, and a drop never grants a folder. A file dropped
 from outside the chat's folder is read (first 64 KiB, at most 8 files) only when the Rust side saw

@@ -1,16 +1,18 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { ProviderPreset } from '@saya/acp-client'
-import { badgeOf, GROUPS, groupOf, matching } from './model'
+import { badgeOf, matching, needOf, SHELVES, shelved } from './model'
 
 export type GalleryProps = {
     providers: readonly ProviderPreset[]
     activeId: string | undefined
     onSelect(provider: ProviderPreset): void
-    /** The detected local runtimes, drawn inside the Local group. */
+    /** The detected local runtimes, drawn first under "On this computer". */
     renderLocal?(query: string): ReactNode
+    /** Providers already listed among the detected runtimes. */
+    found?: readonly string[]
 }
 
-function Row({
+function Tile({
     provider,
     activeId,
     onSelect,
@@ -20,44 +22,34 @@ function Row({
     onSelect(provider: ProviderPreset): void
 }) {
     const badge = badgeOf(provider, activeId)
-    const body = (
-        <>
-            <span className="saya-provider-name">{provider.name}</span>
-            {badge && (
-                <span
-                    className="saya-badge"
-                    data-tone={badge.tone === 'neutral' ? undefined : badge.tone}
-                >
-                    {badge.label}
-                </span>
-            )}
-        </>
-    )
     return (
         <li>
-            <button type="button" className="saya-provider-row" onClick={() => onSelect(provider)}>
-                {body}
+            <button
+                type="button"
+                className="saya-provider-tile"
+                data-return={provider.id}
+                onClick={() => onSelect(provider)}
+            >
+                <span className="saya-provider-name">{provider.name}</span>
+                <span className="saya-help">{needOf(provider)}</span>
+                {badge && badge.tone !== 'neutral' && (
+                    <span className="saya-badge" data-tone={badge.tone}>
+                        {badge.label}
+                    </span>
+                )}
             </button>
         </li>
     )
 }
 
-function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-    return (
-        <section aria-labelledby={id} className="saya-provider-group">
-            <h3 id={id} className="saya-section-title">
-                {title}
-            </h3>
-            {children}
-        </section>
-    )
-}
-
-/** Every provider the engine knows, in groups, with a search box and one state badge each. */
-export function Gallery({ providers, activeId, onSelect, renderLocal }: GalleryProps) {
+/** Every provider the engine knows, in three shelves, with a search box. */
+export function Gallery(props: GalleryProps) {
+    const { providers, activeId, onSelect, renderLocal, found: detected = [] } = props
     const [query, setQuery] = useState('')
     const prefix = useId()
-    const found = matching(providers, query)
+    const found = matching(providers, query).filter(
+        p => !(p.kind === 'local' && detected.includes(p.id))
+    )
     return (
         <div className="saya-provider-gallery">
             <input
@@ -70,18 +62,22 @@ export function Gallery({ providers, activeId, onSelect, renderLocal }: GalleryP
                 onChange={event => setQuery(event.target.value)}
             />
             {found.length === 0 && !renderLocal && (
-                <p className="saya-empty">No provider matches “{query.trim()}”.</p>
+                <p className="saya-help">No provider matches “{query.trim()}”.</p>
             )}
-            {GROUPS.map(({ id, title }) => {
-                const rows = found.filter(p => groupOf(p) === id)
+            {SHELVES.map(({ id, title }) => {
+                const tiles = shelved(found, id)
                 const local = id === 'local' && renderLocal !== undefined
-                if (rows.length === 0 && !local) return null
+                if (tiles.length === 0 && !local) return null
                 return (
-                    <Group key={id} id={`${prefix}-${id}`} title={title}>
-                        {rows.length > 0 && (
-                            <ul className="saya-provider-list">
-                                {rows.map(p => (
-                                    <Row
+                    <section key={id} aria-labelledby={`${prefix}-${id}`} className="saya-group">
+                        <h3 id={`${prefix}-${id}`} className="saya-heading">
+                            {title}
+                        </h3>
+                        {local && renderLocal(query)}
+                        {tiles.length > 0 && (
+                            <ul className="saya-provider-grid">
+                                {tiles.map(p => (
+                                    <Tile
                                         key={p.id}
                                         provider={p}
                                         activeId={activeId}
@@ -90,8 +86,7 @@ export function Gallery({ providers, activeId, onSelect, renderLocal }: GalleryP
                                 ))}
                             </ul>
                         )}
-                        {local && renderLocal(query)}
-                    </Group>
+                    </section>
                 )
             })}
         </div>

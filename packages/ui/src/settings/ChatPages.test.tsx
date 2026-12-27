@@ -39,7 +39,7 @@ function open(pages: ChatPages) {
             onChange={vi.fn()}
             choices={{ modes: [], model: undefined }}
             shortcuts={[]}
-            engine={{ state: 'ready', name: 'Saya', version: '1' }}
+            engine={{ state: 'ready', name: 'SAYA', version: '1' }}
             engineHost={undefined}
             canNotify={false}
             canKeepAwake={false}
@@ -55,7 +55,7 @@ const confirm = async (title: string) => {
 }
 
 describe('Settings pages: which tabs exist', () => {
-    it('shows only the pages the engine offers, between Chats and Shortcuts', () => {
+    it('shows only the pages the engine offers', () => {
         open(base())
         expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
             'General',
@@ -77,10 +77,10 @@ describe('Settings pages: which tabs exist', () => {
         expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual([
             'General',
             'Chats',
-            'MCP servers',
-            'Permissions',
-            'Memory',
             'Shortcuts',
+            'Memory',
+            'Permissions',
+            'MCP servers',
             'Engine',
             'About',
         ])

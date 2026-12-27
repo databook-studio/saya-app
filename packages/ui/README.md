@@ -35,31 +35,37 @@ hosts that want to import it explicitly). The shell fills its parent: give the p
 `ChatHost` has one required member and the rest optional. Everything optional is additive: a host
 that omits it simply gets no such row or button.
 
-| Member                             | Meaning                                                                                                                    |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `openExternal(url)`                | Required. Called only after the user confirmed the https link.                                                             |
-| `pickWorkspace?()`                 | Resolves a folder or `null`. Absent: no "Open folder" item in the More menu.                                               |
-| `revealPath?(path)`                | Shows a folder in the system file manager. Absent: no such row in the popover.                                             |
-| `gitBranch?(cwd)`                  | Read-only: the folder's current branch or `null`. Absent: no branch row.                                                   |
-| `instructionFiles?(cwd)`           | Instruction files that exist in the folder (for example `AGENTS.md`). Absent: no rows.                                     |
-| `openEngineFile?(path, checkOnly)` | Opens a file the engine keeps outside the folder (`MEMORY.md`, `instructions.md`, your own skills); `checkOnly` only asks. |
-| `openInEditor?(path)`              | Opens a file with the default app. Offered only for the types in `utils/openable.json`; the host checks again.             |
-| `resolveDropped?(cwd, p)`          | Which dropped paths are inside the folder; may also return outside files' first bytes (`files`). Absent: no drops.         |
-| `searchFiles?(cwd, q, n)`          | Fuzzy search over workspace-relative paths (gitignore-aware, bounded). Absent: no search.                                  |
-| `files?`                           | `FilesHost`: `list(cwd, dir)` and `read(cwd, path)`. Absent: no Files pane.                                                |
-| `git?`                             | `GitHost`: `status(cwd)`, `diff(cwd, path, untracked)`; `trust` when a folder's Git settings run programs. Absent: edits.  |
-| `terminal?`                        | `TerminalHost`: `open`, `write`, `resize`, `close`, `onData`, `onExit`. Absent: no Terminal pane.                          |
-| `preview?`                         | `PreviewHost`: a page of a local dev server over the Preview pane (below). Absent: no Preview pane.                        |
-| `settings?`                        | `{ load(), save(all) }` for the user's settings (theme, notifications, defaults). Absent: kept in memory only.             |
-| `engine?`                          | `EngineHost`: `info()`, `diagnostics()`, `restart()`, for Settings > Engine. Absent: the page has no such rows.            |
-| `banner?`                          | `{ label, onAction() }`: a line at the foot of the sidebar, such as "Relaunch to update".                                  |
-| `requestWorkspace?(folder)`        | Asks the host to grant the panes a folder a chat opens in; false: panes show "not an open workspace".                      |
-| `metadata?`                        | `{ load(), save(all) }` for the app's own per-chat names, pins and archive marks. Absent: kept in memory only.             |
-| `drafts?`                          | `{ load(), save(all) }` for unsent message text by chat (text only, bounded). Absent: drafts last until the window closes. |
-| `memory?`                          | `{ load(), save(all) }` for recent folders (max 10) and the chat last in view. Absent: nothing is restored.                |
-| `notify?(note)`                    | A native notification for a chat out of view: its name and folder, never message text.                                     |
-| `setBadge?(count)`                 | The number of chats that need the user (an approval waits, or a turn ended unseen).                                        |
-| `onNotificationOpen?(h)`           | The host calls `h(sessionId)` when the user opens a notification; returns the unsubscribe.                                 |
+| Member                             | Meaning                                                                                                                                                                       |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openExternal(url)`                | Required. Called only after the user confirmed the https link.                                                                                                                |
+| `pickWorkspace?()`                 | Resolves a folder or `null`. Absent: no "Open folder" item in the More menu.                                                                                                  |
+| `revealPath?(path)`                | Shows a folder in the system file manager. Absent: no such row in the popover.                                                                                                |
+| `gitBranch?(cwd)`                  | Read-only: the folder's current branch or `null`. Absent: no branch row.                                                                                                      |
+| `instructionFiles?(cwd)`           | Instruction files that exist in the folder (for example `AGENTS.md`). Absent: no rows.                                                                                        |
+| `openEngineFile?(path, checkOnly)` | Opens a file the engine keeps outside the folder (`MEMORY.md`, `instructions.md`, your own skills); `checkOnly` only asks.                                                    |
+| `openInEditor?(path)`              | Opens a file with the default app. Offered only for the types in `utils/openable.json`; the host checks again.                                                                |
+| `resolveDropped?(cwd, p, docs?)`   | Which dropped paths are inside the folder; may also return outside files' first bytes (`files`). `docs` (`maxBytes`, `endings`): such documents come whole. Absent: no drops. |
+| `searchFiles?(cwd, q, n)`          | Fuzzy search over workspace-relative paths (gitignore-aware, bounded). Absent: no search.                                                                                     |
+| `files?`                           | `FilesHost`: `list(cwd, dir)` and `read(cwd, path)`. Absent: no Files pane.                                                                                                   |
+| `git?`                             | `GitHost`: `status(cwd)`, `diff(cwd, path, untracked)`; `trust` when a folder's Git settings run programs. Absent: edits.                                                     |
+| `terminal?`                        | `TerminalHost`: `open`, `write`, `resize`, `close`, `onData`, `onExit`. Absent: no Terminal pane.                                                                             |
+| `reminders?`                       | `RemindersHost`: the app's timers and reminders (`list`, `add`, `cancel`, `done`, `snooze`, `onChange`, `onOpen`). Absent: no page.                                           |
+| `prompts?`                         | Keeps the person's saved prompts (`Persistence`). Absent: no page and no way to save one.                                                                                     |
+| `preview?`                         | `PreviewHost`: a page of a local dev server over the Preview pane (below). Absent: no Preview pane.                                                                           |
+| `settings?`                        | `{ load(), save(all) }` for the user's settings (theme, notifications, defaults). Absent: kept in memory only.                                                                |
+| `chatFolders?`                     | `ChatFolderHost`: folders for chats without one (make, ready, save a copy, delete). Absent: a folder is chosen first.                                                         |
+| `reach?`                           | `ReachHost`: the system-wide shortcut and "Open at login", for Settings > General. Absent: neither row.                                                                       |
+| `engine?`                          | `EngineHost`: `info()`, `diagnostics()`, `restart()`, for Settings > Engine. Absent: the page has no such rows.                                                               |
+| `banner?`                          | `{ label, onAction() }`: a line at the foot of the sidebar, such as "Relaunch to update".                                                                                     |
+| `requestWorkspace?(folder)`        | Asks the host to grant the panes a folder a chat opens in; false: panes show "not an open workspace".                                                                         |
+| `metadata?`                        | `{ load(), save(all) }` for the app's own per-chat names, pins and archive marks. Absent: kept in memory only.                                                                |
+| `drafts?`                          | `{ load(), save(all) }` for unsent message text by chat (text only, bounded). Absent: drafts last until the window closes.                                                    |
+| `memory?`                          | `{ load(), save(all) }` for recent folders (max 10) and the chat last in view. Absent: nothing is restored.                                                                   |
+| `printPage?`                       | Opens the system's print panel, which can save a PDF. Absent: no "Save as PDF…".                                                                                              |
+| `exportText?`, `exportCsv?`        | Save text as Markdown, or a table as CSV, where the user picks in a native dialog. Absent: no such buttons.                                                                   |
+| `notify?(note)`                    | A native notification for a chat out of view: its name and folder, never message text.                                                                                        |
+| `setBadge?(count)`                 | The number of chats that need the user (an approval waits, or a turn ended unseen).                                                                                           |
+| `onNotificationOpen?(h)`           | The host calls `h(sessionId)` when the user opens a notification; returns the unsubscribe.                                                                                    |
 
 The `files`, `git` and `terminal` objects must keep one identity for as long as the shell is mounted
 (define them once, not per render): the terminal tabs end when the `terminal` object changes.
@@ -91,11 +97,15 @@ again: it paints the page in a view with no access to the app. While a dialog, p
 open, or the panel is hidden, the pane asks the host to hide the page (a native view paints above
 the DOM). `native: false` (the playground's `fakePreview()`) shows a placeholder instead.
 
-Settings (⌘, or More > Settings) is a dialog with General (theme, text size, notifications, reopen
-the last chat, and "Check pull requests on GitHub", off at first: the header's pull request chip
+Settings (⌘, or More > Settings) is a window over the chat with its pages in four groups:
+App (General, Chats, Shortcuts), AI (Providers, Models), Agent (Instructions, Memory, Permissions,
+MCP servers, Hooks) and About (Engine, About). A page is offered only when the engine offers what
+it shows. Providers adds one in steps (choose, connect, pick a model, confirm), which the first-run
+setup also uses. The pages: General (theme, text size, notifications, reopen
+the last chat, "Open from anywhere" and "Open at login" where the host has them, and "Check pull requests on GitHub", off at first: the header's pull request chip
 asks GitHub only when it is on), Chats (the mode and model new chats start with, from what the engine reports; a mode that
 would skip approvals is never listed and is dropped from saved settings), Shortcuts (read-only, from
-the tables the keys are handled from), Instructions (your standing instructions, the size left, Save; a file changed elsewhere is said and nothing is overwritten unasked; only when the engine offers it), Memory (the lines in `MEMORY.md`, Everywhere and This project, with add, forget after asking, its path, and the on/off switch when the engine reports one; a choice saved during a chat reads "Remembered: …" there with Forget) and Engine (version and protocol from `initialize`, the binary,
+the tables the keys are handled from), Instructions (your standing instructions, the size left, Save; a file changed elsewhere is said and nothing is overwritten unasked; only when the engine offers it), Memory (the lines in `MEMORY.md`, Everywhere and This project (only Everywhere for a chat without a folder), with add, forget after asking, its path, and the on/off switch when the engine reports one; a choice saved during a chat reads "Remembered: …" there with Forget) and Engine (version and protocol from `initialize`, the binary,
 the redacted output, Restart). Changes apply at once and go through `host.settings`.
 
 ⌘\ (or the header button) splits the chat area in two: a picker chooses a second chat, which has its
@@ -111,7 +121,7 @@ another chat, and its updates keep landing in its own view. The sidebar marks ea
 (spinner), needs you (an approval waits; it stays pending until that chat is opened and answered),
 unread, failed or stopped (a turn ended while you were elsewhere). Names, pins and archive marks are
 the app's own (the engine has none): `host.metadata` keeps them. Delete closes a live chat in the
-engine and hides it from the list; it does not erase the engine's record.
+engine and moves it under Archived, marked as deleted; it does not erase the engine's record.
 
 ### Approvals
 
@@ -207,13 +217,29 @@ pastes and `Ctrl+C` copies when text is selected.
   engine. A change shows "Waiting for the engine" until the engine confirms.
 - Composer: Enter sends, Shift+Enter adds a line, Escape or the Stop button cancels a running turn,
   a leading `/` suggests the engine's commands, skills under their own heading (arrows, Enter/Tab, Escape). "Attach files" in the
-  `+` menu, paste and drop take images (up to 4, 3 MiB each, PNG/JPEG/WebP/GIF, only when the engine
+  `+` menu, paste and drop take images (up to 4, 30 MiB each, PNG/JPEG/WebP/GIF, only when the engine
   says the model accepts them) and text or code files. A file's text goes with the prompt as
   attached context, only when the engine advertises `contextAttach`, within its limits (8 files,
-  16 KB each, 64 KB together); a longer file is cut and its chip says so. Binary files, PDFs and
+  16 KB each, 64 KB together); a longer file is cut and its chip says so. Other binary files and text
   files over 5 MB are refused with the reason. Attached files wait with their chat, in memory only.
   A file dropped from inside the chat's folder becomes a mention instead (the `+` menu and paste
   cannot tell where a file lives, so they attach the text).
+- Documents (PDF, Word, Excel, PowerPoint): the types the engine advertises in
+  `saya.documents.types`, of those the client knows (`DOCUMENT_FORMS`); any other is refused, and
+  an older Office file is told what to be saved as. The file goes whole, as an embedded resource
+  the engine reads (the app never parses it), within the engine's size and count and the request
+  limit. One dropped from inside the folder is attached too, not mentioned. The answer's
+  `_meta.saya.documents` (`name`, `unit`, `pages`, `firstPage`, `lastPage`, `notes`) is what the
+  message says was read and what could not be; refusals are shown in the engine's words and the
+  message goes back to its box. These fields, and never the file or its text, are kept with the
+  chat, so a reopened one shows them again and offers "Attach again". Together they are bounded:
+  the oldest lose all but the names first.
+  One request line may be 1 MiB, or what the engine advertises as `saya.maxRequestBytes`. The whole
+  message is measured as it is written. Images are made to fit beside the rest of it, from the
+  original each time: at most 2048 pixels on the long side, PNG while it fits, then JPEG, then
+  smaller, never larger; the preview stays the original and "Made smaller to send" says so.
+  Location data and notes are taken off images sent unchanged. An animated picture that does not
+  fit is refused. A message that still does not fit stays in the box with the reason.
   Rewind reaches back to before the first message where the engine can, and warns that files
   changed by commands are not put back.
   Search in the sidebar also asks the engine, where it can, for every saved chat holding the
@@ -289,3 +315,9 @@ to run a live turn that stops at an approval card (`/help` gives a short answer)
 - `?theme=dark|light` forces a theme.
 
 Nothing there is real: no engine, no keys, invented paths.
+
+## Formulas
+
+`$…$`, `$$…$$`, `\(…\)` and `\[…\]` in an answer are drawn as formulas; code, addresses and prices
+are left as written. The drawing code and its fonts load with the first formula. Build with
+`woff2Only()` from `woff2-only.mjs`, which ships one font format and keeps fonts out of `data:` URLs.

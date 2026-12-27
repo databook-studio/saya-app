@@ -22,11 +22,15 @@ export function ModelModePicker({ session, onMode, bypass = false }: Props) {
         <>
             {modes.length > 0 && (
                 <span
-                    className="saya-picker"
+                    className="saya-picker saya-picker-fit"
                     data-danger={
                         bypass && dangerousModeId(session.modes) === mode ? 'true' : undefined
                     }
                 >
+                    {/* A select is as wide as its longest choice: this gives the chosen one's width. */}
+                    <span className="saya-picker-sizer" aria-hidden="true">
+                        {modes.find(m => m.id === mode)?.name ?? 'Unavailable'}
+                    </span>
                     <select
                         aria-label="Mode"
                         value={mode && modes.some(m => m.id === mode) ? mode : ''}

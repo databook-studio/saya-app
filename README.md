@@ -8,7 +8,8 @@
 SAYA is a desktop agent for code and everyday work, on Mac and Windows. It works with an AI model on your projects
 and your files, and you bring the model: your own account at a provider, or one that runs on
 your computer. It asks before it changes files or runs commands, unless you choose a mode that
-asks less. It has no database features.
+asks less. A chat can work in a folder you choose, or without one: its files stay with the chat
+until you save them somewhere. It has no database features.
 
 SAYA is in beta. Builds are on this repository's Releases page: one disk image for Macs with
 Apple silicon or Intel, and an installer for 64-bit Windows. The Windows beta is not
@@ -29,6 +30,8 @@ code-signed, so Windows warns before it runs: **More info > Run anyway**.
 - Reads the project's instruction files and skills, and runs the hooks in your own settings.
 - Any supported provider or a local model, with different models for planning, building and
   reviewing if you want.
+- Draws Mermaid diagrams in answers, such as how the parts of a project fit together, and saves
+  them as SVG or PNG.
 
 On Windows there is no sandbox for commands, and Read only mode runs none.
 
@@ -42,15 +45,38 @@ On Windows there is no sandbox for commands, and Read only mode runs none.
     <img src="site/images/team-light.webp" alt="The Team panel in SAYA with two finished workers; the new test file one of them made is open for review, with an Apply button." />
 </picture>
 
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/diagram-dark.webp" />
+    <img src="site/images/diagram-light.webp" alt="An answer in SAYA with a flowchart showing how the parts of a recipe project depend on each other, drawn in the chat." />
+</picture>
+
 ## For everything else
 
 It sums up and writes documents, sorts and renames files with commands you approve, reads web
 pages you give it, and uses your skills, MCP servers and plugins. More worked examples, with
 what to type, are on [the website](https://saya.databookstudio.com/examples.html).
 
+- A chat without a folder, when there are no files to start from.
+- Pictures you attach (large ones are made smaller, and location data is removed from JPEG, PNG
+  and WebP), formulas drawn as formulas, tables saved as CSV and
+  chats saved as PDF.
+- PDF, Word, Excel and PowerPoint files you attach: their text is read, and the chat says what
+  could not be.
+- Timers and reminders, set on their own page or asked for in a chat. They go off while SAYA is
+  running.
+- Saved prompts, and a few suggestions in an empty chat.
+- MCP servers and web search (Brave or your own SearXNG) set up in Settings.
+- If you turn them on: a shortcut that opens SAYA from anywhere, opening at login, and running
+  on when its window is closed.
+
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/images/chat-dark.webp" />
     <img src="site/images/chat-light.webp" alt="SAYA with a list of chats on the left and, in the open one, an answer that sums up household notes and a budget as a short list and a table." />
+</picture>
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/images/reminders-dark.webp" />
+    <img src="site/images/reminders-light.webp" alt="The Reminders page in SAYA with three reminders waiting, such as watering the tomatoes every day, and a form for a new timer." />
 </picture>
 
 In Ask mode, SAYA shows you a file change and waits until you allow or reject it.

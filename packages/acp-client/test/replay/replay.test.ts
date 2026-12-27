@@ -31,7 +31,7 @@ describe.each(transcripts.map(path => [transcriptName(path), path] as const))(
             expect(failures).toEqual([])
             const malformed = events.filter(e => e.type === 'protocol_error')
             expect(malformed).toEqual([])
-            // Saya extension notifications (a child session's progress) are not yet parsed by the
+            // SAYA extension notifications (a child session's progress) are not yet parsed by the
             // client; any other unknown notification is still a failure.
             const unknown = events.filter(
                 e => e.type === 'notification' && !e.method.startsWith('_saya/')
@@ -52,6 +52,8 @@ function isRecordedError(entries: ReturnType<typeof loadTranscript>, at: number)
     const id = entries[at]?.frame.id
     return entries.some(e => e.dir === 'agent' && e.frame.id === id && 'error' in e.frame)
 }
+
+const OPEN_XML = 'application/vnd.openxmlformats-officedocument.'
 
 describe('e2_context_attach', () => {
     it('sends no client capabilities and attaches the context under _meta.saya.context', async () => {
@@ -74,12 +76,23 @@ describe('e2_context_attach', () => {
             bypass: { allowed: false },
             commands: { byFolder: true },
             contextAttach: { maxItems: 8, maxItemBytes: 16384, maxTotalBytes: 65536 },
+            documents: {
+                maxBytes: 10485760,
+                maxDocuments: 4,
+                maxPages: 300,
+                types: expect.arrayContaining([
+                    'application/pdf',
+                    `${OPEN_XML}spreadsheetml.sheet`,
+                ]),
+            },
             insertText: { targets: ['cursor', 'newCell'], maxBytes: 65536 },
             instructions: { maxBytes: 16384 },
+            maxRequestBytes: 20971520,
             memory: { add: true, forget: true, scopes: ['everywhere', 'project'] },
             phaseModels: { version: 2 },
             sessionSearch: { maxHits: 50, maxQueryChars: 100, minQueryChars: 2 },
             skills: { byFolder: true, maxSkills: 50 },
+            spending: expect.objectContaining({ maxPrices: 50, nearPercent: 80 }),
         })
     })
 })

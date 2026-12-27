@@ -41,6 +41,15 @@ fn destructive_commands_ask_natively_before_acting() {
 }
 
 #[test]
+fn copy_commands_act_only_on_recorded_copies_and_removal_asks_first() {
+    for name in ["worktree_state", "worktree_remove_clean", "worktree_reveal"] {
+        assert!(body(name).contains("copy_of(&ws, &path)"), "{name}");
+    }
+    let remove = body("worktree_remove_clean");
+    assert!(remove.find("ask(").unwrap() < remove.find("worktree::remove_clean").unwrap());
+}
+
+#[test]
 fn no_command_takes_a_program_a_ref_or_a_flag_from_the_webview_for_worktrees() {
     // create takes the folder and the first prompt as a hint; the name is built in Rust from
     // a sanitised slug of it, and the hint reaches nothing else.

@@ -70,3 +70,7 @@
     color: var(--saya-text-secondary);
     font-size: var(--saya-text-sm);
 }
+
+.saya-avatar::before {
+    content: attr(data-letter);
+}

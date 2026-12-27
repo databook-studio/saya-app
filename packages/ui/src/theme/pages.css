@@ -46,23 +46,6 @@
     resize: vertical;
 }
 
-.saya-pages-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--saya-space-sm);
-}
-
-.saya-pages-line {
-    flex: 1;
-    min-width: 0;
-    padding: var(--saya-space-xs) var(--saya-space-sm);
-    background: var(--saya-bg-primary);
-    color: var(--saya-text-primary);
-    font: inherit;
-    border: 1px solid var(--saya-border);
-    border-radius: var(--saya-radius-row);
-}
-
 .saya-remembered {
     display: flex;
     align-items: center;
@@ -70,10 +53,6 @@
     margin: 0;
     color: var(--saya-text-secondary);
     font-size: var(--saya-text-sm);
-}
-
-.saya-settings-rows + .saya-pages-actions {
-    margin-top: var(--saya-space-sm);
 }
 
 .saya-session-snippet {

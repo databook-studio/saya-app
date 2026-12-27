@@ -7,6 +7,9 @@ import {
     type AskUserRequest,
 } from '@saya/acp-client'
 import { Observable } from './observable'
+import { reminderAnswers } from '../reminders/answers'
+import { ReminderLog, setRemindersLog } from '../reminders/log'
+import type { RemindersHost } from '../reminders/types'
 
 /** Questions that may wait at once. A model asking past this gets a skip, not a growing queue. */
 export const MAX_PENDING_QUESTIONS = 16
@@ -74,13 +77,32 @@ export class QuestionBroker extends Observable<readonly PendingQuestion[]> {
 
 const brokers = new WeakMap<AcpClient, QuestionBroker>()
 
+const declared = new WeakSet<AcpClient>()
+
+/** Whether this client told the engine, as it started, that the app can set reminders. */
+export const declaresReminders = (client: AcpClient): boolean => declared.has(client)
+
 /**
  * A client that can show the agent's questions. Questions are advertised at `initialize`, so
  * the broker has to exist before the client does; the shell finds it again with `questionsFor`.
  */
-export function createChatClient(options: Omit<AcpClientOptions, 'handlers'>): AcpClient {
+export function createChatClient({
+    reminders,
+    ...options
+}: Omit<AcpClientOptions, 'handlers'> & {
+    /** Present when the app keeps reminders and the model may set them. */
+    reminders?: { host: RemindersHost; enabled: () => Promise<boolean> } | undefined
+}): AcpClient {
     const broker = new QuestionBroker()
-    const client = new AcpClient({ ...options, handlers: { askUser: broker.handler } })
+    const log = new ReminderLog()
+    const reminder = reminders && reminderAnswers(reminders.host, reminders.enabled, log)
+    const client = new AcpClient({
+        ...options,
+        spendingNotices: true,
+        handlers: { askUser: broker.handler, ...(reminder ? { reminder } : {}) },
+    })
+    setRemindersLog(client, log)
+    if (reminder) declared.add(client)
     brokers.set(client, broker)
     return client
 }

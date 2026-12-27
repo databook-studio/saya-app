@@ -14,13 +14,13 @@ async function mount(
     const view = render(
         <ChatShell client={setup.client} workspace="/work/notes" host={base} {...over} />
     )
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Message' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
     const root = view.container.querySelector('.saya-root')!
     return { ...view, ...setup, root }
 }
 
 const say = (text: string) =>
-    userEvent.type(screen.getByRole('combobox', { name: 'Message' }), `${text}{Enter}`)
+    userEvent.type(screen.getByRole('textbox', { name: 'Message' }), `${text}{Enter}`)
 const press = (init: KeyboardEventInit) => fireEvent.keyDown(window, init)
 
 describe('ChatShell: frame', () => {
@@ -172,7 +172,7 @@ describe('ChatShell: frame', () => {
         await mount()
         await userEvent.click(screen.getByRole('button', { name: 'New chat in launch-site' }))
         expect(
-            screen.getByText('Ask a question or give Saya a task in launch-site.')
+            screen.getByText('Ask a question or give SAYA a task in launch-site.')
         ).toBeInTheDocument()
     })
 
@@ -196,8 +196,8 @@ describe('ChatShell: frame', () => {
     it('opens the about dialog from the More menu', async () => {
         await mount()
         await userEvent.click(screen.getByRole('button', { name: 'More' }))
-        await userEvent.click(await screen.findByRole('menuitem', { name: 'About Saya' }))
-        expect(await screen.findByRole('dialog', { name: 'About Saya' })).toBeInTheDocument()
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'About SAYA' }))
+        expect(await screen.findByRole('dialog', { name: 'About SAYA' })).toBeInTheDocument()
         await userEvent.keyboard('{Escape}')
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     })
@@ -210,7 +210,7 @@ describe('ChatShell: frame', () => {
         })
         await mount({ host: { ...base, about: { info } } })
         await userEvent.click(screen.getByRole('button', { name: 'More' }))
-        await userEvent.click(await screen.findByRole('menuitem', { name: 'About Saya' }))
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'About SAYA' }))
         const dialog = await screen.findByRole('dialog', { name: 'Settings' })
         expect(await within(dialog).findByText('0.1.0 Beta')).toBeInTheDocument()
         expect(within(dialog).getByText('0.5.10')).toBeInTheDocument()
@@ -220,7 +220,7 @@ describe('ChatShell: frame', () => {
         await mount()
         await userEvent.click(screen.getByRole('button', { name: 'Add' }))
         await userEvent.click(await screen.findByRole('menuitem', { name: 'Slash commands' }))
-        expect(screen.getByRole('combobox', { name: 'Message' })).toHaveValue('/')
+        expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('/')
     })
 })
 
@@ -253,7 +253,7 @@ describe('ChatShell: images', () => {
             applyAccept: false,
         })
         expect(
-            await screen.findByText('This engine cannot take attached files.')
+            await screen.findByText(/was not attached: this engine cannot take attached files\./)
         ).toBeInTheDocument()
     })
 })

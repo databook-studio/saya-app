@@ -1,8 +1,10 @@
+import type { Again } from '../state/sent-parts'
 import type { FindSignal } from './FindBar'
 import { ArrowDown, Loader2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { SessionView } from '../state/types'
-import { baseName } from '../utils/format'
+import { TranscriptChat } from '../reminders/ReminderCard'
+import { baseName, isChatFolder } from '../utils/format'
 import { Find } from './FindBar'
 import type { MessageOps } from './message-ops'
 import { OpeningNote, OpenFailed } from './OpeningNote'
@@ -13,14 +15,20 @@ import { useStickToBottom } from './useStickToBottom'
 type Props = {
     session: SessionView | undefined
     folder?: string
+    /** Shown instead of the usual opening words while there is nothing in the chat. */
+    intro?: ReactNode
+    /** Things to start with, under the usual opening words. */
+    suggestions?: ReactNode
     onOpenLink: (url: string) => void
     onShowActivity?: () => void
     /** Opens a file in the Changes pane. Absent: nothing links to it. */
     onShowChange?: (path: string) => void
+    /** Opens a file (relative to the folder) in the Files pane. */
+    onShowFile?: ((path: string) => void) | undefined
     /** Edit and resend: your message goes back to the composer. Absent: no such button. */
-    onEdit?: (text: string) => void
+    onEdit?: (text: string, again?: Again) => void
     /** Retry: resend the prompt before the last reply. Absent: no such button. */
-    onRetry?: (prompt: string) => void
+    onRetry?: (prompt: string, again?: Again) => void
     /** Rewind and fork on named messages. Absent: no such buttons. */
     history?: MessageOps
     /** Sends the failed turn's message again. */
@@ -31,6 +39,8 @@ type Props = {
     onReload?: () => void
     /** Rendered after the last row: the approval card. */
     children?: ReactNode
+    /** A question or an approval is waiting for the person: nothing is being worked on. */
+    waiting?: boolean
     /** Changes when the tail changes, so the view follows it while the user is at the end. */
     tailKey?: unknown
     /** Changes each time the user asks to find in this conversation. */
@@ -52,9 +62,12 @@ function lastSent(session: SessionView | undefined): string | undefined {
 export function Transcript({
     session,
     folder,
+    intro,
+    suggestions,
     onOpenLink,
     onShowActivity,
     onShowChange,
+    onShowFile,
     onEdit,
     onRetry,
     history,
@@ -64,6 +77,7 @@ export function Transcript({
     onReload,
     onRetryFailed,
     findSignal,
+    waiting = false,
 }: Props) {
     const ref = useRef<HTMLDivElement>(null)
     const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
@@ -91,30 +105,27 @@ export function Transcript({
                 onScroll={onScroll}
             >
                 <div className="saya-transcript-inner">
-                    {(!items || items.length === 0) && !loading && failed === undefined && (
-                        <div className="saya-hero">
-                            <h2>What should we work on?</h2>
-                            <p>
-                                {folder
-                                    ? `Ask a question or give Saya a task in ${baseName(folder)}.`
-                                    : 'Ask a question or give Saya a task to begin.'}
-                            </p>
-                        </div>
-                    )}
+                    {(!items || items.length === 0) &&
+                        !loading &&
+                        failed === undefined &&
+                        (intro ?? <Hero folder={folder}>{suggestions}</Hero>)}
                     {session && (
-                        <RowList
-                            session={session}
-                            dismissed={dismissed}
-                            onDismiss={dismiss}
-                            onOpenLink={onOpenLink}
-                            onShowActivity={onShowActivity}
-                            folder={folder}
-                            onShowChange={onShowChange}
-                            onEdit={onEdit}
-                            onRetry={onRetry}
-                            onRetryFailed={onRetryFailed}
-                            ops={history}
-                        />
+                        <TranscriptChat.Provider value={session}>
+                            <RowList
+                                session={session}
+                                dismissed={dismissed}
+                                onDismiss={dismiss}
+                                onOpenLink={onOpenLink}
+                                onShowActivity={onShowActivity}
+                                folder={folder}
+                                onShowChange={onShowChange}
+                                onShowFile={onShowFile}
+                                onEdit={onEdit}
+                                onRetry={onRetry}
+                                onRetryFailed={onRetryFailed}
+                                ops={history}
+                            />
+                        </TranscriptChat.Provider>
                     )}
                     <PlanCard entries={plan} running={running} />
                     {loading && <OpeningNote />}
@@ -124,8 +135,14 @@ export function Transcript({
                     {children}
                     {running && (
                         <p className="saya-working" role="status">
-                            <Loader2 size={14} aria-hidden="true" className="saya-spin" />
-                            {session.turn.status === 'cancelling' ? 'Stopping' : 'Working'}
+                            {!waiting && (
+                                <Loader2 size={14} aria-hidden="true" className="saya-spin" />
+                            )}
+                            {waiting
+                                ? 'Waiting for you'
+                                : session.turn.status === 'cancelling'
+                                  ? 'Stopping'
+                                  : 'Working'}
                             {session.retry && <span className="saya-retry">{session.retry}</span>}
                         </p>
                     )}
@@ -138,6 +155,24 @@ export function Transcript({
                     Jump to latest
                 </button>
             )}
+        </div>
+    )
+}
+
+/** The opening words of an empty chat. */
+function Hero({ folder, children }: { folder: string | undefined; children?: ReactNode }) {
+    return (
+        <div className="saya-hero">
+            <h2>What should we work on?</h2>
+            <p>SAYA helps with code and with everyday work.</p>
+            <p>
+                {folder && isChatFolder(folder)
+                    ? 'Ask a question or give SAYA a task. Files stay in this chat until you save them to a folder.'
+                    : folder
+                      ? `Ask a question or give SAYA a task in ${baseName(folder)}.`
+                      : 'Ask a question or give SAYA a task to begin.'}
+            </p>
+            {children}
         </div>
     )
 }

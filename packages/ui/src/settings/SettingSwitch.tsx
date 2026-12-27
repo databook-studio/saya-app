@@ -3,6 +3,7 @@ import { useLoad } from '../panel/useLoad'
 import { LAYER_TEXT } from '../providers/advanced-model'
 import { ReviewStep } from '../setup/ReviewStep'
 import type { SetupApiV2 } from '../setup/types'
+import { Group, SwitchRow } from './kit'
 
 type Props = {
     api: SetupApiV2
@@ -39,21 +40,20 @@ export function SettingSwitch({ api, restart, field, label, hint, danger = false
             />
         )
     return (
-        <div className="saya-field" data-danger={danger && current.value ? 'true' : undefined}>
-            <label className="saya-field-main">
-                <span className="saya-field-label">{label}</span>
-                <input
-                    type="checkbox"
-                    role="switch"
-                    checked={current.value}
-                    disabled={!current.editable}
-                    onChange={event => setNext(event.target.checked)}
-                />
-            </label>
-            <p className="saya-field-hint">{hint}</p>
-            {!current.editable && (
-                <p className="saya-field-hint">{`Set by ${LAYER_TEXT[current.layer]}`}</p>
-            )}
-        </div>
+        <Group>
+            <SwitchRow
+                label={label}
+                help={hint}
+                checked={current.value}
+                disabled={!current.editable}
+                danger={danger && current.value}
+                onChange={setNext}
+                extra={
+                    !current.editable && (
+                        <p className="saya-help">{`Set by ${LAYER_TEXT[current.layer]}`}</p>
+                    )
+                }
+            />
+        </Group>
     )
 }

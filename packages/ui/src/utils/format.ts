@@ -7,8 +7,25 @@ export function formatTokens(n: number): string {
 
 const trim = (n: number): string => (n >= 100 ? n.toFixed(0) : n.toFixed(1)).replace(/\.0$/, '')
 
-/** The last path segment, for display. The full path stays in a tooltip. */
+let chatsRoot: string | undefined
+
+/** Where the shell keeps the folders of chats without one. There is one shell to a window. */
+export function setChatsRoot(root: string | undefined): void {
+    chatsRoot = root || undefined
+}
+
+/** A folder the shell made for a chat without one, or the place that holds them. */
+export function isChatFolder(path: string): boolean {
+    if (!chatsRoot || !path.startsWith(chatsRoot)) return false
+    return /^([\\/][^\\/]+)?$/.test(path.slice(chatsRoot.length))
+}
+
+/**
+ * The last path segment, for display (the full path stays in a tooltip). A chat without a
+ * folder has one only the shell cares about, so it is not named.
+ */
 export function baseName(path: string): string {
+    if (isChatFolder(path)) return 'No folder'
     const parts = path.split(/[\\/]+/).filter(Boolean)
     return parts[parts.length - 1] ?? path
 }

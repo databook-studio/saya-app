@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ModelProfile } from '@saya/acp-client'
+import { Select } from '../settings/kit'
 import { addFallback, MAIN_MODEL, MAX_FALLBACK, moveFallback } from './review-model'
 
 type Props = {
@@ -22,7 +23,7 @@ export function FallbackList({ list, profiles, locked, onChange }: Props) {
     ]
     const full = list.length >= MAX_FALLBACK
     return (
-        <div>
+        <div className="saya-fallback">
             <ol className="saya-fallback-list" aria-label="Fallback models">
                 {list.map((entry, index) => (
                     <li key={entry} className="saya-fallback-row">
@@ -63,11 +64,10 @@ export function FallbackList({ list, profiles, locked, onChange }: Props) {
                     </li>
                 ))}
             </ol>
-            {list.length === 0 && <p className="saya-empty">No fallback models.</p>}
+            {list.length === 0 && <p className="saya-help">No fallback models.</p>}
             {!locked && (
-                <div className="saya-field-actions">
-                    <select
-                        className="saya-input"
+                <div className="saya-actions">
+                    <Select
                         aria-label="Add a fallback model"
                         value={pick}
                         disabled={full}
@@ -79,7 +79,7 @@ export function FallbackList({ list, profiles, locked, onChange }: Props) {
                                 {nameOf(name)}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                     <button
                         type="button"
                         className="saya-btn"
@@ -91,9 +91,7 @@ export function FallbackList({ list, profiles, locked, onChange }: Props) {
                     >
                         Add fallback
                     </button>
-                    {full && (
-                        <span className="saya-field-hint">{`Up to ${MAX_FALLBACK} models.`}</span>
-                    )}
+                    {full && <span className="saya-help">{`Up to ${MAX_FALLBACK} models.`}</span>}
                 </div>
             )}
         </div>

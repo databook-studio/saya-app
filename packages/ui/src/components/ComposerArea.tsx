@@ -1,5 +1,7 @@
+import { offered } from '../composer/slash'
+import { useNoGit } from '../composer/useNoGit'
 import type { AvailableCommand } from '@saya/acp-client'
-import { useEffect, useMemo, useRef } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 import {
     AttachMenu,
     AttachmentTray,
@@ -22,9 +24,11 @@ import { useAttachments } from '../composer/useAttachments'
 import type { ContextSlot } from '../composer/ComposerFooter'
 import { useComposerFlow } from '../composer/useComposerFlow'
 import { contextFigures } from '../state/selectors'
+import { ProviderNeededContext } from '../transcript/provider-settings'
 import type { ChatActions } from '../state/chat-actions'
 import type { SessionView, StoreState } from '../state/types'
 import type { ChatHost } from './types'
+import { isChatFolder } from '../utils/format'
 import { usePhaseControls } from './usePhaseControls'
 import { useFileDrop } from './useFileDrop'
 import type { Insertion } from './useReview'
@@ -35,7 +39,7 @@ type Props = {
     state: StoreState
     host?: ChatHost
     /** Text to put in the draft and focus, once per `seq` (Edit and resend). */
-    fill?: { text: string; seq: number }
+    fill?: { text: string; seq: number; unlessTyped?: boolean }
     /** The chat's context popover around the ring. */
     context?: ContextSlot
     /** Text to add to the draft once (each new `seq`), after what is already typed. */
@@ -59,6 +63,7 @@ export function ComposerArea({
     folderCommands,
 }: Props) {
     const flow = useComposerFlow(store.outbox, session)
+    const setUp = useContext(ProviderNeededContext)
     const { text: draft, setDraft } = flow
     // "Edit and resend" and a comment from the Changes pane each apply once; one made before
     // this mounted belongs to whoever was showing then.
@@ -67,7 +72,8 @@ export function ComposerArea({
     useEffect(() => {
         if (fill && fill.seq !== filled.current) {
             filled.current = fill.seq
-            setDraft(fill.text)
+            const typed = fill.unlessTyped && store.outbox.book.get(flow.id).text.trim()
+            if (!typed) setDraft(fill.text)
         }
         if (insertion && insertion.seq !== applied.current) {
             applied.current = insertion.seq
@@ -78,25 +84,32 @@ export function ComposerArea({
     const attachments = useAttachments(store.outbox.book, flow.id, {
         images: state.features.image,
         files: state.features.attach,
+        documents: state.features.documents,
+        room: () => store.outbox.imageRoom(flow.id),
     })
     const cwd = session?.cwd || state.workspace
+    const noFolder = cwd ? isChatFolder(cwd) : Boolean(state.chatsRoot)
+    const noGit = useNoGit(host?.git, noFolder ? '' : cwd, session?.turn.status ?? 'idle')
     const wrap = useRef<HTMLDivElement>(null)
     useFileDrop({
         host,
         area: wrap,
-        cwd,
+        // Before its first message a chat without a folder has none to drop into yet.
+        cwd: cwd || state.chatsRoot || '',
+        documents: state.features.documents,
         onMention: flow.addMention,
         onFiles: attachments.addRead,
         onNotice: attachments.refuse,
     })
     const history = useMemo(() => promptsOf(session?.items), [session?.items])
-    const search = host?.searchFiles
+    const search = cwd ? host?.searchFiles : undefined
     const searchFiles = useMemo(
         () => (search ? (query: string, limit: number) => search(cwd, query, limit) : undefined),
         [search, cwd]
     )
     const disabledReason = state.engine.state !== 'ready' ? 'The engine is not ready.' : undefined
-    const canAttach = state.features.image || state.features.attach !== undefined
+    const { image, attach, documents } = state.features
+    const canAttach = image || attach !== undefined || documents !== undefined
     const models = useMemo(
         () => ({
             facts: (provider?: string) => store.modelFacts(provider),
@@ -108,7 +121,7 @@ export function ComposerArea({
 
     const phase = usePhaseControls(store, session, state.features)
     const controls = useControls(store, session, state, cwd)
-    const bypass = state.features.bypass === true
+    const bypass = state.features.bypass === true && !noFolder
     const choice = useModeChoice(controls.view, bypass, controls.onMode)
 
     return (
@@ -123,15 +136,17 @@ export function ComposerArea({
                 onSend={flow.send}
                 onStop={() => void store.cancel()}
                 focusSignal={fill?.seq}
+                startHere={!state.activeId && Boolean(state.chatsRoot)}
                 turn={session?.turn.status ?? 'idle'}
-                commands={session?.commands ?? folderCommands ?? []}
+                commands={offered(session?.commands ?? folderCommands ?? [], noFolder, noGit)}
                 history={history}
                 searchFiles={searchFiles}
                 onMention={flow.addMention}
                 onLargePaste={flow.addPaste}
                 onFiles={files => void attachments.add(files)}
                 disabledReason={disabledReason}
-                holdSend={state.opening || session?.load !== undefined}
+                setUp={setUp}
+                holdSend={state.opening || session?.load !== undefined || attachments.preparing}
                 hasAttachments={
                     attachments.items.length > 0 ||
                     attachments.files.length > 0 ||
@@ -151,6 +166,11 @@ export function ComposerArea({
                         <MentionChips paths={flow.mentions} onRemove={flow.removeMention} />
                         <PasteChips texts={flow.pastes} onRemove={flow.removePaste} />
                         <AttachmentTray items={attachments.items} onRemove={attachments.remove} />
+                        {attachments.preparing && (
+                            <p role="status" className="saya-composer-hint">
+                                Reading the attachment…
+                            </p>
+                        )}
                         <FileChips files={attachments.files} onRemove={attachments.remove} />
                     </>
                 }
@@ -170,6 +190,7 @@ export function ComposerArea({
                         canAttach={canAttach}
                         onFiles={files => void attachments.add(files)}
                         onSlash={() => setDraft('/')}
+                        text={draft}
                     />
                 }
             />
@@ -181,6 +202,7 @@ export function ComposerArea({
                         place={place}
                         host={host}
                         folder={cwd}
+                        noFolder={noFolder}
                         started={session !== undefined}
                         running={session !== undefined && session.turn.status !== 'idle'}
                     />
@@ -188,8 +210,13 @@ export function ComposerArea({
                 mode={
                     <ModelModePicker session={controls.view} onMode={choice.pick} bypass={bypass} />
                 }
-                phaseChips={phase.review}
+                phaseChips={noFolder ? undefined : phase.review}
                 context={context}
+                onReadSpending={
+                    session && state.features.spending
+                        ? () => store.readSpending(session.sessionId)
+                        : undefined
+                }
                 onCompact={() => void store.send('/compact')}
             />
         </div>

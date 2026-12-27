@@ -79,3 +79,11 @@ describe('the committed list', () => {
         expect(committed).toMatch(/^saya-cli \d+\.\d+\.\d+: Apache-2\.0$/m)
     })
 })
+
+describe('the maths fonts', () => {
+    it('are listed under their own licence, which the package file does not mention', () => {
+        const committed = read('apps/desktop/THIRD-PARTY-NOTICES.txt')
+        expect(committed).toMatch(/^KaTeX fonts [\d.]+: OFL-1\.1$/m)
+        expect(committed).toContain('SIL OPEN FONT LICENSE Version 1.1')
+    })
+})

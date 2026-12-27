@@ -69,6 +69,11 @@ description = "Show the native folder chooser from Rust and record the user's pi
 commands.allow = ["pick_workspace"]
 
 [[permission]]
+identifier = "allow-pick-program"
+description = "Show the native file chooser for an MCP server's program; returns the path, grants nothing."
+commands.allow = ["pick_program"]
+
+[[permission]]
 identifier = "allow-workspace-request"
 description = "Ask the user, with a native question, to open a folder the app does not know; true only if already a workspace or the user agrees."
 commands.allow = ["workspace_request"]
@@ -107,6 +112,21 @@ commands.allow = ["drop_resolve"]
 identifier = "allow-export-markdown"
 description = "Save a chat as a Markdown file: the user picks the place in a native save dialog shown by Rust; the webview sends no path."
 commands.allow = ["export_markdown"]
+
+[[permission]]
+identifier = "allow-export-csv"
+description = "Save a table as a CSV file: the user picks the place in a native save dialog shown by Rust; the webview sends no path."
+commands.allow = ["export_csv"]
+
+[[permission]]
+identifier = "allow-export-picture"
+description = "Save a diagram as SVG or PNG to a file chosen in a native dialog."
+commands.allow = ["export_picture"]
+
+[[permission]]
+identifier = "allow-print-window"
+description = "Open the system print panel for the window, to print a chat or save it as PDF."
+commands.allow = ["print_window"]
 
 [[permission]]
 identifier = "allow-git-branch"
@@ -254,6 +274,21 @@ description = "Remove an app-created worktree and its app-created branch after n
 commands.allow = ["worktree_remove"]
 
 [[permission]]
+identifier = "allow-worktree-state"
+description = "Say how many uncommitted files and unmerged commits an app-created worktree holds."
+commands.allow = ["worktree_state"]
+
+[[permission]]
+identifier = "allow-worktree-remove-clean"
+description = "Remove an app-created worktree only when nothing would be lost, after a native confirmation."
+commands.allow = ["worktree_remove_clean"]
+
+[[permission]]
+identifier = "allow-worktree-reveal"
+description = "Show an app-created worktree in the file manager."
+commands.allow = ["worktree_reveal"]
+
+[[permission]]
 identifier = "allow-preview-show"
 description = "Show the unprivileged preview webview over the panel (http on this computer only; the address is re-validated in Rust)."
 commands.allow = ["preview_show"]
@@ -308,6 +343,96 @@ identifier = "allow-update-install"
 description = "Stop the engine, install the verified update and relaunch, on the user's click."
 commands.allow = ["update_install"]
 
+[[permission]]
+identifier = "allow-reach-status"
+description = "Read whether the system-wide shortcut and the login entry are on."
+commands.allow = ["reach_status"]
+
+[[permission]]
+identifier = "allow-reach-set-shortcut"
+description = "Set or turn off the system-wide shortcut that shows and hides the window: a checked key combination with a modifier."
+commands.allow = ["reach_set_shortcut"]
+
+[[permission]]
+identifier = "allow-reach-set-login"
+description = "Add or remove this app's own login entry. No path or argument comes from the page."
+commands.allow = ["reach_set_login"]
+
+[[permission]]
+identifier = "allow-chats-root"
+description = "Where the app keeps chats without a folder. Read only."
+commands.allow = ["chats_root"]
+
+[[permission]]
+identifier = "allow-chat-folder-create"
+description = "Make a new folder for a chat without one. The shell names it; no argument comes from the page."
+commands.allow = ["chat_folder_create"]
+
+[[permission]]
+identifier = "allow-chat-folder-open"
+description = "Ready a chat's folder the app made; says whether its files are gone."
+commands.allow = ["chat_folder_open"]
+
+[[permission]]
+identifier = "allow-chat-folder-save"
+description = "Copy a chat's files into a folder chosen in a native dialog. Writes over nothing."
+commands.allow = ["chat_folder_save"]
+
+[[permission]]
+identifier = "allow-chat-folder-delete"
+description = "Delete a chat's folder the app made; asks in a native dialog when it holds files."
+commands.allow = ["chat_folder_delete"]
+
+[[permission]]
+identifier = "allow-chat-folder-confirm-delete"
+description = "Ask in a native dialog about deleting a chat's folder; removes nothing."
+commands.allow = ["chat_folder_confirm_delete"]
+
+[[permission]]
+identifier = "allow-reminders-list"
+description = "Read the timers and reminders."
+commands.allow = ["reminders_list"]
+
+[[permission]]
+identifier = "allow-reminders-add"
+description = "Set a timer or a reminder (bounded and checked by the shell)."
+commands.allow = ["reminders_add"]
+
+[[permission]]
+identifier = "allow-reminders-cancel"
+description = "Stop a timer or a reminder."
+commands.allow = ["reminders_cancel"]
+
+[[permission]]
+identifier = "allow-reminders-done"
+description = "Mark a due reminder as seen."
+commands.allow = ["reminders_done"]
+
+[[permission]]
+identifier = "allow-reminders-snooze"
+description = "Ask to be reminded again in 10 minutes."
+commands.allow = ["reminders_snooze"]
+
+[[permission]]
+identifier = "allow-reminders-allow-model"
+description = "Let chats set reminders, or stop letting them."
+commands.allow = ["reminders_allow_model"]
+
+[[permission]]
+identifier = "allow-reminders-chat-list"
+description = "Read the timers and reminders set in one chat, for its model."
+commands.allow = ["reminders_chat_list"]
+
+[[permission]]
+identifier = "allow-reminders-chat-cancel"
+description = "Stop one set in one chat, for its model."
+commands.allow = ["reminders_chat_cancel"]
+
+[[permission]]
+identifier = "allow-reach-set-keep-running"
+description = "Choose whether closing the window keeps SAYA running."
+commands.allow = ["reach_set_keep_running"]
+
 [[set]]
 identifier = "allow-app-commands"
 description = "Every command the main window may call."
@@ -324,11 +449,15 @@ permissions = [
     "allow-app-store-save",
     "allow-app-set-badge",
     "allow-pick-workspace",
+    "allow-pick-program",
     "allow-workspace-request",
     "allow-files-list",
     "allow-files-read",
     "allow-files-search",
     "allow-export-markdown",
+    "allow-export-csv",
+    "allow-export-picture",
+    "allow-print-window",
     "allow-drop-resolve",
     "allow-keep-awake",
     "allow-tray-set-state",
@@ -338,6 +467,14 @@ permissions = [
     "allow-update-download",
     "allow-update-install",
     "allow-notify-chat",
+    "allow-reminders-list",
+    "allow-reminders-allow-model",
+    "allow-reminders-chat-list",
+    "allow-reminders-chat-cancel",
+    "allow-reminders-add",
+    "allow-reminders-cancel",
+    "allow-reminders-done",
+    "allow-reminders-snooze",
     "allow-git-branch",
     "allow-git-status",
     "allow-git-diff",
@@ -367,6 +504,9 @@ permissions = [
     "allow-worktree-create",
     "allow-worktree-list",
     "allow-worktree-remove",
+    "allow-worktree-state",
+    "allow-worktree-remove-clean",
+    "allow-worktree-reveal",
     "allow-preview-show",
     "allow-preview-bounds",
     "allow-preview-hide",
@@ -374,4 +514,14 @@ permissions = [
     "allow-preview-step",
     "allow-smoke-config",
     "allow-smoke-finish",
+    "allow-reach-status",
+    "allow-reach-set-shortcut",
+    "allow-reach-set-login",
+    "allow-reach-set-keep-running",
+    "allow-chats-root",
+    "allow-chat-folder-create",
+    "allow-chat-folder-open",
+    "allow-chat-folder-save",
+    "allow-chat-folder-delete",
+    "allow-chat-folder-confirm-delete",
 ]

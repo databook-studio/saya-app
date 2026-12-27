@@ -3,7 +3,7 @@ import type { FileHost } from '../pages/FileActions'
 import type { ChatPages } from '../settings'
 import type { SayaStore } from '../state/store'
 import type { SessionView, StoreState } from '../state/types'
-import { baseName } from '../utils/format'
+import { baseName, isChatFolder } from '../utils/format'
 
 /**
  * What the per-chat settings pages do to the chat in view. Each call goes to the engine and the
@@ -28,10 +28,11 @@ export function useChatPages(
     }, [store, open, id, mcp, memory])
     const details = id ? state.sessions[id]?.details : undefined
     const cwd = session?.cwd ?? ''
-    const folder = baseName(cwd)
+    const own = isChatFolder(cwd)
+    const folder = own ? 'this chat' : baseName(cwd)
     return useMemo<ChatPages>(() => {
         const { saya } = store.client
-        const pages: ChatPages = { sessionId: id, folder, cwd, files, details }
+        const pages: ChatPages = { sessionId: id, folder, noFolder: own, cwd, files, details }
         if (instructions)
             pages.instructions = {
                 key: saya,
@@ -61,11 +62,14 @@ export function useChatPages(
             }
             if (store.client.capabilities?.saya.memory?.add)
                 pages.memory.add = async (text, everywhere) => {
+                    // Its folder is the app's own: there is no project to remember it for.
+                    if (own && !everywhere)
+                        throw new Error('A chat without a folder has no project to remember for.')
                     const { added } = await saya.memoryAdd(id, text, everywhere)
                     await store.refreshDetails(id)
                     return added
                 }
         }
         return pages
-    }, [store, id, folder, cwd, files, details, mcp, grants, memory, instructions])
+    }, [store, id, own, folder, cwd, files, details, mcp, grants, memory, instructions])
 }

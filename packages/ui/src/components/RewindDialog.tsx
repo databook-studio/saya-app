@@ -8,11 +8,15 @@ import { RewindScopes } from './RewindScopes'
 export type RewindDialogProps = {
     /** The scopes the engine advertised. */
     scopes: readonly RewindScope[]
+    /** Files made after the message, relative to the chat's folder. */
+    created?: ReadonlySet<string>
     /** Asks the engine: a dry run changes nothing. Rejects with the engine's words when refused. */
     onRewind: (scope: RewindScope, dryRun: boolean) => Promise<RewindResult>
     onDone: (scope: RewindScope, result: RewindResult) => void
     onClose: () => void
 }
+
+const NONE: ReadonlySet<string> = new Set()
 
 const messageOf = (error: unknown) => plainError(error) ?? String(error)
 
@@ -21,7 +25,8 @@ const messageOf = (error: unknown) => plainError(error) ?? String(error)
  * the engine's own dry run; a scope it refuses (an older run kept no checkpoint) stays off with
  * its reason.
  */
-export function RewindDialog({ scopes, onRewind, onDone, onClose }: RewindDialogProps) {
+export function RewindDialog(props: RewindDialogProps) {
+    const { scopes, created = NONE, onRewind, onDone, onClose } = props
     const withFiles = scopes.includes('both') || scopes.includes('files')
     const [scope, setScope] = useState<RewindScope>(scopes.includes('both') ? 'both' : scopes[0]!)
     const [preview, setPreview] = useState<RewindResult | undefined>()
@@ -82,6 +87,7 @@ export function RewindDialog({ scopes, onRewind, onDone, onClose }: RewindDialog
                         scope={scope}
                         onScope={setScope}
                         preview={preview}
+                        created={created}
                         filesRefused={filesRefused}
                     />
                     {failure && (

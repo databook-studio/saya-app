@@ -93,12 +93,12 @@ export function SettingRow({ def, current, draft, onChange }: Props) {
             ) : (
                 <>
                     <span className="saya-mono">{shownValue(current.value)}</span>
-                    <span className="saya-field-hint">{`Set by ${LAYER_TEXT[current.layer]}`}</span>
+                    <span className="saya-help">{`Set by ${LAYER_TEXT[current.layer]}`}</span>
                 </>
             )}
-            <p className="saya-field-hint">{def.hint}</p>
+            <p className="saya-help">{def.hint}</p>
             {!parsed.ok && (
-                <p className="saya-field-hint" role="alert">
+                <p className="saya-help" role="alert">
                     {parsed.message}
                 </p>
             )}

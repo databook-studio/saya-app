@@ -9,6 +9,11 @@ const caps = {
         ...INIT_RESULT.agentCapabilities,
         _meta: {
             saya: {
+                mcp: {
+                    maxServers: 32,
+                    maxErrorChars: 200,
+                    signIn: { version: 1, seconds: 300 },
+                },
                 setup: { version: 2 },
                 team: { version: 2 },
                 phaseModels: { version: 2 },
@@ -22,6 +27,7 @@ const caps = {
 async function ready() {
     const ctx = setup()
     ctx.agent.on('initialize', () => caps)
+    ctx.agent.on('_saya/mcp/lookUpSignIn', () => ({ ok: true, lookUpId: 'look-1' }))
     await ctx.client.initialize()
     return ctx
 }
@@ -43,6 +49,12 @@ const untimed: [
         'rewind',
         '_saya/rewind',
         c => c.saya.rewind({ sessionId: 's1', messageId: 'm', scope: 'files', dryRun: false }),
+    ],
+    ['mcp.signIn', '_saya/mcp/signIn', c => c.saya.mcp.signIn.start({ name: 'team', digest: 'd' })],
+    [
+        'mcp.lookUpSignIn',
+        '_saya/mcp/lookUpSignIn',
+        c => c.saya.mcp.signIn.start({ name: 'team', digest: 'd' }),
     ],
     ['session/load', 'session/load', c => c.loadSession({ sessionId: 's1', cwd: '/w' })],
     ['session/new', 'session/new', c => c.newSession({ cwd: '/w' })],

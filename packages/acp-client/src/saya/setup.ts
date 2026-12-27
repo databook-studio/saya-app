@@ -23,12 +23,17 @@ import type {
     SetupLocal,
     SetupModels,
     SetupModelsRequest,
+    SetupApplied,
     SetupPlan,
     SetupPlanRequest,
     SetupProbe,
     SetupSettings,
     SetupStatus,
 } from './setup-types'
+import { hasMcpConfig } from './mcp'
+import { parseWebSearchTest } from './mcp-parse'
+import type { WebSearchTest } from './mcp-types'
+import { checkSpendingChange } from './spending'
 
 export type * from './setup-types'
 
@@ -36,6 +41,8 @@ export type * from './setup-types'
 const versionOf = (c: AgentCapabilities) => c.saya.setup?.version ?? 1
 const has = (c: AgentCapabilities) => c.saya.setup !== undefined
 const hasV2 = (c: AgentCapabilities) => has(c) && versionOf(c) >= 2
+const hasWebSearch = (c: AgentCapabilities) => c.saya.setup?.webSearch !== undefined
+const hasSpending = (c: AgentCapabilities) => c.saya.spending !== undefined
 /** Review, fallback and escalation arrive with phase models version 2. */
 export const hasReviewEscalate = (c: AgentCapabilities) => (c.saya.phaseModels?.version ?? 0) >= 2
 
@@ -80,6 +87,20 @@ export class SayaSetup {
         return parseProfiles(method, await this.host.call(method, {}, { signal }))
     }
 
+    /** The search services a host may set up; absent when the engine offers none. */
+    get webSearch() {
+        return this.host.capabilities()?.saya.setup?.webSearch
+    }
+
+    /** Sends one fixed query to the planned or configured search service. */
+    async testWebSearch(planId?: string, signal?: AbortSignal): Promise<WebSearchTest> {
+        this.host.require('_meta.saya.setup.webSearch', hasWebSearch)
+        const method = '_saya/websearch/test'
+        const params = planId ? { planId } : {}
+        const answer = await this.host.call(method, params, { signal, ...UNTIMED })
+        return parseWebSearchTest(method, answer)
+    }
+
     async status(signal?: AbortSignal): Promise<SetupStatus> {
         const method = '_saya/setup/status'
         return parseStatus(method, await this.call(method, {}, { signal }))
@@ -108,15 +129,35 @@ export class SayaSetup {
             this.host.require('_meta.saya.phaseModels.version>=2', hasReviewEscalate)
         for (const key of ['review', 'escalation'] as const)
             if (request[key] !== undefined) params[key] = request[key]
+        if (request.mcp !== undefined) {
+            this.host.require('_meta.saya.mcp.config', hasMcpConfig)
+            params.mcp = request.mcp
+        }
+        if (request.webSearch !== undefined) {
+            this.host.require('_meta.saya.setup.webSearch', hasWebSearch)
+            params.webSearch = request.webSearch
+        }
+        if (request.spending !== undefined) {
+            this.host.require('_meta.saya.spending', hasSpending)
+            checkSpendingChange(request.spending)
+            params.spending = request.spending
+        }
         return parsePlan(method, await this.call(method, params, { signal }))
     }
 
     /** Writes exactly the planned change. The engine refuses a stale plan. */
-    async apply(planId: string, signal?: AbortSignal): Promise<{ written: string[] }> {
+    async apply(planId: string, signal?: AbortSignal): Promise<SetupApplied> {
         const method = '_saya/setup/apply'
         const r = new Reader(method)
-        const o = r.obj(await this.call(method, { planId }, { signal }), 'result')
-        return { written: strings(r.optArr(o, 'written', 'result')) }
+        // The app may ask the person before passing this on, so it is not timed.
+        const answer = await this.call(method, { planId }, { signal, ...UNTIMED })
+        const o = r.obj(answer, 'result')
+        const out: SetupApplied = { written: strings(r.optArr(o, 'written', 'result')) }
+        for (const key of ['signInsForgotten', 'signInsLeft'] as const) {
+            const names = strings(r.optArr(o, key, 'result'))
+            if (names.length > 0) out[key] = names
+        }
+        return out
     }
 
     async probe(signal?: AbortSignal): Promise<SetupProbe> {

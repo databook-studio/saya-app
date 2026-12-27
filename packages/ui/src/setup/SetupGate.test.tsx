@@ -78,9 +78,26 @@ describe('SetupGate', () => {
     it('goes straight to the connection test after the engine restarted', async () => {
         const a = api(UNCONFIGURED)
         const { onPhase } = mount(a, 'testing')
-        await userEvent.click(await screen.findByRole('button', { name: 'Start using SAYA' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Start a chat' }))
         expect(onPhase).toHaveBeenCalledWith('dismissed')
         expect(a.status).not.toHaveBeenCalled()
+    })
+
+    it('says in a sentence that the service answered, by the name it was given', async () => {
+        render(
+            <SetupGate
+                client={clientWith(api(UNCONFIGURED))}
+                keys={{ store: vi.fn(), remove: vi.fn() }}
+                phase="testing"
+                service={{ name: 'My machine' }}
+                onPhase={vi.fn()}
+                onRestart={vi.fn()}
+            >
+                <p>the chat</p>
+            </SetupGate>
+        )
+        expect(await screen.findByText('My machine answered.')).toBeInTheDocument()
+        expect(screen.queryByText('Connected.')).toBeNull()
     })
 
     it('shows nothing of setup once dismissed', () => {

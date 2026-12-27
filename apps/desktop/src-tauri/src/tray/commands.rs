@@ -20,5 +20,7 @@ pub async fn tray_set_visible(
     app: AppHandle<Wry>,
     tray: State<'_, Arc<Tray>>,
 ) -> Result<(), AppError> {
-    tray.set_visible(&app, visible)
+    tray.set_visible(&app, visible)?;
+    crate::reach::remember_tray(&app, visible);
+    Ok(())
 }

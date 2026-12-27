@@ -6,6 +6,7 @@ export function StartScreen({ onChooseFolder }: { onChooseFolder: (() => void) |
         <section className="saya-start" aria-label="Get started">
             <span className="saya-logo" data-shape="stacked" aria-hidden="true" />
             <h2>Choose a folder to start</h2>
+            <p>SAYA helps with code and with everyday work.</p>
             <p>SAYA works inside a folder you pick. Each folder keeps its own chats.</p>
             {onChooseFolder && (
                 <button

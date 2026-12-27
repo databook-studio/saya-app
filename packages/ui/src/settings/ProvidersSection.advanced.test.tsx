@@ -7,7 +7,7 @@ import { ProvidersSection } from './ProvidersSection'
 
 function mount(api: SetupApi) {
     const restart = vi.fn()
-    render(<ProvidersSection page={{ api, keys: fakeKeys(), restart }} />)
+    render(<ProvidersSection onStartChat={vi.fn()} page={{ api, keys: fakeKeys(), restart }} />)
     return { restart }
 }
 
@@ -15,7 +15,7 @@ describe('Settings > Providers: Advanced', () => {
     it('offers the advanced settings on a v2 engine and restarts the engine after a save', async () => {
         const api = v2Api()
         const { restart } = mount(api)
-        await userEvent.click(await screen.findByRole('button', { name: 'Advanced' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Advanced settings' }))
         await userEvent.selectOptions(await screen.findByLabelText('API style'), 'responses')
         await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
         await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
@@ -25,7 +25,7 @@ describe('Settings > Providers: Advanced', () => {
 
     it('offers nothing of the kind on an engine that has no settings request', async () => {
         mount(v1Api())
-        await screen.findByRole('button', { name: 'Test connection' })
-        expect(screen.queryByRole('button', { name: 'Advanced' })).toBeNull()
+        await screen.findByRole('button', { name: 'Add a provider' })
+        expect(screen.queryByRole('button', { name: 'Advanced settings' })).toBeNull()
     })
 })

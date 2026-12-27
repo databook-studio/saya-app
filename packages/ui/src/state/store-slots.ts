@@ -66,6 +66,13 @@ export abstract class StoreSlots extends StoreTeam {
         const view = this.snapshot.sessions[id]
         if (!view || id === keep || id === this.snapshot.activeId || id === this.alsoVisible)
             return false
+        return this.isQuiet(id)
+    }
+
+    /** Nothing runs in it, waits for the person or is still to be sent. */
+    protected isQuiet(id: string): boolean {
+        const view = this.snapshot.sessions[id]
+        if (!view) return false
         if (view.turn.status !== 'idle' || view.busy?.active || view.settingsPending) return false
         if (this.book.get(id).queue.length > 0) return false
         const children = this.snapshot.children
@@ -89,12 +96,12 @@ export abstract class StoreSlots extends StoreTeam {
         )
     }
 
-    private isRecorded(id: string): boolean {
+    protected isRecorded(id: string): boolean {
         const { list } = this.snapshot
         return list.status === 'ready' && list.items.some(item => item.sessionId === id)
     }
 
-    private async hasRunningCommand(id: string): Promise<boolean> {
+    protected async hasRunningCommand(id: string): Promise<boolean> {
         if (!this.snapshot.features.jobs) return false
         try {
             const jobs = await this.client.saya.jobsList(id)

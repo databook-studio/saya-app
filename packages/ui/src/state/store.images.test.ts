@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fakeSetup } from '../../test/fake-engine'
 import { begin, make } from '../../test/store-helpers'
-import { MAX_IMAGES } from './limits'
+import { MAX_IMAGES, MAX_KEPT_PICTURES } from './limits'
 import type { ImageAttachment } from './types'
 
 const image = (name: string): ImageAttachment => ({ name, mimeType: 'image/png', data: 'AAAA' })
@@ -12,7 +12,7 @@ const prompts = (engine: ReturnType<typeof fakeSetup>['engine']) =>
         .map(f => f.params as { prompt: unknown[] })
 
 describe('SayaStore: prompts with images', () => {
-    it('sends text and image blocks together and remembers only the names', async () => {
+    it('sends text and image blocks together, and keeps the pictures for a saved copy', async () => {
         const { client, engine } = fakeSetup()
         engine.on('session/prompt', () => ({ stopReason: 'end_turn' }))
         const store = make(client)
@@ -23,8 +23,12 @@ describe('SayaStore: prompts with images', () => {
             { type: 'image', data: 'AAAA', mimeType: 'image/png' },
         ])
         const item = store.active()!.items[0]
-        expect(item).toMatchObject({ kind: 'user', images: ['a.png'] })
-        expect(JSON.stringify(store.active())).not.toContain('AAAA')
+        // In memory only: chat items are never written to disk.
+        expect(item).toMatchObject({
+            kind: 'user',
+            images: ['a.png'],
+            pictures: ['data:image/png;base64,AAAA'],
+        })
     })
 
     it('can send an image without text', async () => {
@@ -101,5 +105,18 @@ describe('SayaStore: prompts with mentioned files', () => {
         await begin(store)
         await store.send('', [], [link])
         expect(prompts(engine)[0]!.prompt).toEqual([link])
+    })
+
+    it('keeps only the newest pictures once they pass the limit, and their names', async () => {
+        const { client, engine } = fakeSetup()
+        engine.on('session/prompt', () => ({ stopReason: 'end_turn' }))
+        const store = make(client)
+        await begin(store)
+        const big = (name: string) => ({ ...image(name), data: 'A'.repeat(MAX_KEPT_PICTURES / 2) })
+        for (const name of ['1.png', '2.png', '3.png']) await store.send(name, [big(name)])
+        const session = Object.values(store.getSnapshot().sessions)[0]!
+        const mine = session.items.filter(item => item.kind === 'user')
+        expect(mine.map(item => item.pictures?.length ?? 0)).toEqual([0, 0, 1])
+        expect(mine.map(item => item.images)).toEqual([['1.png'], ['2.png'], ['3.png']])
     })
 })

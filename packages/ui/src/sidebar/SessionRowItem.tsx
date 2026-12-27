@@ -44,6 +44,15 @@ export function SessionRowItem({ row, active, disabled, canClose, showFolder, ac
         ...(actions.onExport
             ? [{ label: 'Export as Markdown…', onSelect: () => actions.onExport?.(id) }]
             : []),
+        ...(actions.onPrint
+            ? [
+                  {
+                      label: 'Save as PDF…',
+                      note: 'Messages, code, tables, recent pictures you sent. Steps as one line.',
+                      onSelect: () => actions.onPrint?.(id),
+                  },
+              ]
+            : []),
         { label: 'Copy chat id', onSelect: () => void navigator.clipboard?.writeText(id) },
         ...(row.branch && actions.onRemoveWorktree
             ? [
@@ -55,9 +64,13 @@ export function SessionRowItem({ row, active, disabled, canClose, showFolder, ac
               ]
             : []),
         {
-            label: 'Delete (removes it from the list)',
-            hint: 'Ends the chat and removes it from your list.',
-            disabled: row.isOpen && !canClose,
+            ...(actions.deletesForGood
+                ? { label: 'Delete…', hint: 'Deletes the chat and its history for good.' }
+                : {
+                      label: 'Delete (removes it from the list)',
+                      hint: 'The app cannot bring it back; the SAYA engine still keeps it.',
+                      disabled: row.isOpen && !canClose,
+                  }),
             onSelect: () => actions.onDelete(id),
         },
     ]

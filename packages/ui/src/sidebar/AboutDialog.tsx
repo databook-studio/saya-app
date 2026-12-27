@@ -23,7 +23,7 @@ const STATE_TEXT: Record<EngineState['state'], string> = {
 /** What the engine reported about itself. Nothing here is made up: absent values are not shown. */
 export function AboutDialog({ mode, engine, folder, onClose }: Props) {
     const container = useRoot()
-    const name = engine.state === 'ready' ? engine.name : 'Saya'
+    const name = engine.state === 'ready' ? engine.name : 'SAYA'
     const version = engine.state === 'ready' ? engine.version : undefined
     const message = 'message' in engine ? engine.message : undefined
     return (

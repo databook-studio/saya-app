@@ -48,6 +48,17 @@ describe('a replayed turn that did not finish', () => {
         expect(notices(ending(reopened(), { how, reason }))).toEqual([[level, text]])
     })
 
+    it('names the spending limit it paused at as the live chat does', () => {
+        const spending = { limit: 'day', amount: 5, spent: 5.1 } as const
+        const view = ending(reopened(), { how: 'paused', reason: 'x', stopped: 'cost', spending })
+        expect(view.items.at(-1)).toMatchObject({
+            text: 'SAYA paused: the spending limit for today is reached. $5.10 of $5.00 is spent. Nothing is lost: raise the limit, then continue.',
+            limit: spending,
+        })
+        const bare = ending(reopened(), { how: 'paused', reason: 'x', stopped: 'cost' })
+        expect(bare.items.at(-1)).toMatchObject({ limit: 'unknown' })
+    })
+
     it('names a question that has no answer, so it can be rewound to', () => {
         const before = update(emptySession('s1'), {
             sessionUpdate: 'user_message_chunk',

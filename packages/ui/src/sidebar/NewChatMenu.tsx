@@ -10,6 +10,8 @@ type Props = {
     /** Present when the host can choose a folder. */
     onChooseFolder: (() => void) | undefined
     onNewIn: (cwd: string) => void
+    /** Present when a chat can be started without a folder. */
+    onNoFolder?: (() => void) | undefined
     worktree: WorktreeActions | undefined
     /** Counts up each time the new-chat shortcut is used. */
     openSignal: number
@@ -22,6 +24,7 @@ export function NewChatMenu({
     disabled,
     onChooseFolder,
     onNewIn,
+    onNoFolder,
     worktree,
     openSignal,
     shortcut,
@@ -33,13 +36,23 @@ export function NewChatMenu({
         if (!disabled) setOpen(true)
     }
     const items: MenuItem[] = [
-        ...recent.map(cwd => ({ label: baseName(cwd), hint: cwd, onSelect: () => onNewIn(cwd) })),
+        ...(onNoFolder
+            ? [{ label: 'Without a folder', takesFocus: true, onSelect: onNoFolder }]
+            : []),
+        // The new chat's box takes the focus, so that typing starts it.
+        ...recent.map(cwd => ({
+            label: baseName(cwd),
+            hint: cwd,
+            takesFocus: true,
+            onSelect: () => onNewIn(cwd),
+        })),
         ...(worktree
             ? recent
                   .filter(cwd => worktree.isRepo(cwd))
                   .map(cwd => ({
                       label: `${baseName(cwd)} in a worktree`,
                       hint: "A separate copy of the repository on its own branch. The project's Git hooks are not run.",
+                      takesFocus: true,
                       onSelect: () => worktree.onNew(cwd),
                   }))
             : []),

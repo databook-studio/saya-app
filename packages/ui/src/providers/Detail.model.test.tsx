@@ -3,17 +3,17 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { MODELS, v1Api, v2Api } from '../../test/providers-fakes'
 import { mountDetail } from '../../test/providers-mount'
+import { modelField } from '../../test/model-field'
 
 describe('Detail: models', () => {
     it('lists the live models with their facts', async () => {
         mountDetail({ id: 'groq' })
         const list = within(await screen.findByRole('list', { name: 'Models' }))
         expect(list.getByText('gpt-x')).toBeInTheDocument()
-        expect(list.getByText('128k context')).toBeInTheDocument()
-        expect(list.getByText('Vision')).toBeInTheDocument()
-        expect(list.getByText('Tools')).toBeInTheDocument()
-        expect(list.getByText('Reasoning')).toBeInTheDocument()
-        expect(list.getByText('$1.5 in · $6 out per Mtok')).toBeInTheDocument()
+        // One quiet line each, with only what is known.
+        expect(
+            list.getByText('128k context, reads images, $1.5 in / $6 out per million tokens')
+        ).toBeInTheDocument()
         expect(list.getByText('8k context')).toBeInTheDocument()
     })
 
@@ -25,16 +25,29 @@ describe('Detail: models', () => {
         await waitFor(() => expect(none.api.models).toHaveBeenCalledWith({ provider: 'mistral' }))
     })
 
+    it('does not ask a typed address for its list, with a saved key, until the field is left', async () => {
+        const { api } = mountDetail({ id: 'groq' })
+        await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
+        await userEvent.type(screen.getByLabelText('Base URL'), 'https://gw.example/v1')
+        // Longer than the pause the list waits for.
+        await new Promise(done => setTimeout(done, 700))
+        const asked = () => vi.mocked(api.models!).mock.calls.map(([request]) => request.baseUrl)
+        expect(asked().filter(Boolean)).toEqual([])
+        await userEvent.tab()
+        await waitFor(() => expect(asked()).toContain('https://gw.example/v1'))
+        expect(asked().filter(Boolean)).toEqual(['https://gw.example/v1'])
+    })
+
     it('picks a model from the list into the model field', async () => {
         mountDetail({ id: 'groq' })
         await userEvent.click(await screen.findByRole('button', { name: /gpt-y/ }))
-        expect(screen.getByLabelText('Model')).toHaveValue('gpt-y')
+        expect(await modelField()).toHaveValue('gpt-y')
     })
 
     it('still takes a model id typed by hand', async () => {
         mountDetail({ id: 'groq' })
         await screen.findByRole('list', { name: 'Models' })
-        const field = screen.getByLabelText('Model')
+        const field = await modelField()
         await userEvent.clear(field)
         await userEvent.type(field, 'my-own-model')
         expect(field).toHaveValue('my-own-model')
@@ -42,7 +55,7 @@ describe('Detail: models', () => {
 
     it('starts from the active model when this is the active provider', async () => {
         mountDetail({ id: 'openai', activeModel: 'gpt-y' })
-        expect(screen.getByLabelText('Model')).toHaveValue('gpt-y')
+        expect(await modelField()).toHaveValue('gpt-y')
     })
 
     it('searches the list', async () => {
@@ -92,14 +105,14 @@ describe('Detail: models', () => {
             }),
         })
         expect(await screen.findByText(/model list is not available/i)).toBeInTheDocument()
-        expect(screen.getByLabelText('Model')).toHaveValue('g-1')
+        expect(await modelField()).toHaveValue('g-1')
     })
 
-    it('on a v1 engine: suggestions from the preset, no list, no check', () => {
+    it('on a v1 engine: suggestions from the preset, no list, no check', async () => {
         mountDetail({ id: 'groq', api: v1Api() })
-        expect(screen.getByLabelText('Model')).toHaveValue('g-1')
+        expect(await modelField()).toHaveValue('g-1')
         expect(screen.queryByRole('list', { name: 'Models' })).toBeNull()
-        expect(screen.queryByRole('button', { name: 'Check' })).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Test' })).toBeNull()
     })
 })
 
@@ -107,7 +120,7 @@ describe('Detail: address', () => {
     it('hides the address behind a disclosure and shows the default as the placeholder', async () => {
         mountDetail({ id: 'openai' })
         expect(screen.queryByLabelText('Base URL')).toBeNull()
-        await userEvent.click(screen.getByRole('button', { name: 'Use a custom address' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Advanced settings' }))
         expect(screen.getByLabelText('Base URL')).toHaveAttribute(
             'placeholder',
             'https://api.openai.example/v1'
@@ -117,7 +130,7 @@ describe('Detail: address', () => {
     it('asks for the address of a custom endpoint at once, and refuses credentials in it', async () => {
         const { onUse } = mountDetail({ id: 'openai_compatible' })
         const use = screen.getByRole('button', { name: 'Use this provider' })
-        await userEvent.type(screen.getByLabelText('Model'), 'm-1')
+        await userEvent.type(await modelField(), 'm-1')
         expect(use).toBeDisabled()
         await userEvent.type(screen.getByLabelText('Base URL'), 'https://u:pw@host.example/v1')
         expect(use).toBeDisabled()
@@ -128,12 +141,12 @@ describe('Detail: address', () => {
         expect(onUse).not.toHaveBeenCalled()
     })
 
-    it('opens with a detected runtime filled in', () => {
+    it('opens with a detected runtime filled in', async () => {
         mountDetail({
             id: 'ollama',
             prefill: { baseUrl: 'http://localhost:1234', model: 'm1' },
         })
         expect(screen.getByLabelText('Base URL')).toHaveValue('http://localhost:1234')
-        expect(screen.getByLabelText('Model')).toHaveValue('m1')
+        expect(await modelField()).toHaveValue('m1')
     })
 })

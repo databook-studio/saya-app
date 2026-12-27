@@ -34,17 +34,12 @@ describe('numberPatch', () => {
         expect(lines.find(l => l.text === '+added')).toMatchObject({ newNo: 42 })
     })
 
-    it('does not number headers, hunk lines or the file markers', () => {
-        for (const text of [
-            'diff --git a/a.md b/a.md',
-            '--- a/a.md',
-            '+++ b/a.md',
-            '@@ -40 +41,2 @@',
-        ]) {
-            const line = lines.find(l => l.text === text)!
-            expect(line.oldNo).toBeUndefined()
-            expect(line.newNo).toBeUndefined()
-        }
+    it('leaves out the file markers and does not number hunk lines', () => {
+        for (const text of ['diff --git a/a.md b/a.md', '--- a/a.md', '+++ b/a.md'])
+            expect(lines.some(l => l.text === text)).toBe(false)
+        const hunk = lines.find(l => l.text === '@@ -40 +41,2 @@')!
+        expect(hunk.oldNo).toBeUndefined()
+        expect(hunk.newNo).toBeUndefined()
         expect(lines.find(l => l.text.startsWith('@@'))!.kind).toBe('hunk')
     })
 

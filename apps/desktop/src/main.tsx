@@ -7,11 +7,12 @@ import { App } from '@/app/App'
 import { createEngine } from '@/app/connect'
 import { mountChatOffscreen } from '@/app/mount-chat'
 import { runSmoke } from '@/app/smoke'
-import { guardBrowserKeys } from '@/shared/browser-keys/browser-keys'
+import { guardBrowserKeys, guardPageMenu } from '@/shared/browser-keys/browser-keys'
 import { createTauriEnginePort } from '@/shared/tauri-transport'
 import './styles.css'
 
-if (systemOf() !== 'mac') guardBrowserKeys()
+if (systemOf() === 'mac') guardPageMenu()
+else guardBrowserKeys()
 
 const port = createTauriEnginePort()
 const container = document.getElementById('root')

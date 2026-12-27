@@ -62,7 +62,8 @@ pub(super) fn ask(dir: &Path, args: &[&str], cap: usize) -> Result<Run, AppError
 fn top_of(dir: &Path) -> Result<Option<PathBuf>, AppError> {
     let inside = ask(dir, &["rev-parse", "--is-inside-work-tree"], CONFIG_CAP)?;
     if !inside.ok {
-        // With LC_ALL=C. A broken `.git` file says "not a git repository: <path>".
+        // With LC_ALL=C. A broken `.git` file is worded differently, by version: "not a git
+        // repository: <path>" or "gitfile does not point to a valid repository: <path>".
         if inside
             .err
             .starts_with("fatal: not a git repository (or any ")

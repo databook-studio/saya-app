@@ -11,6 +11,20 @@ export type {
 } from './ask-user'
 export { CONTEXT_KINDS, validateContext } from './context'
 export type { ContextItem, ContextKind } from './context'
+export {
+    MAX_LISTED_REMINDERS,
+    MAX_REMINDER_TEXT,
+    parseReminderRequest,
+    REMINDER_METHOD,
+} from './reminder'
+export type {
+    ReminderAnswer,
+    ReminderContext,
+    ReminderEntry,
+    ReminderHandler,
+    ReminderRepeat,
+    ReminderRequest,
+} from './reminder'
 export { INSERT_TEXT_METHOD, parseInsertTextRequest } from './insert-text'
 export type {
     InsertTextContext,
@@ -36,6 +50,8 @@ export { TURN_ENDINGS, parseTurnEnded } from './ended'
 export type { TurnEnded, TurnEnding } from './ended'
 export { SKILLS_LIST_METHOD, parseSkillsList } from './skills'
 export type { Skill, SkillsList, SkippedSkill } from './skills'
+export type { HelperFacts, HelperStop } from './helper'
+export type { McpTarget } from './mcp-target'
 export { CHILD_SESSION_METHOD, parseChildSession } from './child'
 export type { ChildSessionNotice, ChildStatus } from './child'
 export {
@@ -62,6 +78,9 @@ export type {
 export { FORK_METHOD, REWIND_METHOD, parseForkResult, parseRewindResult } from './rewind'
 export type { ForkResult, RewindRequest, RewindResult, RewindScope } from './rewind'
 export { SayaSetup } from './setup'
+export { SayaMcp } from './mcp'
+export { SayaMcpSignIn } from './mcp-sign-in'
+export type * from './mcp-types'
 export type {
     CheckCode,
     CloudField,
@@ -116,5 +135,11 @@ export type {
 } from './phase-types'
 export { SESSIONS_SEARCH_METHOD, parseSearchResult } from './search'
 export type { SearchHit, SearchResult } from './search'
+export { parseSpendingNotice, SPENDING_NOTICE_METHOD } from './spending'
+export { LIMIT_KINDS } from './spending-types'
+export { SETTING_LAYERS } from './setup-types'
+export type * from './spending-types'
 export { parseToolMeta } from './tool-meta'
 export type { ReplayedStep, SavedLine } from './tool-meta'
+export { DOCUMENT_FORMS, documentBlock, documentsRead } from './documents'
+export type { DocumentLimits, DocumentRead } from './documents'

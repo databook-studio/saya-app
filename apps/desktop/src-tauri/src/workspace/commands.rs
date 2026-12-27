@@ -17,7 +17,7 @@ pub const EVENT_PTY_EXIT: &str = "pty://exit";
 
 pub(super) type Ws<'a> = State<'a, Arc<WorkspaceState>>;
 
-pub(super) async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, AppError> + Send + 'static,
 ) -> Result<T, AppError> {
     tauri::async_runtime::spawn_blocking(work)

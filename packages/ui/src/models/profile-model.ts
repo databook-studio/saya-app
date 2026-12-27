@@ -16,11 +16,11 @@ export const MAX_DESCRIPTION = 200
 
 /** Why a profile name cannot be used, or undefined. `taken`: the other profiles' names. */
 export function nameProblem(name: string, taken: readonly string[]): string | undefined {
-    if (name === '') return 'Give the profile a name.'
+    if (name === '') return 'Give it a name.'
     if (name === RESERVED) return 'That name is reserved.'
     if (!NAME.test(name))
         return 'Use letters, digits, - and _ (up to 48), starting with a letter or digit.'
-    if (taken.includes(name)) return 'A profile with that name already exists.'
+    if (taken.includes(name)) return 'A saved model with that name already exists.'
     return undefined
 }
 

@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { ReportButton } from '../report/context'
 
 /** After this long, the likeliest cause is worth saying. */
 const SLOW_MS = 10_000
@@ -35,6 +36,7 @@ export function OpenFailed({ reason, onRetry }: { reason: string; onRetry: () =>
             <button type="button" className="saya-btn" onClick={onRetry}>
                 Try again
             </button>
+            <ReportButton />
         </div>
     )
 }

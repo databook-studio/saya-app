@@ -20,7 +20,18 @@ function ownFiles() {
     const migrate = read(`${tauri}/src/appdata/migrate.rs`)
     const list = migrate.match(/const FILES: \[&str; \d+\] = \[([^\]]*)\]/)[1]
     const attached = [...read(`${tauri}/src/lib.rs`).matchAll(/dir\.join\("([^"]+\.json)"\)/g)]
-    return [...new Set([...quoted(list), ...attached.map(found => found[1])])].sort()
+    const reach = read(`${tauri}/src/reach/store.rs`).match(/const FILE: &str = "([^"]+)"/)[1]
+    const chats = read(`${tauri}/src/chats/mod.rs`).match(/const RECORD: &str = "([^"]+)"/)[1]
+    const own = [...quoted(list), ...attached.map(found => found[1]), reach, chats]
+    return [...new Set(own)].sort()
+}
+
+/** The reminders' lock and the files put aside as damaged: never written through a `.tmp`. */
+function besideTheFiles() {
+    const source = read(`${tauri}/src/reminders/file.rs`)
+    const damaged = source.match(/const DAMAGED: \[&str; \d+\] = \[([^\]]*)\]/)[1]
+    const lock = source.match(/with_extension\("(lock)"\)/)[1]
+    return [...quoted(damaged), `reminders.${lock}`]
 }
 
 /**
@@ -51,12 +62,34 @@ describe('the Windows uninstaller', () => {
         const removed = code()
             .filter(line => line.startsWith('Delete '))
             .flatMap(quoted)
+            // The app's marks inside a chat's folder, which have a test of their own.
+            .filter(path => !path.includes('\\chats\\$1\\'))
             .map(path => path.replace(`${APP}\\`, ''))
             .sort()
         const files = ownFiles()
         expect(files).toContain('git-trust.json')
         const expected = files.flatMap(name => [name, `${name}.tmp`])
-        expect(removed).toEqual([...expected, 'moved-from-dev.saya.app'].sort())
+        expect(files).toContain('reminders.json')
+        expect(removed).toEqual(
+            [...expected, ...besideTheFiles(), 'moved-from-dev.saya.app'].sort()
+        )
+    })
+
+    it('removes its own login entry, whether or not the data goes, but not in an update', () => {
+        const name = read(`${tauri}/src/reach/login/windows.rs`).match(
+            /const NAME: &str = "([^"]+)"/
+        )[1]
+        const lines = code()
+        const start = lines.indexOf('!macro NSIS_HOOK_POSTUNINSTALL')
+        const after = lines.slice(start, lines.indexOf('${If} $SayaDeleteData = 1', start))
+        const run = 'Software\\Microsoft\\Windows\\CurrentVersion'
+        expect(after).toEqual([
+            '!macro NSIS_HOOK_POSTUNINSTALL',
+            '${If} $UpdateMode <> 1',
+            `DeleteRegValue HKCU "${run}\\Run" "${name}"`,
+            `DeleteRegValue HKCU "${run}\\Explorer\\StartupApproved\\Run" "${name}"`,
+            '${EndIf}',
+        ])
     })
 
     it('keeps the record of the worktrees while any is left, and says where they are', () => {
@@ -67,6 +100,22 @@ describe('the Windows uninstaller', () => {
         expect(then).toMatch(/MessageBox .*\$APPDATA\\\$\{BUNDLEID\}\\worktrees.*\/SD IDOK/)
         expect(then).not.toContain('worktrees.json')
         expect(otherwise).toContain(`Delete "${APP}\\worktrees.json"`)
+    })
+
+    it('keeps the folders of chats without one while any holds anything, and says where', () => {
+        const name = read(`${tauri}/src/chats/mod.rs`).match(/join\("(chats)"\)/)[1]
+        const lines = code()
+        // Empty ones go, without /r; the app's own mark would keep an empty folder alive.
+        const mark = lines.indexOf(`Delete "${APP}\\${name}\\$1\\.git"`)
+        expect(mark).toBeGreaterThan(0)
+        expect(lines.indexOf(`RMDir "${APP}\\${name}\\$1"`)).toBeGreaterThan(mark)
+        const text = lines.join('\n')
+        const kept = text.indexOf(`\${If} \${FileExists} "${APP}\\${name}\\*.*"`)
+        expect(kept).toBeGreaterThan(0)
+        const [then, otherwise] = text.slice(kept).split('${Else}')
+        expect(then).toMatch(/MessageBox .*\$APPDATA\\\$\{BUNDLEID\}\\chats.*\/SD IDOK/)
+        expect(then).not.toContain('chats.json')
+        expect(otherwise).toContain(`Delete "${APP}\\chats.json"`)
     })
 
     it('says on the box what it deletes and what it does not', () => {
@@ -81,6 +130,7 @@ describe('the Windows uninstaller', () => {
         const check = read('scripts/ci/install-check.ps1')
         expect(check).toContain("'/S', '/DELETEAPPDATA'")
         expect(check).toContain('unsaved.txt')
+        expect(check).toContain('chats/2026-01-02-0a1b2c3d')
         expect(read('.github/workflows/windows.yml')).toContain('install-check.ps1')
     })
 })

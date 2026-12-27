@@ -67,7 +67,7 @@ describe('ChatShell: a chat in a worktree', () => {
             await screen.findByRole('button', { name: 'New chat in site in a worktree' })
         )
         await userEvent.type(
-            await screen.findByRole('combobox', { name: 'Message' }),
+            await screen.findByRole('textbox', { name: 'Message' }),
             'Fix the login{Enter}'
         )
         await waitFor(() => expect(wt.create).toHaveBeenCalledWith('/w/site', 'Fix the login'))
@@ -104,7 +104,7 @@ describe('ChatShell: a chat in a worktree', () => {
         await userEvent.click(
             await screen.findByRole('button', { name: 'New chat in site in a worktree' })
         )
-        const box = await screen.findByRole('combobox', { name: 'Message' })
+        const box = await screen.findByRole('textbox', { name: 'Message' })
         await userEvent.type(box, 'hello{Enter}')
         expect(
             await screen.findByText('make a first commit before using worktrees')

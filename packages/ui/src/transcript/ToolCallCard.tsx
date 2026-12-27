@@ -1,4 +1,5 @@
 import {
+    Ban,
     CheckCircle2,
     ChevronDown,
     ChevronRight,
@@ -11,12 +12,15 @@ import {
 import { memo, useId, useState } from 'react'
 import type { ToolStatus } from '@saya/acp-client'
 import { IconButton } from '../primitives'
+import { toolTitle } from '../state/mcp-call'
+import { commandEnding } from '../state/command-ending'
 import { toolOutputText } from '../state/content'
 import { buildDiff } from '../utils/diff-lines'
 import { bound } from '../utils/format'
 import type { ToolCallView } from '../state/types'
 import { ForgetRemembered } from './ForgetRemembered'
-import { InlineDiff } from './InlineDiff'
+import { DiffView } from './DiffView'
+import { SAID_NO } from '../state/tool-labels'
 import { ReplayedCard } from './ReplayedCard'
 import { ToolOutput } from './ToolOutput'
 
@@ -48,13 +52,19 @@ type Props = {
  * its files, diff, output and arguments. It shows only what the engine said happened.
  */
 const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowChange }: Props) {
+    const title = toolTitle(tool.title)
     const [open, setOpen] = useState(false)
     const detailId = useId()
     const running = tool.status === 'pending' || tool.status === 'in_progress'
     const stopped = running && settled
-    const status = stopped ? { label: 'Stopped', Icon: XCircle } : STATUS[tool.status]
+    const status = tool.rejected
+        ? { label: undefined, Icon: Ban }
+        : stopped
+          ? { label: 'Stopped', Icon: XCircle }
+          : STATUS[tool.status]
     const diffs = tool.content.flatMap(item => (item.type === 'diff' ? [item] : []))
     const output = toolOutputText(tool.content)
+    const ended = tool.status === 'failed' && !tool.rejected ? commandEnding(output) : undefined
     const args = describeInput(tool.rawInput)
     const counts = diffs.reduce(
         (sum, d) => {
@@ -69,8 +79,8 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
     return (
         <article
             className="saya-tool"
-            aria-label={`Tool call: ${tool.title}`}
-            data-status={tool.status}
+            aria-label={`Tool call: ${title}`}
+            data-status={tool.rejected ? 'rejected' : tool.status}
         >
             <button
                 type="button"
@@ -87,9 +97,11 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
                             tool.status === 'in_progress' && !stopped ? 'saya-spin' : undefined
                         }
                     />
-                    <span className="saya-sr-only">{status.label}</span>
+                    {status.label && <span className="saya-sr-only">{status.label}</span>}
                 </span>
-                <span className="saya-tool-title">{tool.title}</span>
+                <span className="saya-tool-title">{title}</span>
+                {tool.rejected && <span className="saya-tool-refused">{SAID_NO}</span>}
+                {ended && <span className="saya-tool-ended">{ended}</span>}
                 {diffs.length > 0 && (
                     <span className="saya-counts">
                         <span data-tone="add">{`+${counts.added}`}</span>
@@ -99,18 +111,18 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
                 <Chevron size={12} aria-hidden="true" />
             </button>
             <ForgetRemembered tool={tool} />
-            {diffs.map((diff, i) => (
-                <InlineDiff
-                    key={`${diff.path}:${i}`}
-                    path={diff.path}
-                    oldText={diff.oldText}
-                    newText={diff.newText}
-                    onShowChange={onShowChange}
-                />
-            ))}
             <div id={detailId} className="saya-tool-detail" hidden={!open}>
                 {open && (
                     <>
+                        {diffs.map((diff, i) => (
+                            <DiffView
+                                key={`${diff.path}:${i}`}
+                                path={diff.path}
+                                oldText={diff.oldText}
+                                newText={diff.newText}
+                                onShowAll={onShowChange && (() => onShowChange(diff.path))}
+                            />
+                        ))}
                         {onShowInPanel && (
                             <IconButton
                                 label="Show in Activity"
@@ -131,7 +143,7 @@ const LiveCard = memo(function LiveCard({ tool, settled, onShowInPanel, onShowCh
                                 ))}
                             </ul>
                         )}
-                        {output && <ToolOutput text={output} label={`Output of ${tool.title}`} />}
+                        {output && <ToolOutput text={output} label={`Output of ${title}`} />}
                         {args && (
                             <details className="saya-tool-args">
                                 <summary>Arguments</summary>

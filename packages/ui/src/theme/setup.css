@@ -21,38 +21,19 @@
     margin: auto;
 }
 
+/* The same pages as Settings, in one card of one size on every step. */
 .saya-setup {
     display: flex;
     flex-direction: column;
-    gap: var(--saya-space-md);
-    width: min(35rem, 100%);
+    width: min(44rem, 100%);
+    height: min(44rem, calc(100vh - 2 * var(--saya-space-xl)));
+    border: 1px solid var(--saya-border-group);
+    border-radius: var(--saya-radius-card);
+    overflow: hidden;
 }
 
-.saya-setup h2 {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-}
-
-.saya-setup-field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--saya-space-xs);
-}
-
-.saya-setup-field label {
-    font-size: var(--saya-text-sm);
-    color: var(--saya-text-secondary);
-}
-
-.saya-setup-key {
-    display: flex;
-    gap: var(--saya-space-sm);
-}
-
-.saya-setup-key .saya-input {
-    flex: 1;
-    min-width: 0;
+.saya-setup .saya-page-column {
+    margin-inline: auto;
 }
 
 .saya-setup-problems {
@@ -71,7 +52,7 @@
 .saya-change-table th,
 .saya-change-table td {
     padding: var(--saya-space-xs) var(--saya-space-sm);
-    border-bottom: 1px solid var(--saya-border);
+    border-bottom: 1px solid var(--saya-border-group);
     text-align: left;
     vertical-align: top;
     overflow-wrap: anywhere;
@@ -82,14 +63,13 @@
     font-weight: 500;
 }
 
-.saya-setup-check {
-    display: flex;
-    align-items: center;
-    gap: var(--saya-space-sm);
-    font-size: var(--saya-text-sm);
+/* A ghost button has no visible box, so its padding would read as an indent. */
+.saya-setup .saya-actions > .saya-btn[data-variant='ghost']:first-child {
+    margin-left: calc(-1 * var(--saya-space-md));
 }
 
-/* A ghost button has no visible box, so its padding would read as an indent. */
-.saya-setup .saya-field-actions > .saya-btn[data-variant='ghost']:first-child {
-    margin-left: calc(-1 * var(--saya-space-md));
+.saya-setup-welcome {
+    display: flex;
+    flex-direction: column;
+    gap: var(--saya-space-sm);
 }

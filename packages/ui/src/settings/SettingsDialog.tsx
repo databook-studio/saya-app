@@ -1,254 +1,111 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { useState, type KeyboardEvent } from 'react'
-import type { ShortcutGroup } from '../composer/shortcuts'
+import { X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useRoot } from '../primitives'
-import type { EngineState } from '../state/types'
-import { ChatsSection, type ChatChoices } from './ChatsSection'
-import type { ChatPages } from './chat-pages'
-import { AboutSection } from './AboutSection'
-import { EngineSection } from './EngineSection'
-import { GeneralSection } from './GeneralSection'
-import { HooksSection } from './HooksSection'
-import { InstructionsSection } from './InstructionsSection'
-import { McpSection } from './McpSection'
-import { ModelsSection } from '../models/ModelsSection'
 import type { ProfileDraft } from '../providers/types'
 import { isPhased, isV2 } from '../setup/types'
-import { BypassSetting } from './BypassSetting'
-import { MemorySection } from './MemorySection'
-import { PermissionsSection } from './PermissionsSection'
-import type { AboutHost, EngineHost, ProvidersPage } from './host-types'
-import { ProvidersSection } from './ProvidersSection'
-import type { AppSettings } from './settings-store'
-import { ShortcutsSection } from './ShortcutsSection'
+import { NavBack } from './kit'
+import { sectionGroups, type Section } from './sections'
+import { SettingsContent, type ContentProps } from './SettingsContent'
+import { SettingsNav, tabId } from './SettingsNav'
 
-type Section =
-    | 'General'
-    | 'Providers'
-    | 'Models'
-    | 'Chats'
-    | 'Instructions'
-    | 'MCP servers'
-    | 'Permissions'
-    | 'Memory'
-    | 'Hooks'
-    | 'Shortcuts'
-    | 'Engine'
-    | 'About'
-
-/** The pages in order; the per-chat ones exist only when the engine offers them. */
-function sectionsFor(
-    pages: ChatPages,
-    providers: boolean,
-    models: boolean,
-    bypass: boolean
-): Section[] {
-    return [
-        'General',
-        ...(providers ? (['Providers'] as const) : []),
-        ...(models ? (['Models'] as const) : []),
-        'Chats',
-        ...(pages.instructions ? (['Instructions'] as const) : []),
-        ...(pages.mcp ? (['MCP servers'] as const) : []),
-        ...(pages.grants || bypass ? (['Permissions'] as const) : []),
-        ...(pages.memory ? (['Memory'] as const) : []),
-        ...((pages.details?.hooks?.length ?? 0) > 0 ? (['Hooks'] as const) : []),
-        'Shortcuts',
-        'Engine',
-        'About',
-    ]
-}
-
-type Props = {
-    settings: AppSettings
-    onChange: (patch: Partial<AppSettings>) => void
-    choices: ChatChoices
-    shortcuts: readonly ShortcutGroup[]
-    engine: EngineState
-    engineHost: EngineHost | undefined
-    aboutHost?: AboutHost | undefined
-    canNotify: boolean
-    canKeepAwake: boolean
-    /** The host has a menu-bar icon the user may hide. */
-    canTray?: boolean
-    /** The host can update the app. */
-    canUpdate?: boolean
-    /** The host can read the branch's pull request. */
-    canCheckPrs?: boolean
-    pages: ChatPages
-    /** Present only when the engine offers setup and the host stores keys. */
-    providers?: ProvidersPage
+type Props = ContentProps & {
     /** The page shown on opening; General when absent. */
     initialSection?: Section | undefined
-    onClose: () => void
 }
 
 /** Preferences in a dialog over the chat. Every change applies at once and is saved. */
 export function SettingsDialog(props: Props) {
+    const { initialSection, pages, providers, onClose } = props
     const container = useRoot()
-    const [section, setSection] = useState<Section>(props.initialSection ?? 'General')
+    /** What had the focus when Settings opened: it is given back. */
+    const [opener] = useState(() => document.activeElement)
+    const [section, setSection] = useState<Section>(initialSection ?? 'General')
+    /** Only a narrow window shows the list and the page one at a time. */
+    const [view, setView] = useState<'nav' | 'page'>(initialSection ? 'page' : 'nav')
     const [draft, setDraft] = useState<ProfileDraft>()
-    const {
-        settings,
-        onChange,
-        choices,
-        shortcuts,
-        engine,
-        engineHost,
-        aboutHost,
-        canNotify,
-        canKeepAwake,
-        canTray = false,
-        canCheckPrs = false,
+    const [providerId, setProviderId] = useState<string>()
+    const groups = sectionGroups({
         pages,
-        providers,
-        onClose,
-    } = props
-    const bypassApi = providers && isV2(providers.api) ? providers.api : undefined
-    const SECTIONS = sectionsFor(
-        pages,
-        providers !== undefined,
-        providers !== undefined && isPhased(providers.api),
-        bypassApi !== undefined
-    )
-    const move = (event: KeyboardEvent, from: number) => {
-        const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-        if (step === 0) return
-        event.preventDefault()
-        const next = SECTIONS[(from + step + SECTIONS.length) % SECTIONS.length]!
-        setSection(next)
-        document.getElementById(`saya-settings-tab-${next}`)?.focus()
+        providers: providers !== undefined,
+        models: providers !== undefined && isPhased(providers.api),
+        bypass: providers !== undefined && isV2(providers.api),
+        servers: props.servers !== undefined,
+        search: props.search !== undefined,
+        spending: props.spending !== undefined,
+    })
+    const body = useRef<HTMLDivElement>(null)
+    const select = (name: Section, open: boolean) => {
+        setDraft(undefined)
+        setProviderId(undefined)
+        setSection(name)
+        if (open) setView('page')
     }
+    // A narrow window shows one of the two: the focus follows whichever has just appeared.
+    const last = useRef(view)
+    useEffect(() => {
+        if (last.current === view) return
+        last.current = view
+        if (view === 'nav') document.getElementById(tabId(section))?.focus()
+        else {
+            const list = body.current?.querySelector('.saya-settings-nav')
+            if (list && getComputedStyle(list).display === 'none')
+                body.current?.querySelector<HTMLElement>('h2')?.focus()
+        }
+    }, [view, section])
+    const toList = () => setView('nav')
     return (
         <Dialog.Root open onOpenChange={open => !open && onClose()}>
             <Dialog.Portal container={container}>
                 <Dialog.Overlay className="saya-overlay" />
-                <Dialog.Content className="saya-dialog saya-settings" aria-describedby={undefined}>
-                    <Dialog.Title className="saya-dialog-title">Settings</Dialog.Title>
-                    <div className="saya-settings-body">
-                        <div
-                            role="tablist"
-                            aria-orientation="vertical"
-                            className="saya-settings-tabs"
-                        >
-                            {SECTIONS.map((name, index) => (
-                                <button
-                                    key={name}
-                                    id={`saya-settings-tab-${name}`}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={section === name}
-                                    aria-controls="saya-settings-panel"
-                                    tabIndex={section === name ? 0 : -1}
-                                    onClick={() => {
-                                        setDraft(undefined)
-                                        setSection(name)
-                                    }}
-                                    onKeyDown={event => move(event, index)}
-                                >
-                                    {name}
-                                </button>
-                            ))}
+                <Dialog.Content
+                    className="saya-dialog saya-settings"
+                    aria-describedby={undefined}
+                    onCloseAutoFocus={event => {
+                        if (!(opener instanceof HTMLElement) || !opener.isConnected) return
+                        event.preventDefault()
+                        opener.focus()
+                    }}
+                >
+                    <div ref={body} className="saya-settings-body" data-view={view}>
+                        <div className="saya-settings-nav">
+                            <Dialog.Title className="saya-settings-title">Settings</Dialog.Title>
+                            <SettingsNav groups={groups} current={section} onSelect={select} />
                         </div>
+                        <Dialog.Close asChild>
+                            <button
+                                type="button"
+                                className="saya-icon-btn saya-settings-close"
+                                aria-label="Close settings"
+                                title="Close settings (Esc)"
+                            >
+                                <X size={18} aria-hidden="true" />
+                            </button>
+                        </Dialog.Close>
                         <div
                             id="saya-settings-panel"
                             role="tabpanel"
-                            aria-labelledby={`saya-settings-tab-${section}`}
+                            aria-labelledby={tabId(section)}
                             className="saya-settings-panel"
                         >
-                            {section === 'General' && (
-                                <GeneralSection
-                                    settings={settings}
-                                    onChange={onChange}
-                                    canNotify={canNotify}
-                                    canKeepAwake={canKeepAwake}
-                                    canTray={canTray}
-                                    canCheckPrs={canCheckPrs}
-                                />
-                            )}
-                            {section === 'Providers' && providers && (
-                                <ProvidersSection
-                                    page={providers}
+                            <NavBack.Provider value={toList}>
+                                <SettingsContent
+                                    key={section}
+                                    {...props}
+                                    section={section}
+                                    draft={draft}
+                                    openProvider={providerId}
+                                    onOpenProviders={id => {
+                                        select('Providers', true)
+                                        setProviderId(id)
+                                    }}
                                     onSaveAsProfile={next => {
                                         setDraft(next)
                                         setSection('Models')
                                     }}
                                 />
-                            )}
-                            {section === 'Models' && providers && (
-                                <ModelsSection page={providers} prefill={draft} />
-                            )}
-                            {section === 'Chats' && (
-                                <ChatsSection
-                                    settings={settings}
-                                    choices={choices}
-                                    onChange={onChange}
-                                    titles={
-                                        pages.requestsTitles === undefined
-                                            ? undefined
-                                            : {
-                                                  inUse: pages.requestsTitles,
-                                                  restart: engineHost?.restart,
-                                              }
-                                    }
-                                />
-                            )}
-                            {section === 'Instructions' && pages.instructions && (
-                                <InstructionsSection
-                                    pages={{ ...pages, instructions: pages.instructions }}
-                                />
-                            )}
-                            {section === 'MCP servers' && pages.mcp && (
-                                <McpSection pages={{ ...pages, mcp: pages.mcp }} />
-                            )}
-                            {section === 'Permissions' && bypassApi && providers && (
-                                <BypassSetting api={bypassApi} restart={providers.restart} />
-                            )}
-                            {section === 'Permissions' && pages.grants && (
-                                <PermissionsSection pages={{ ...pages, grants: pages.grants }} />
-                            )}
-                            {section === 'Memory' && pages.memory && (
-                                <MemorySection
-                                    pages={{ ...pages, memory: pages.memory }}
-                                    setup={
-                                        bypassApi && providers
-                                            ? { api: bypassApi, restart: providers.restart }
-                                            : undefined
-                                    }
-                                />
-                            )}
-                            {section === 'Hooks' && <HooksSection pages={pages} />}
-                            {section === 'Shortcuts' && <ShortcutsSection groups={shortcuts} />}
-                            {section === 'Engine' && (
-                                <EngineSection
-                                    engine={engine}
-                                    host={engineHost}
-                                    onRestarted={onClose}
-                                />
-                            )}
-                            {section === 'About' && (
-                                <AboutSection
-                                    engine={engine}
-                                    host={aboutHost}
-                                    updates={
-                                        props.canUpdate
-                                            ? {
-                                                  check: settings.checkUpdates,
-                                                  onChange: checkUpdates =>
-                                                      onChange({ checkUpdates }),
-                                              }
-                                            : undefined
-                                    }
-                                />
-                            )}
+                            </NavBack.Provider>
                         </div>
-                    </div>
-                    <div className="saya-approval-actions">
-                        <Dialog.Close asChild>
-                            <button type="button" className="saya-btn">
-                                Close
-                            </button>
-                        </Dialog.Close>
                     </div>
                 </Dialog.Content>
             </Dialog.Portal>

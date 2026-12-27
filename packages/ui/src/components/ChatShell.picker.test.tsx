@@ -55,7 +55,7 @@ describe('ChatShell: the model button beside Send', () => {
             />
         )
         await waitFor(() => expect(storeFor(setup.client).getSnapshot().engine.state).toBe('ready'))
-        await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), '/help{Enter}')
+        await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '/help{Enter}')
         const button = await screen.findByRole('button', {
             name: 'Model: deepseek-1214 · v4.1-flash-1214',
         })

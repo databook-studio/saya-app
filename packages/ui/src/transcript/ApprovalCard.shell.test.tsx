@@ -49,7 +49,7 @@ describe('ApprovalCard: a shell request', () => {
         expect(blocks(dialog)).toEqual(['cargo test'])
         expect(count(dialog, 'cargo test')).toBe(1)
         expect(screen.getByText('Run the tests').tagName).toBe('P')
-        expect(screen.getByText('Saya wants to run a command.')).toBeInTheDocument()
+        expect(screen.getByText('SAYA wants to run a command.')).toBeInTheDocument()
         expect(args(dialog)).toBeNull()
         expect(dialog.textContent).not.toContain('in: .')
     })

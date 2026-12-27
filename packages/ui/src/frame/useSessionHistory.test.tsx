@@ -4,7 +4,7 @@ import { useSessionHistory } from './useSessionHistory'
 
 const setup = (exists: (id: string) => boolean = () => true) => {
     const open = vi.fn()
-    const view = renderHook(({ id }) => useSessionHistory(id, open, exists), {
+    const view = renderHook(({ id }) => useSessionHistory(id, open, exists, id => `Chat ${id}`), {
         initialProps: { id: undefined as string | undefined },
     })
     const visit = (id: string) => view.rerender({ id })
@@ -60,5 +60,20 @@ describe('useSessionHistory', () => {
         visit('a')
         act(() => result.current.back())
         expect(open).not.toHaveBeenCalled()
+    })
+
+    it('says which chat each arrow goes to, passing over ones that are gone', () => {
+        const gone = new Set<string>()
+        const { result, visit, rerender } = setup(id => !gone.has(id))
+        visit('a')
+        visit('b')
+        visit('c')
+        expect(result.current).toMatchObject({ backTitle: 'Chat b', forwardTitle: undefined })
+        gone.add('b')
+        rerender({ id: 'c' })
+        expect(result.current.backTitle).toBe('Chat a')
+        gone.add('a')
+        rerender({ id: 'c' })
+        expect(result.current).toMatchObject({ backTitle: undefined, canBack: false })
     })
 })

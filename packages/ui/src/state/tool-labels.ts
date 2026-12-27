@@ -1,4 +1,5 @@
 import { toolOutputText } from './content'
+import { toolTitle } from './mcp-call'
 import type { ToolCallView } from './types'
 
 /** What the engine's `remember` answers when a line was saved. */
@@ -20,8 +21,25 @@ export function rememberedLine(tool: ToolCallView): Remembered | undefined {
     return found ? { line: found[1]!, everywhere: found[2] === 'everywhere' } : undefined
 }
 
+/** Shown for a call the person refused. */
+export const SAID_NO = 'You said no'
+
+/** How a call stands, for a chat that is written out. */
+export const outcomeOf = ({ rejected, status }: ToolCallView): string =>
+    rejected ? SAID_NO.toLowerCase() : status
+
 /** The engine titles these calls with the tool's name alone. */
 export const NAMED_TOOLS: readonly string[] = ['remember', 'ask_user']
+
+/** What a reopened chat calls the steps the engine names by the tool alone. */
+const REPLAYED: Record<string, string> = {
+    helpers: 'Helper',
+    read_attachment: 'Read attached document',
+    remember: 'Remember',
+    ask_user: 'Asked you',
+}
+export const replayedTitle = (title: string): string =>
+    Object.hasOwn(REPLAYED, title) ? REPLAYED[title]! : toolTitle(title)
 
 const argument = (tool: ToolCallView, key: string) => {
     const input = tool.rawInput as Record<string, unknown> | null | undefined

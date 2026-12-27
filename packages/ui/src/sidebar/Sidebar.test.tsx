@@ -71,7 +71,7 @@ function setup(over: Partial<ComponentProps<typeof Sidebar>> = {}) {
             activeId="a"
             recent={['/w/notes', '/w/site']}
             features={FEATURES}
-            engine={{ state: 'ready', name: 'Saya', version: '0.5.8' }}
+            engine={{ state: 'ready', name: 'SAYA', version: '0.5.8' }}
             disabled={false}
             banner={undefined}
             searchSignal={0}
@@ -162,7 +162,7 @@ describe('Sidebar', () => {
                 activeId="a"
                 recent={[]}
                 features={FEATURES}
-                engine={{ state: 'ready', name: 'Saya', version: undefined }}
+                engine={{ state: 'ready', name: 'SAYA', version: undefined }}
                 disabled={false}
                 banner={undefined}
                 searchSignal={1}
@@ -235,7 +235,7 @@ describe('Sidebar', () => {
         const on = setup({ banner: { label: 'Relaunch to update', onAction: action } })
         await userEvent.click(screen.getByRole('button', { name: 'Relaunch to update' }))
         expect(action).toHaveBeenCalled()
-        await userEvent.click(screen.getByRole('button', { name: 'Saya menu' }))
+        await userEvent.click(screen.getByRole('button', { name: 'SAYA menu' }))
         expect(await screen.findByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
             'data-disabled'
         )
@@ -251,7 +251,7 @@ describe('Sidebar', () => {
         expect(item).toHaveTextContent('⌘,')
         await userEvent.click(item)
         expect(open).toHaveBeenCalledTimes(1)
-        await userEvent.click(screen.getByRole('button', { name: 'Saya menu' }))
+        await userEvent.click(screen.getByRole('button', { name: 'SAYA menu' }))
         const footer = await screen.findByRole('menuitem', { name: /^Settings/ })
         expect(footer).not.toHaveAttribute('data-disabled')
         await userEvent.click(footer)
@@ -265,7 +265,7 @@ describe('Sidebar', () => {
         await userEvent.click(await screen.findByRole('menuitem', { name: 'Open folder…' }))
         expect(open).toHaveBeenCalled()
         await userEvent.click(screen.getByRole('button', { name: 'More' }))
-        await userEvent.click(await screen.findByRole('menuitem', { name: 'About Saya' }))
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'About SAYA' }))
         expect(on.onAbout).toHaveBeenCalledWith('about')
     })
 

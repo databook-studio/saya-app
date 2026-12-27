@@ -39,3 +39,19 @@ export function hintFor(draft: string, commands: readonly AvailableCommand[]): s
     if (!match) return undefined
     return commands.find(c => bareName(c) === match[1])?.inputHint
 }
+
+/**
+ * The commands this chat can run. The engine marks the ones that need a Git or a project
+ * folder; 0.5.11 marks none, so its two that do are known by name.
+ */
+export function offered(
+    commands: readonly AvailableCommand[],
+    noFolder: boolean,
+    noGit = false
+): readonly AvailableCommand[] {
+    return commands.filter(c => {
+        if (c.needs === 'folder') return !noFolder
+        if (c.needs === 'git') return !noFolder && !noGit
+        return !noFolder || !['commit', 'pr'].includes(bareName(c))
+    })
+}

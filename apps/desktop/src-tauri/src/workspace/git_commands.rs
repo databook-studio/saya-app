@@ -160,8 +160,11 @@ pub async fn worktree_remove<R: Runtime>(
             .worktrees
             .find(&real)
             .ok_or_else(|| AppError::Denied("the app did not create that worktree".into()))?;
+        let ignored = worktree::holds(Path::new(&record.path), &ws.worktrees)
+            .map(|u| worktree::ignored_text(&u))
+            .unwrap_or_default();
         let first = format!(
-            "Remove the worktree on branch {}?\n\nThe branch is deleted with it.",
+            "Remove the worktree on branch {}?\n\nThe branch is deleted with it. {ignored}",
             crate::shown::text(&record.branch, 80)
         );
         if !ask(&app, "Remove worktree?", first, "Remove") {
@@ -177,6 +180,55 @@ pub async fn worktree_remove<R: Runtime>(
         })
     })
     .await
+}
+
+/// A copy the app recorded, by the folder the page names. The record is Rust's own, so a copy
+/// whose folder is no longer an open workspace can still be looked into and removed.
+fn copy_of(ws: &Ws<'_>, path: &str) -> Result<Record, AppError> {
+    let real = crate::os::canonical(path)
+        .map_err(|_| AppError::NotFound("the folder does not exist".into()))?;
+    worktree::record(&real, &ws.worktrees)
+}
+
+/// What a copy holds that exists nowhere else.
+#[tauri::command]
+pub async fn worktree_state(path: String, ws: Ws<'_>) -> Result<Unsaved, AppError> {
+    let record = copy_of(&ws, &path)?;
+    let ws = Arc::clone(&ws);
+    blocking(move || worktree::holds(Path::new(&record.path), &ws.worktrees)).await
+}
+
+/// Removes a copy and its branch, after a native question, only when nothing would be lost.
+/// False when the user declined or the copy holds work.
+#[tauri::command]
+pub async fn worktree_remove_clean<R: Runtime>(
+    app: AppHandle<R>,
+    path: String,
+    ws: Ws<'_>,
+) -> Result<bool, AppError> {
+    let record = copy_of(&ws, &path)?;
+    let ws = Arc::clone(&ws);
+    blocking(move || {
+        let held = worktree::holds(Path::new(&record.path), &ws.worktrees)?;
+        let question = format!(
+            "Remove the copy on branch {}?\n\nThe branch is deleted with it. {}",
+            crate::shown::text(&record.branch, 80),
+            worktree::ignored_text(&held)
+        );
+        if !ask(&app, "Remove the copy?", question, "Remove") {
+            return Ok(false);
+        }
+        worktree::remove_clean(Path::new(&record.path), &ws.worktrees)
+    })
+    .await
+}
+
+/// Shows a recorded copy in the file manager.
+#[tauri::command]
+pub async fn worktree_reveal(path: String, ws: Ws<'_>) -> Result<(), AppError> {
+    let record = copy_of(&ws, &path)?;
+    tauri_plugin_opener::reveal_item_in_dir(record.path)
+        .map_err(|_| AppError::Workspace("could not reveal it".into()))
 }
 
 #[cfg(test)]

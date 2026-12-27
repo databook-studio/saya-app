@@ -11,6 +11,8 @@ type Props = {
 
 /** Sidebar toggle with back and forward through visited chats. */
 export function NavControls({ sidebarOpen, onToggleSidebar, history }: Props) {
+    const to = (title: string | undefined, none: string) =>
+        title === undefined ? none : `To “${title}”`
     return (
         <>
             <IconButton
@@ -22,12 +24,16 @@ export function NavControls({ sidebarOpen, onToggleSidebar, history }: Props) {
             />
             <IconButton
                 label="Back"
+                className="saya-nav-arrow"
+                hint={to(history.backTitle, 'No earlier chat')}
                 icon={ArrowLeft}
                 disabled={!history.canBack}
                 onClick={history.back}
             />
             <IconButton
                 label="Forward"
+                className="saya-nav-arrow"
+                hint={to(history.forwardTitle, 'No later chat')}
                 icon={ArrowRight}
                 disabled={!history.canForward}
                 onClick={history.forward}

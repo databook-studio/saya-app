@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
+import { Printing } from '../export/printing'
 import { Segments } from './Segments'
 import { useCopy } from './useCopy'
 import { useHighlighted } from './useHighlighted'
@@ -28,15 +29,18 @@ export function CodeBlock({ children }: { children: ReactNode }) {
     const { copied, copy } = useCopy(() => nodeText(children).replace(/\n$/, ''))
     const Icon = copied ? Check : Copy
     const language = languageOf(children)
+    const printing = useContext(Printing)
     const segments = useHighlighted(nodeText(children), language?.toLowerCase())
     return (
         <div className="saya-codeblock">
             <div className="saya-codeblock-head">
                 {language && <span className="saya-codeblock-lang">{language}</span>}
-                <button type="button" className="saya-btn saya-copy" onClick={copy}>
-                    <Icon size={12} aria-hidden="true" />
-                    {copied ? 'Copied' : 'Copy'}
-                </button>
+                {!printing && (
+                    <button type="button" className="saya-btn saya-copy" onClick={copy}>
+                        <Icon size={12} aria-hidden="true" />
+                        {copied ? 'Copied' : 'Copy'}
+                    </button>
+                )}
             </div>
             {/* A scrollable block must be reachable by keyboard, so it takes focus. */}
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}

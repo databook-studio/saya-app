@@ -12,7 +12,7 @@ export function useSidebarModel(
     worktrees: WorktreeMap,
     recent: readonly string[]
 ): { model: SidebarModel; known: ReadonlySet<string> } {
-    const { list, sessions, workspace, activeId, children } = state
+    const { list, sessions, workspace, activeId, children, chatsRoot } = state
     const model = useMemo(
         () =>
             buildSidebar({
@@ -21,12 +21,24 @@ export function useSidebarModel(
                 current: workspace,
                 recent,
                 worktrees,
+                chatsRoot,
                 meta: local.metaMap,
                 needsYou,
                 activeId,
                 children,
             }),
-        [list, sessions, workspace, activeId, children, recent, worktrees, local.metaMap, needsYou]
+        [
+            list,
+            sessions,
+            workspace,
+            activeId,
+            children,
+            recent,
+            worktrees,
+            chatsRoot,
+            local.metaMap,
+            needsYou,
+        ]
     )
     const known = useMemo(
         () =>

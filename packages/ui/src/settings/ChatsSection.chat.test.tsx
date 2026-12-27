@@ -33,7 +33,7 @@ const options = (defaultModel?: string) => {
 
 describe('the default model list', () => {
     it('leaves out what cannot chat, unless it is already the choice', () => {
-        expect(options()).toEqual(["The engine's choice", 'talker'])
+        expect(options()).toEqual(['Default', 'talker'])
         expect(options('painter')).toContain('painter (cannot chat)')
     })
 })

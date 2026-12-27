@@ -34,6 +34,7 @@ interface AppAbout {
     engine_version: string | null
     engine_commit: string | null
     build: 'debug' | 'release'
+    system: string
 }
 
 /** The app's own version, the bundled engine's version and commit, and the build type. */
@@ -47,6 +48,7 @@ export const appAbout: AboutHost = {
             ...(a.engine_version ? { engineVersion: a.engine_version } : {}),
             ...(a.engine_commit ? { engineCommit: a.engine_commit } : {}),
             build: a.build,
+            ...(a.system ? { system: a.system } : {}),
         }
     },
 }

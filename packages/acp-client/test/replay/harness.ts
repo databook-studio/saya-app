@@ -1,6 +1,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { AcpClient, type AcpEvent, type ClientHandlers, type PermissionRequest } from '../../src'
+import {
+    AcpClient,
+    type AcpEvent,
+    type ClientHandlers,
+    type PermissionRequest,
+    type ReminderAnswer,
+} from '../../src'
 import { DRIVERS } from './drivers'
 import { concretize } from './placeholders'
 import { ScriptedTransport, type Entry } from './scripted-transport'
@@ -51,7 +57,11 @@ function handlersFor(
     const initialize = entries.find(e => e.dir === 'client' && e.frame.method === 'initialize')
     const caps = (
         initialize?.frame.params as {
-            clientCapabilities?: { _meta?: { saya?: { insertText?: boolean; askUser?: boolean } } }
+            clientCapabilities?: {
+                _meta?: {
+                    saya?: { insertText?: boolean; askUser?: boolean; reminders?: boolean }
+                }
+            }
         }
     )?.clientCapabilities
     const handlers: ClientHandlers = {
@@ -79,6 +89,9 @@ function handlersFor(
                 ? { answer: result.answer }
                 : { cancelled: true }
         }
+    }
+    if (caps?._meta?.saya?.reminders === true) {
+        handlers.reminder = () => script.nextClientResponse()?.result as ReminderAnswer
     }
     return handlers
 }
